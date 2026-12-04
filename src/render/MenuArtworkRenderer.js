@@ -278,33 +278,44 @@ export class MenuArtworkRenderer {
     ctx.translate(cx, cy);
     ctx.rotate(swayAngle);
 
-    // Outer 8 emerald-and-gold sepals
+    // Outer 8 emerald-and-gold sepals with gentle per-petal wave motion
     const outerCount = 8;
     for (let i = 0; i < outerCount; i += 1) {
-      const angle = (Math.PI * 2 * i) / outerCount + elapsed * 0.03 * motionScale;
+      const petalWave = Math.sin(elapsed * 1.45 * motionScale + i * 0.9);
+      const angle =
+        (Math.PI * 2 * i) / outerCount +
+        elapsed * 0.03 * motionScale +
+        petalWave * 0.035;
       this._drawPetal(ctx, {
         angle,
-        length: 112 + breath * 5,
-        width: 34,
-        fillTop: `rgba(${accentRgb}, 0.24)`,
+        length: 112 + breath * 5 + petalWave * 2.5,
+        width: 34 + Math.cos(elapsed * 1.2 * motionScale + i) * 1.4,
+        fillTop: `rgba(${accentRgb}, 0.26)`,
         fillBase: 'rgba(13, 52, 38, 0.78)',
-        stroke: 'rgba(201, 164, 92, 0.62)',
-        veinColor: `rgba(${accentRgb}, 0.35)`,
+        stroke: 'rgba(201, 164, 92, 0.64)',
+        veinColor: `rgba(${accentRgb}, ${0.34 + breath * 0.14})`,
+        veinPulseT: (elapsed * 0.35 * motionScale + i / outerCount) % 1,
       });
     }
 
     // Inner 6 luminous bioluminescent petals offset halfway
     const innerCount = 6;
     for (let i = 0; i < innerCount; i += 1) {
-      const angle = (Math.PI * 2 * i) / innerCount + Math.PI / innerCount - elapsed * 0.04 * motionScale;
+      const innerWave = Math.sin(elapsed * 1.85 * motionScale + i * 1.1 + 0.6);
+      const angle =
+        (Math.PI * 2 * i) / innerCount +
+        Math.PI / innerCount -
+        elapsed * 0.04 * motionScale +
+        innerWave * 0.042;
       this._drawPetal(ctx, {
         angle,
-        length: 78 + breath * 4 + this._pulseBoost * 8,
-        width: 26,
-        fillTop: `rgba(${accentRgb}, 0.48)`,
+        length: 78 + breath * 4 + this._pulseBoost * 9 + innerWave * 2.8,
+        width: 26 + this._pulseBoost * 2.2,
+        fillTop: `rgba(${accentRgb}, ${0.48 + this._pulseBoost * 0.16})`,
         fillBase: emerald.rich,
         stroke: gold.bright,
-        veinColor: 'rgba(247, 233, 198, 0.5)',
+        veinColor: `rgba(247, 233, 198, ${0.48 + this._pulseBoost * 0.25})`,
+        veinPulseT: (elapsed * 0.45 * motionScale + i / innerCount) % 1,
       });
     }
 
@@ -321,6 +332,18 @@ export class MenuArtworkRenderer {
     ctx.arc(0, 0, coreRadius * 1.9, 0, Math.PI * 2);
     ctx.fill();
 
+    // Orbiting golden pollen crown motes
+    ctx.fillStyle = '#fff9e6';
+    for (let i = 0; i < 6; i += 1) {
+      const a = (Math.PI * 2 * i) / 6 + elapsed * 0.35 * motionScale;
+      const r = 16 + breath * 2 + this._pulseBoost * 3;
+      ctx.globalAlpha = 0.72 + breath * 0.22;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 2.0 + this._pulseBoost * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
     // Fine gold core seal ring
     ctx.strokeStyle = gold.pale;
     ctx.lineWidth = 1.4;
@@ -334,7 +357,7 @@ export class MenuArtworkRenderer {
   /**
    * Draw an individual botanical petal with translucent gradient and central vein.
    */
-  _drawPetal(ctx, { angle, length, width, fillTop, fillBase, stroke, veinColor }) {
+  _drawPetal(ctx, { angle, length, width, fillTop, fillBase, stroke, veinColor, veinPulseT = 0.5 }) {
     ctx.save();
     ctx.rotate(angle);
 
@@ -355,13 +378,20 @@ export class MenuArtworkRenderer {
     ctx.fill();
     ctx.stroke();
 
-    // Delicate glowing central botanical vein
+    // Delicate glowing central botanical vein & nectar shimmer bead
     ctx.strokeStyle = veinColor;
     ctx.lineWidth = 0.9;
     ctx.beginPath();
     ctx.moveTo(0, -14);
     ctx.lineTo(0, -length * 0.82);
     ctx.stroke();
+
+    const pulseY = lerp(-14, -length * 0.82, veinPulseT);
+    ctx.fillStyle = '#fff9e6';
+    ctx.globalAlpha = Math.sin(veinPulseT * Math.PI) * 0.62;
+    ctx.beginPath();
+    ctx.arc(0, pulseY, 1.8, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.restore();
   }

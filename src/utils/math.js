@@ -58,6 +58,18 @@ export function easeOutQuart(t) {
 }
 
 /**
+ * Elastic overshoot ease-out curve for organic botanical petal unfurling.
+ * @param {number} t Progress in [0, 1]
+ * @param {number} [overshoot=1.35]
+ * @returns {number}
+ */
+export function easeOutBack(t, overshoot = 1.35) {
+  const x = clamp(t, 0, 1);
+  const c3 = overshoot + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + overshoot * Math.pow(x - 1, 2);
+}
+
+/**
  * Generate a pseudo-random floating point number in [min, max).
  * @param {number} min
  * @param {number} max

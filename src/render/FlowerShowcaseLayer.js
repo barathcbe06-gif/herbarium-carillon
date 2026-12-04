@@ -59,6 +59,13 @@ export class FlowerShowcaseLayer {
       const timer = setTimeout(() => {
         if (this.enabled) {
           flower.bloom();
+          if (this.particleSystem?.burst && !this.calmMotion) {
+            this.particleSystem.burst(flower.x, flower.y, 6, 'spark', {
+              colors: ['gold', flower.species?.glowKey || 'cyan'],
+              minSpeed: 22,
+              maxSpeed: 64,
+            });
+          }
         }
       }, 120 + index * 140);
       this._bloomQueueTimers.push(timer);
