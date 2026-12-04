@@ -41,10 +41,13 @@ export class FlowerRenderer {
    */
   renderFlower(ctx, flower, elapsed) {
     const { x, y, radius, species, charge } = flower;
-    const scale = flower.breathScale * flower.recoilScale * (1 + flower.hoverLevel * 0.08);
+    const scale =
+      flower.breathScale *
+      flower.recoilScale *
+      (1 + flower.hoverLevel * 0.08 + flower.selectionLevel * 0.04);
 
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(x + flower.shakeOffsetX, y);
 
     // 1. Magical Reaction Waves & Strike Sparks (world-radius around center)
     this._drawReactionEffects(ctx, flower);
@@ -52,7 +55,15 @@ export class FlowerRenderer {
     // 2. Soft pre-baked bioluminescent backdrop halo
     this._drawAuraHalo(ctx, flower);
 
-    // 3. Orbital Charge Indicator Ring & Polarity Glyph
+    // 3. Animated Selection Ring & Valid/Invalid Feedback Rings
+    if (flower.selectionLevel > 0.02) {
+      this._drawSelectionRing(ctx, flower, elapsed);
+    }
+    if (flower.validFlashLevel > 0.02 || flower.invalidFlashLevel > 0.02) {
+      this._drawFeedbackRing(ctx, flower);
+    }
+
+    // 4. Orbital Charge Indicator Ring & Polarity Glyph
     this._drawChargeIndicator(ctx, flower, charge, elapsed);
 
     // 4. Scaled & breathing flower silhouette + petals + glowing center
@@ -127,6 +138,91 @@ export class FlowerRenderer {
     ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = clamp(0.32 * flower.glowIntensity, 0, 0.92);
     ctx.drawImage(sprite, -haloRadius, -haloRadius, haloRadius * 2, haloRadius * 2);
+    ctx.restore();
+  }
+
+  /**
+   * Draw rotating antique-gold botanical selection ring with 4 ornamental diamond pips.
+   */
+  _drawSelectionRing(ctx, flower, elapsed) {
+    const level = flower.selectionLevel;
+    const pulse = Math.sin(elapsed * 3.2 + flower.phaseOffset) * 2.5;
+    const ringR = flower.radius * lerp(1.7, 1.48, level) + pulse;
+    const { gold } = this.config.PALETTE;
+
+    ctx.save();
+    ctx.globalAlpha = clamp(level * 0.92, 0, 1);
+
+    // Outer luminous golden halo
+    ctx.strokeStyle = gold.bright;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Counter-rotating dashed ornamental ring & 4 corner diamond pips
+    ctx.save();
+    ctx.rotate(flower.selectionAngle);
+    ctx.strokeStyle = gold.pale;
+    ctx.globalAlpha = level * 0.65;
+    ctx.lineWidth = 1.1;
+    ctx.setLineDash([10, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR + 6, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = gold.pale;
+    ctx.globalAlpha = level * 0.95;
+    for (let i = 0; i < 4; i += 1) {
+      const a = (Math.PI * 2 * i) / 4;
+      const dx = Math.cos(a) * ringR;
+      const dy = Math.sin(a) * ringR;
+      ctx.save();
+      ctx.translate(dx, dy);
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.moveTo(4.5, 0);
+      ctx.lineTo(0, 3.2);
+      ctx.lineTo(-4.5, 0);
+      ctx.lineTo(0, -3.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  /**
+   * Draw crisp valid (jade-gold) or invalid (crimson dissonance) reaction ring.
+   */
+  _drawFeedbackRing(ctx, flower) {
+    const isValid = flower.validFlashLevel >= flower.invalidFlashLevel;
+    const intensity = isValid ? flower.validFlashLevel : flower.invalidFlashLevel;
+    const color = isValid
+      ? this.config.INTERACTION?.validColor || '#5ce8b5'
+      : this.config.INTERACTION?.invalidColor || '#e86b7a';
+    const r = flower.radius * (1.32 + (1 - intensity) * 0.55);
+
+    ctx.save();
+    ctx.globalAlpha = clamp(intensity * 0.88, 0, 1);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.6 * intensity + 0.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (!isValid) {
+      // Subtle opposing dissonance arcs for invalid action clarity
+      ctx.lineWidth = 1.8;
+      for (const offset of [Math.PI * 0.25, Math.PI * 1.25]) {
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 6, offset - 0.35, offset + 0.35);
+        ctx.stroke();
+      }
+    }
     ctx.restore();
   }
 
@@ -540,3 +636,4 @@ export class FlowerRenderer {
     return sprites;
   }
 }
+

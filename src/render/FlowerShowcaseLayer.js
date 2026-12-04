@@ -3,7 +3,7 @@ import { FlowerRenderer } from './FlowerRenderer.js';
 
 /**
  * Interactive botanical specimen gallery rendered inside the Conservatory Chamber
- * view, showcasing all 4 signature flower species and their animation states.
+ * view, showcasing all 4 signature flower species, pedestals, and selection states.
  */
 export class FlowerShowcaseLayer {
   /**
@@ -81,6 +81,7 @@ export class FlowerShowcaseLayer {
     this._clearBloomTimers();
     for (const flower of this.flowers) {
       flower.hovered = false;
+      flower.deselect();
       flower.setResonating(false);
     }
   }
@@ -109,39 +110,6 @@ export class FlowerShowcaseLayer {
   }
 
   /**
-   * Update hover states for a logical pointer position; returns hovered FlowerNode or null.
-   * @param {number} lx
-   * @param {number} ly
-   * @returns {FlowerNode | null}
-   */
-  handlePointerMove(lx, ly) {
-    if (!this.enabled) return null;
-    let hovered = null;
-    for (const flower of this.flowers) {
-      const hit = flower.containsPoint(lx, ly);
-      flower.hovered = hit && hovered === null;
-      if (flower.hovered) hovered = flower;
-    }
-    return hovered;
-  }
-
-  /**
-   * Strike a flower at logical coordinates if hit; returns struck FlowerNode or null.
-   * @param {number} lx
-   * @param {number} ly
-   * @returns {FlowerNode | null}
-   */
-  handlePointerDown(lx, ly) {
-    if (!this.enabled) return null;
-    const hit = this.flowers.find((f) => f.containsPoint(lx, ly));
-    if (!hit) return null;
-
-    hit.strike(1.1);
-    this.particleSystem.burst(hit.x, hit.y, 18, 'spark');
-    return hit;
-  }
-
-  /**
    * Advance all specimen flower animations.
    * @param {number} dt
    * @param {number} elapsed
@@ -159,7 +127,6 @@ export class FlowerShowcaseLayer {
    */
   render(elapsed, engine) {
     engine.withLogicalSpace((ctx) => {
-      // Subtle botanical brass pedestals & specimen plaques beneath each bloom
       for (const flower of this.flowers) {
         this._drawSpecimenPedestal(ctx, flower);
       }
@@ -174,9 +141,9 @@ export class FlowerShowcaseLayer {
   _drawSpecimenPedestal(ctx, flower) {
     const { x, y, radius, species, charge } = flower;
     const baseY = y + radius * 1.48;
+    const highlight = Math.max(flower.hoverLevel * 0.5, flower.selectionLevel);
 
     ctx.save();
-    // Delicate stem connecting flower calyx to conservatory pedestal
     const stemGrad = ctx.createLinearGradient(x, y + 18, x, baseY + 34);
     stemGrad.addColorStop(0, species.palette.rim);
     stemGrad.addColorStop(0.5, '#1d5e46');
@@ -188,18 +155,18 @@ export class FlowerShowcaseLayer {
     ctx.quadraticCurveTo(x - 8, (y + baseY) * 0.52, x, baseY + 28);
     ctx.stroke();
 
-    // Soft glass pedestal ellipse
-    ctx.fillStyle = 'rgba(7, 29, 21, 0.56)';
-    ctx.strokeStyle = 'rgba(201, 164, 92, 0.3)';
-    ctx.lineWidth = 1;
+    // Soft glass pedestal ellipse (brightens on hover/selection)
+    ctx.fillStyle = highlight > 0.2 ? 'rgba(13, 46, 34, 0.78)' : 'rgba(7, 29, 21, 0.56)';
+    ctx.strokeStyle =
+      highlight > 0.2 ? species.palette.rim : 'rgba(201, 164, 92, 0.3)';
+    ctx.lineWidth = 1 + highlight * 0.6;
     ctx.beginPath();
-    ctx.ellipse(x, baseY + 30, 56, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, baseY + 30, 56 + highlight * 4, 12 + highlight * 1.5, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Species & charge caption
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#f4efe3';
+    ctx.fillStyle = flower.selected ? '#f7e9c6' : '#f4efe3';
     ctx.font = '600 14px "Cormorant Garamond", Georgia, serif';
     ctx.fillText(species.name, x, baseY + 56);
 
@@ -209,9 +176,6 @@ export class FlowerShowcaseLayer {
     ctx.restore();
   }
 
-  /**
-   * Clear pending staggered bloom timers.
-   */
   _clearBloomTimers() {
     for (const id of this._bloomQueueTimers) {
       clearTimeout(id);

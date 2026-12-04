@@ -19,6 +19,7 @@ export class MenuController {
    * @param {import('../render/ConservatoryRenderer.js').ConservatoryRenderer} [deps.conservatoryRenderer]
    * @param {import('../render/FlowerShowcaseLayer.js').FlowerShowcaseLayer} [deps.flowerShowcase]
    * @param {import('../core/CanvasEngine.js').CanvasEngine} [deps.canvasEngine]
+   * @param {import('../core/InteractionManager.js').InteractionManager} [deps.interactionManager]
    */
   constructor({
     config,
@@ -33,6 +34,7 @@ export class MenuController {
     conservatoryRenderer = null,
     flowerShowcase = null,
     canvasEngine = null,
+    interactionManager = null,
   }) {
     this.config = config;
     this.eventBus = eventBus;
@@ -46,6 +48,7 @@ export class MenuController {
     this.conservatoryRenderer = conservatoryRenderer;
     this.flowerShowcase = flowerShowcase;
     this.canvasEngine = canvasEngine;
+    this.interactionManager = interactionManager;
 
     this.currentView = 'menu'; // 'menu' | 'chamber'
     this.activeModalId = null;
@@ -178,6 +181,10 @@ export class MenuController {
           this.canvasEngine.setLayerEnabled('menu-floral-sanctuary', false);
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', true);
           this.flowerShowcase.activateWithBloom();
+          if (this.interactionManager) {
+            this.interactionManager.setTargets(this.flowerShowcase.flowers);
+            this.interactionManager.setEnabled(true);
+          }
         }
         this.eventBus.emit('chamber:enter', level);
       },
@@ -197,6 +204,9 @@ export class MenuController {
       onMidpoint: () => {
         this._switchScreen('menu');
         this.menuArtwork.setFocalPoint(0.69, 0.5);
+        if (this.interactionManager) {
+          this.interactionManager.setEnabled(false);
+        }
         if (this.canvasEngine && this.flowerShowcase) {
           this.flowerShowcase.deactivate();
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', false);
@@ -324,6 +334,7 @@ export class MenuController {
     const backMenuBtn = requireElement('#btn-back-menu');
     const bloomAllBtn = document.querySelector('#btn-bloom-all');
     const resonateBtn = document.querySelector('#btn-resonate-all');
+    const modeBtn = document.querySelector('#btn-interaction-mode');
 
     this._on(playBtn, 'click', () => this.enterConservatory());
     this._on(playBtn, 'pointerenter', () => this.menuArtwork.triggerPulse(0.55));
@@ -335,13 +346,25 @@ export class MenuController {
     this._on(chamberLevelsBtn, 'click', () => this.openModal('modal-levels'));
     this._on(backMenuBtn, 'click', () => this.returnToMainMenu());
 
+    if (modeBtn && this.interactionManager) {
+      this._on(modeBtn, 'click', () => {
+        const nextMode = this.interactionManager.mode === 'free' ? 'polarity-pair' : 'free';
+        this.interactionManager.setMode(nextMode);
+        modeBtn.textContent = nextMode === 'free' ? 'Mode: Free Strike' : 'Mode: Polarity Pair';
+        this._setSpecimenFeedback(
+          nextMode === 'free'
+            ? 'Free Strike Mode · Click any flower to select & chime'
+            : 'Polarity Pair Mode · Pair opposing charges (+/−) or spot conflicts (+/+)',
+          null
+        );
+      });
+    }
+
     if (bloomAllBtn) {
       this._on(bloomAllBtn, 'click', () => {
         if (!this.flowerShowcase) return;
         this.flowerShowcase.activateWithBloom();
-        if (this.specimenStatus) {
-          this.specimenStatus.textContent = 'Blooming sequence triggered across all 4 botanical species';
-        }
+        this._setSpecimenFeedback('Blooming sequence triggered across all 4 botanical species', null);
       });
     }
 
@@ -350,11 +373,12 @@ export class MenuController {
         if (!this.flowerShowcase) return;
         const active = this.flowerShowcase.toggleResonance();
         resonateBtn.textContent = active ? 'Stop Resonance' : 'Resonate';
-        if (this.specimenStatus) {
-          this.specimenStatus.textContent = active
+        this._setSpecimenFeedback(
+          active
             ? 'Harmonic resonance aura active across all 4 flowers'
-            : 'Flowers settled into gentle idle breathing';
-        }
+            : 'Flowers settled into gentle idle breathing',
+          null
+        );
       });
     }
   }
@@ -373,11 +397,21 @@ export class MenuController {
     }
 
     this._on(document, 'keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      if (this.activeModalId) {
-        this.closeModal();
-      } else if (this.currentView === 'chamber') {
-        this.returnToMainMenu();
+      if (event.key === 'Escape') {
+        if (this.activeModalId) {
+          this.closeModal();
+        } else if (this.currentView === 'chamber') {
+          this.returnToMainMenu();
+        }
+        return;
+      }
+
+      if (this.currentView === 'chamber' && !this.activeModalId && this.interactionManager) {
+        const keyOutcome = this.interactionManager.handleKeyDown(event.key);
+        if (keyOutcome.handled && keyOutcome.result) {
+          const { valid, message } = keyOutcome.result;
+          this._setSpecimenFeedback(message, valid ? 'valid' : 'invalid');
+        }
       }
     });
   }
@@ -440,9 +474,9 @@ export class MenuController {
       if (this.conservatoryRenderer) {
         this.conservatoryRenderer.setPointerParallax(nx, ny);
       }
-      if (this.currentView === 'chamber' && this.flowerShowcase && !this.activeModalId) {
+      if (this.currentView === 'chamber' && this.interactionManager && !this.activeModalId) {
         const pt = this.viewportManager.toLogical(event.clientX, event.clientY);
-        const hovered = this.flowerShowcase.handlePointerMove(pt.x, pt.y);
+        const hovered = this.interactionManager.handlePointerMove(pt.x, pt.y);
         if (this.stageEl.style) {
           this.stageEl.style.cursor = hovered ? 'pointer' : '';
         }
@@ -453,15 +487,13 @@ export class MenuController {
       if (this.activeModalId) return;
       if (event.target.closest('button, input, .glass-panel, .menu-sanctuary')) return;
       const pt = this.viewportManager.toLogical(event.clientX, event.clientY);
-      if (this.currentView === 'chamber' && this.flowerShowcase) {
-        const struck = this.flowerShowcase.handlePointerDown(pt.x, pt.y);
-        if (struck) {
-          if (this.specimenStatus) {
-            this.specimenStatus.textContent =
-              `Struck ${struck.species.name} (${struck.species.note}) · ${struck.charge.label} (${struck.charge.symbol})`;
-          }
-          return;
+      if (this.currentView === 'chamber' && this.interactionManager) {
+        const outcome = this.interactionManager.handlePointerDown(pt.x, pt.y);
+        if (outcome.message) {
+          const tone = outcome.action === 'background-tap' ? null : outcome.valid ? 'valid' : 'invalid';
+          this._setSpecimenFeedback(outcome.message, tone);
         }
+        return;
       }
       this.particleSystem.burst(pt.x, pt.y, 14, 'spark');
       this.menuArtwork.triggerPulse(0.6);
@@ -502,6 +534,18 @@ export class MenuController {
     if (this.flowerShowcase) {
       this.flowerShowcase.setCalmMotion(settings.calmMotion);
     }
+  }
+
+  /**
+   * Update Chamber footer feedback message with valid/invalid visual tone.
+   * @param {string} text
+   * @param {'valid' | 'invalid' | null} tone
+   */
+  _setSpecimenFeedback(text, tone) {
+    if (!this.specimenStatus) return;
+    this.specimenStatus.textContent = text;
+    this.specimenStatus.classList.toggle('is-valid', tone === 'valid');
+    this.specimenStatus.classList.toggle('is-invalid', tone === 'invalid');
   }
 
   /**

@@ -11,8 +11,8 @@ export const GAME_CONFIG = deepFreeze({
     title: 'HERBARIUM CARILLON',
     subtitle: 'The Symphony of Forgotten Blooms',
     genre: 'Action-Puzzle',
-    version: '0.5.0',
-    phase: 5,
+    version: '0.6.0',
+    phase: 6,
   },
 
   VIEWPORT: {
@@ -42,8 +42,18 @@ export const GAME_CONFIG = deepFreeze({
     PARTICLES_BACK: 30,
     WORLD_MAIN: 40,
     PARTICLES_FRONT: 50,
+    INTERACTION_FX: 55,
     GLASS_OVERLAY: 60,
     TRANSITION: 90,
+  },
+
+  INTERACTION: {
+    strikeCooldownSec: 0.24,
+    feedbackDurationSec: 0.65,
+    tapRippleDurationSec: 0.55,
+    floatingLabelDurationSec: 0.95,
+    validColor: '#5ce8b5',
+    invalidColor: '#e86b7a',
   },
 
   PARTICLES: {

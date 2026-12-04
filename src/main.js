@@ -5,6 +5,7 @@ import { PerformanceManager } from './core/PerformanceManager.js';
 import { SettingsStore } from './core/SettingsStore.js';
 import { AssetManager } from './core/AssetManager.js';
 import { CanvasEngine } from './core/CanvasEngine.js';
+import { InteractionManager } from './core/InteractionManager.js';
 import { BackgroundRenderer } from './render/BackgroundRenderer.js';
 import { ConservatoryRenderer } from './render/ConservatoryRenderer.js';
 import { MenuArtworkRenderer } from './render/MenuArtworkRenderer.js';
@@ -15,7 +16,7 @@ import { MenuController } from './ui/MenuController.js';
 import { requireElement, setText } from './utils/dom.js';
 
 /**
- * Bootstrap Herbarium Carillon Phase 5: Signature Flower Art & Animations.
+ * Bootstrap Herbarium Carillon Phase 6: Premium Interaction System.
  */
 async function bootstrap() {
   const stageElement = requireElement('#stage-root');
@@ -39,6 +40,11 @@ async function bootstrap() {
   const menuArtwork = new MenuArtworkRenderer(GAME_CONFIG, performanceManager);
   const particleSystem = new ParticleSystem(GAME_CONFIG, performanceManager);
   const flowerShowcase = new FlowerShowcaseLayer({ config: GAME_CONFIG, particleSystem });
+  const interactionManager = new InteractionManager({
+    config: GAME_CONFIG,
+    eventBus,
+    particleSystem,
+  });
   const transitionManager = new TransitionManager(GAME_CONFIG, eventBus);
 
   const menuController = new MenuController({
@@ -54,6 +60,7 @@ async function bootstrap() {
     conservatoryRenderer,
     flowerShowcase,
     canvasEngine,
+    interactionManager,
   });
 
   eventBus.on('performance:metrics', (snap) => {
@@ -77,6 +84,7 @@ async function bootstrap() {
   for (const layer of particleSystem.getLayers()) {
     canvasEngine.registerLayer(layer);
   }
+  canvasEngine.registerLayer(interactionManager.getLayer());
   canvasEngine.registerLayer(transitionManager.getLayer());
 
   menuController.init();
@@ -99,6 +107,7 @@ async function bootstrap() {
       conservatoryRenderer,
       menuArtwork,
       flowerShowcase,
+      interactionManager,
       particleSystem,
       transitionManager,
       menuController,

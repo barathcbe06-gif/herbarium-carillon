@@ -44,6 +44,7 @@ HERBARIUM CARILLON/
     │   ├── PerformanceManager.js # Frame-time telemetry & adaptive quality tiers
     │   ├── SettingsStore.js    # LocalStorage persisted audio & visual preferences
     │   ├── CanvasEngine.js     # HTML5 Canvas 2D loop, delta clamping & ordered layers
+    │   ├── InteractionManager.js # Pointer/keyboard selection, strikes & valid/invalid FX
     │   └── AssetManager.js     # Manifest loader for images, raw audio & procedural textures
     ├── entities/
     │   └── FlowerNode.js       # Botanical carillon flower state & spring animation entity
@@ -107,5 +108,6 @@ Then open `http://localhost:8080` in a modern desktop or mobile browser.
 - [x] **Phase 03 – Luxury Animated Main Menu:** Glowing animated Carillon blossom Canvas centerpiece, emerald & antique-gold editorial title composition, functional Play/Chamber transition, How to Play field guide, Conservatory Level Selection, and persisted Settings calibration.
 - [x] **Phase 04 – Magical Glass Conservatory:** Multi-layer offscreen-cached Victorian glasshouse architecture, 3-plane parallax scenery, swaying hanging vines, glowing bioluminescent flora clusters, animated glass dome reflections, and floating sunlit dust & pollen.
 - [x] **Phase 05 – Signature Flower Art & Animations:** Four visually distinct botanical carillon species (*Lumina Lotus*, *Amber Sunbell*, *Velvet Iris*, *Rosette Camellia*), glowing centers, charge polarity rings, and smooth `bud -> blooming -> idle -> struck -> resonating` state transitions.
-- [ ] **Phase 06+:** Upcoming loading, audio, HUD, and gameplay phases.
+- [x] **Phase 06 – Premium Interaction System:** Pointer & keyboard flower selection, animated antique-gold selection rings, strike actions with species-tinted particle bursts, valid/invalid action feedback (jade halo vs crimson dissonance shake), tap ripples, and polarity pairing feedback.
+- [ ] **Phase 07+:** Upcoming audio, rail/chord mechanics, HUD, and gameplay phases.
 

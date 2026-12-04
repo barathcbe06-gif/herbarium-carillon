@@ -42,6 +42,7 @@ export class FlowerNode {
 
     this.state = initialState;
     this.hovered = false;
+    this.selected = false;
     this.calmMotion = false;
 
     // Continuous smooth animation channels
@@ -52,8 +53,19 @@ export class FlowerNode {
     this._bloomStart = this.bloomProgress;
 
     this.hoverLevel = 0;
+    this.selectionLevel = 0;
+    this.selectionAngle = 0;
     this.resonanceLevel = initialState === FLOWER_STATES.RESONATING ? 1 : 0;
     this.glowIntensity = isBud ? 0.35 : 0.85;
+
+    // Action validation feedback channels
+    this.cooldownRemaining = 0;
+    this.feedbackType = null; // 'valid' | 'invalid' | null
+    this._feedbackTimer = 0;
+    this._feedbackDuration = config.INTERACTION?.feedbackDurationSec ?? 0.65;
+    this.validFlashLevel = 0;
+    this.invalidFlashLevel = 0;
+    this.shakeOffsetX = 0;
 
     // Breathing & orbital kinematics
     this.phaseOffset = Math.random() * Math.PI * 2;
@@ -114,6 +126,55 @@ export class FlowerNode {
   }
 
   /**
+   * Select this flower with smooth selection ring interpolation.
+   */
+  select() {
+    this.selected = true;
+  }
+
+  /**
+   * Deselect this flower smoothly.
+   */
+  deselect() {
+    this.selected = false;
+  }
+
+  /**
+   * Trigger radiant jade-gold valid action feedback pulse.
+   */
+  triggerValidFeedback() {
+    this.feedbackType = 'valid';
+    this._feedbackTimer = 0;
+    this.validFlashLevel = 1;
+    this.invalidFlashLevel = 0;
+    this.shakeOffsetX = 0;
+    this.spawnReactionWave(
+      this.radius * 0.65,
+      this.radius * 2.55,
+      0.62,
+      this.config.INTERACTION?.validColor || '#5ce8b5'
+    );
+  }
+
+  /**
+   * Trigger dissonant crimson shake and warning pulse on an invalid action.
+   */
+  triggerInvalidFeedback() {
+    this.feedbackType = 'invalid';
+    this._feedbackTimer = 0;
+    this.invalidFlashLevel = 1;
+    this.validFlashLevel = 0;
+    this.recoilScale = 0.9;
+    this._recoilVelocity = 1.6;
+    this.spawnReactionWave(
+      this.radius * 0.85,
+      this.radius * 1.95,
+      0.48,
+      this.config.INTERACTION?.invalidColor || '#e86b7a'
+    );
+  }
+
+  /**
    * Trigger a musical strike animation with recoil spring, flash core, and reaction waves.
    * @param {number} [strength=1]
    */
@@ -124,6 +185,7 @@ export class FlowerNode {
     this.state = FLOWER_STATES.STRUCK;
     this.strikeIntensity = clamp(strength, 0.4, 1.4);
     this._strikeTimer = 0;
+    this.cooldownRemaining = this.config.INTERACTION?.strikeCooldownSec ?? 0.24;
 
     // Immediate inward pluck followed by lively spring expansion
     this.recoilScale = 0.86;
@@ -153,13 +215,13 @@ export class FlowerNode {
   /**
    * Emit an expanding magical reaction ripple around the flower.
    */
-  spawnReactionWave(startRadius, endRadius, maxAge = 0.7) {
+  spawnReactionWave(startRadius, endRadius, maxAge = 0.7, color = this.species.palette.core) {
     this.reactionWaves.push({
       age: 0,
       maxAge,
       startRadius,
       endRadius,
-      color: this.species.palette.core,
+      color,
     });
   }
 
@@ -186,10 +248,34 @@ export class FlowerNode {
     const smoothFast = 1 - Math.exp(-dt * 9);
     const smoothSlow = 1 - Math.exp(-dt * 4.5);
 
-    // 1. Hover & Resonance smooth blending
+    // 1. Hover, Selection, Resonance & Cooldown smooth blending
+    this.cooldownRemaining = Math.max(0, this.cooldownRemaining - dt);
     this.hoverLevel = lerp(this.hoverLevel, this.hovered ? 1 : 0, smoothFast);
+    this.selectionLevel = lerp(this.selectionLevel, this.selected ? 1 : 0, smoothFast);
+    this.selectionAngle += dt * (0.55 + this.selectionLevel * 0.5) * motion;
     const targetResonance = this.state === FLOWER_STATES.RESONATING ? 1 : 0;
     this.resonanceLevel = lerp(this.resonanceLevel, targetResonance, smoothSlow);
+
+    if (this.feedbackType) {
+      this._feedbackTimer += dt;
+      const ft = clamp(this._feedbackTimer / this._feedbackDuration, 0, 1);
+      const decay = 1 - easeOutQuart(ft);
+      if (this.feedbackType === 'valid') {
+        this.validFlashLevel = decay;
+        this.invalidFlashLevel = 0;
+        this.shakeOffsetX = 0;
+      } else {
+        this.invalidFlashLevel = decay;
+        this.validFlashLevel = 0;
+        this.shakeOffsetX = Math.sin(ft * Math.PI * 6) * (1 - ft) * 8 * motion;
+      }
+      if (ft >= 1) {
+        this.feedbackType = null;
+        this.validFlashLevel = 0;
+        this.invalidFlashLevel = 0;
+        this.shakeOffsetX = 0;
+      }
+    }
 
     // 2. Bloom progress interpolation
     if (this.state === FLOWER_STATES.BLOOMING) {
@@ -280,3 +366,4 @@ export class FlowerNode {
     }
   }
 }
+

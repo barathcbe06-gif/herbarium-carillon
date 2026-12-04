@@ -191,20 +191,31 @@ export class ParticleSystem {
    * Emit a radial burst of particles around (x, y) in logical coordinates.
    * @param {number} x
    * @param {number} y
-   * @param {number} count
+   * @param {number} [count=16]
    * @param {'spark' | 'pollen' | 'dust' | 'mist'} [presetKey='spark']
+   * @param {{ colors?: Array<string>, minSpeed?: number, maxSpeed?: number, sizeScale?: number }} [options]
    */
-  burst(x, y, count = 16, presetKey = 'spark') {
+  burst(x, y, count = 16, presetKey = 'spark', options = {}) {
     const scaledCount = Math.max(1, Math.round(count * this.performanceManager.tier.particleScale));
+    const palette = Array.isArray(options.colors) && options.colors.length > 0 ? options.colors : null;
+    const minSpeed = options.minSpeed ?? 45;
+    const maxSpeed = options.maxSpeed ?? 135;
+    const sizeScale = options.sizeScale ?? 1;
+
     for (let i = 0; i < scaledCount; i += 1) {
       const angle = (Math.PI * 2 * i) / scaledCount + randomRange(-0.2, 0.2);
-      const speed = randomRange(45, 135);
-      this.spawn(presetKey, {
+      const speed = randomRange(minSpeed, maxSpeed);
+      const colorKey = palette ? palette[i % palette.length] : undefined;
+      const spawned = this.spawn(presetKey, {
         x,
         y,
+        colorKey,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - 18,
       });
+      if (spawned && sizeScale !== 1) {
+        spawned.size *= sizeScale;
+      }
     }
   }
 
@@ -318,6 +329,8 @@ export class ParticleSystem {
       jade: { core: '#e4fff2', mid: lumina.jade, edge: 'rgba(63, 224, 156, 0)' },
       amber: { core: '#fff4de', mid: lumina.amber, edge: 'rgba(255, 190, 92, 0)' },
       rose: { core: '#ffeaf4', mid: lumina.rose, edge: 'rgba(240, 127, 178, 0)' },
+      violet: { core: '#f3edff', mid: lumina.violet, edge: 'rgba(168, 139, 255, 0)' },
+      crimson: { core: '#ffe5e8', mid: '#e86b7a', edge: 'rgba(232, 107, 122, 0)' },
       mist: { core: 'rgba(110, 242, 214, 0.45)', mid: 'rgba(63, 224, 156, 0.16)', edge: 'rgba(7, 29, 21, 0)' },
     };
 
