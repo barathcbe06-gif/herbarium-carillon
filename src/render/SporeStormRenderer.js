@@ -17,6 +17,32 @@ export class SporeStormRenderer {
     this.sporeManager = sporeManager;
     this.carillonManager = carillonManager;
     this.enabled = false;
+    this._cloudSprite = this._buildCloudSprite();
+  }
+
+  /**
+   * Pre-bake radial amethyst mist lobe sprite once so cloud rendering allocates zero gradients per frame.
+   * @returns {HTMLCanvasElement | null}
+   */
+  _buildCloudSprite() {
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+      return null;
+    }
+    const size = 128;
+    const half = size * 0.5;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const grad = ctx.createRadialGradient(half, half, 4, half, half, half);
+    grad.addColorStop(0, 'rgba(184, 114, 255, 0.85)');
+    grad.addColorStop(0.55, 'rgba(128, 66, 205, 0.48)');
+    grad.addColorStop(1, 'rgba(92, 42, 160, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+    return canvas;
   }
 
   /**
@@ -61,16 +87,23 @@ export class SporeStormRenderer {
           const ox = Math.cos(angle) * cloud.radius * 0.22;
           const oy = Math.sin(angle) * cloud.radius * 0.16;
           const r = cloud.radius * (0.86 + lobe * 0.08);
+          const cx = cloud.x + ox;
+          const cy = cloud.y + oy;
 
-          const grad = ctx.createRadialGradient(cloud.x + ox, cloud.y + oy, 6, cloud.x + ox, cloud.y + oy, r);
-          grad.addColorStop(0, `rgba(184, 114, 255, ${baseAlpha * 0.85})`);
-          grad.addColorStop(0.55, `rgba(128, 66, 205, ${baseAlpha * 0.48})`);
-          grad.addColorStop(1, 'rgba(92, 42, 160, 0)');
+          if (this._cloudSprite) {
+            ctx.globalAlpha = baseAlpha;
+            ctx.drawImage(this._cloudSprite, cx - r, cy - r, r * 2, r * 2);
+          } else {
+            const grad = ctx.createRadialGradient(cx, cy, 6, cx, cy, r);
+            grad.addColorStop(0, `rgba(184, 114, 255, ${baseAlpha * 0.85})`);
+            grad.addColorStop(0.55, `rgba(128, 66, 205, ${baseAlpha * 0.48})`);
+            grad.addColorStop(1, 'rgba(92, 42, 160, 0)');
 
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(cloud.x + ox, cloud.y + oy, r, 0, Math.PI * 2);
-          ctx.fill();
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
         ctx.restore();
       }

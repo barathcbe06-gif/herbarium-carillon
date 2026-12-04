@@ -41,11 +41,11 @@ export class InputManager {
   init() {
     this._on(document, 'keydown', (event) => this.handleKeyDown(event));
     this._on(document, 'keyup', (event) => this.handleKeyUp(event));
-    this._on(this.stageElement, 'pointermove', (event) => this.handlePointerMove(event));
-    this._on(this.stageElement, 'pointerdown', (event) => this.handlePointerDown(event));
-    this._on(document, 'pointerup', (event) => this.handlePointerUp(event));
-    this._on(document, 'pointercancel', () => this.handlePointerCancel());
-    this._on(this.stageElement, 'pointerleave', () => this.handlePointerLeave());
+    this._on(this.stageElement, 'pointermove', (event) => this.handlePointerMove(event), { passive: true });
+    this._on(this.stageElement, 'pointerdown', (event) => this.handlePointerDown(event), { passive: true });
+    this._on(document, 'pointerup', (event) => this.handlePointerUp(event), { passive: true });
+    this._on(document, 'pointercancel', () => this.handlePointerCancel(), { passive: true });
+    this._on(this.stageElement, 'pointerleave', () => this.handlePointerLeave(), { passive: true });
     this._on(window, 'blur', () => this.resetHeldState('window-blur'));
     this._on(document, 'visibilitychange', () => {
       if (document.hidden) this.resetHeldState('tab-hidden');
@@ -209,24 +209,39 @@ export class InputManager {
    * @param {PointerEvent} event
    */
   handlePointerMove(event) {
-    const rect = this.stageElement.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-
-    const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
-    const logical = this.viewportManager.toLogical(event.clientX, event.clientY);
-
     const handler = this._handlers.get('pointer-move');
-    if (handler) {
-      handler({
-        source: 'mouse',
-        nx,
-        ny,
-        x: logical.x,
-        y: logical.y,
-        blocked: this.context.modalOpen || this.context.paused || this.context.transitionActive,
-      });
+    if (!handler) return;
+
+    let nx;
+    let ny;
+    let x;
+    let y;
+
+    if (typeof this.viewportManager?.pointerToStage === 'function') {
+      const stagePt = this.viewportManager.pointerToStage(event.clientX, event.clientY);
+      if (!stagePt.valid) return;
+      nx = stagePt.nx;
+      ny = stagePt.ny;
+      x = stagePt.x;
+      y = stagePt.y;
+    } else {
+      const rect = this.stageElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
+      const logical = this.viewportManager.toLogical(event.clientX, event.clientY);
+      x = logical.x;
+      y = logical.y;
     }
+
+    handler({
+      source: 'mouse',
+      nx,
+      ny,
+      x,
+      y,
+      blocked: this.context.modalOpen || this.context.paused || this.context.transitionActive,
+    });
   }
 
   /**
@@ -377,9 +392,9 @@ export class InputManager {
     return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
   }
 
-  _on(target, eventName, handler) {
-    target.addEventListener(eventName, handler);
-    this._cleanups.push(() => target.removeEventListener(eventName, handler));
+  _on(target, eventName, handler, options) {
+    target.addEventListener(eventName, handler, options);
+    this._cleanups.push(() => target.removeEventListener(eventName, handler, options));
   }
 
   /**

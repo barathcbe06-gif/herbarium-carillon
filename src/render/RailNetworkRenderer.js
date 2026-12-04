@@ -17,6 +17,32 @@ export class RailNetworkRenderer {
     this.railManager = railManager;
     this.carillonManager = carillonManager;
     this.enabled = false;
+    this._junctionHaloSprite = this._buildJunctionHaloSprite();
+  }
+
+  /**
+   * Pre-bake radial splitter prism halo sprite to eliminate per-frame gradient allocation.
+   * @returns {HTMLCanvasElement | null}
+   */
+  _buildJunctionHaloSprite() {
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+      return null;
+    }
+    const size = 96;
+    const half = size * 0.5;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const halo = ctx.createRadialGradient(half, half, 4, half, half, half);
+    halo.addColorStop(0, 'rgba(110, 242, 214, 0.34)');
+    halo.addColorStop(0.5, 'rgba(201, 164, 92, 0.16)');
+    halo.addColorStop(1, 'rgba(7, 29, 21, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(0, 0, size, size);
+    return canvas;
   }
 
   /**
@@ -163,15 +189,20 @@ export class RailNetworkRenderer {
     ctx.save();
     ctx.translate(junction.x, junction.y);
 
-    // Soft prism aura
-    const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, 42 + breath * 6);
-    halo.addColorStop(0, 'rgba(110, 242, 214, 0.34)');
-    halo.addColorStop(0.5, 'rgba(201, 164, 92, 0.16)');
-    halo.addColorStop(1, 'rgba(7, 29, 21, 0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(0, 0, 48, 0, Math.PI * 2);
-    ctx.fill();
+    // Soft prism aura (cached sprite with fallback)
+    const haloRadius = 42 + breath * 6;
+    if (this._junctionHaloSprite) {
+      ctx.drawImage(this._junctionHaloSprite, -haloRadius, -haloRadius, haloRadius * 2, haloRadius * 2);
+    } else {
+      const halo = ctx.createRadialGradient(0, 0, 4, 0, 0, haloRadius);
+      halo.addColorStop(0, 'rgba(110, 242, 214, 0.34)');
+      halo.addColorStop(0.5, 'rgba(201, 164, 92, 0.16)');
+      halo.addColorStop(1, 'rgba(7, 29, 21, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, 48, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Octagonal brass splitter housing
     ctx.fillStyle = '#082319';

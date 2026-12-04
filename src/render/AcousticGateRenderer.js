@@ -16,6 +16,54 @@ export class AcousticGateRenderer {
     this.config = config;
     this.gateManager = gateManager;
     this.enabled = false;
+    this._gradCache = new WeakMap();
+    this._flashSprite = this._buildGoldenFlashSprite();
+  }
+
+  /**
+   * Retrieve or lazily create cached gate gradients per CanvasRenderingContext2D.
+   */
+  _getCachedGradient(ctx, key, factory) {
+    let ctxCache = this._gradCache.get(ctx);
+    if (!ctxCache) {
+      ctxCache = new Map();
+      this._gradCache.set(ctx, ctxCache);
+    }
+    let grad = ctxCache.get(key);
+    if (!grad) {
+      grad = factory();
+      if (ctxCache.size >= 64) {
+        const oldestKey = ctxCache.keys().next().value;
+        if (oldestKey !== undefined) ctxCache.delete(oldestKey);
+      }
+      ctxCache.set(key, grad);
+    }
+    return grad;
+  }
+
+  /**
+   * Pre-bake radial golden sanctuary flash sprite for zero-allocation portal ignition bursts.
+   * @returns {HTMLCanvasElement | null}
+   */
+  _buildGoldenFlashSprite() {
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+      return null;
+    }
+    const size = 96;
+    const half = size * 0.5;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const g = ctx.createRadialGradient(half, half, 4, half, half, half);
+    g.addColorStop(0, 'rgba(255, 249, 234, 1)');
+    g.addColorStop(0.5, 'rgba(235, 208, 139, 0.54)');
+    g.addColorStop(1, 'rgba(235, 208, 139, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+    return canvas;
   }
 
   /**
@@ -190,11 +238,19 @@ export class AcousticGateRenderer {
     ctx.save();
     this._traceArchPath(ctx, x, y, width - 8, height - 10);
 
-    // Portal recessed luminous sanctuary gradient
-    const bgGrad = ctx.createRadialGradient(x, y, 4, x, y, height * 0.55);
-    bgGrad.addColorStop(0, radiance > 0.55 ? 'rgba(247, 233, 198, 0.96)' : 'rgba(63, 224, 156, 0.28)');
-    bgGrad.addColorStop(0.42, radiance > 0.55 ? 'rgba(235, 208, 139, 0.68)' : 'rgba(19, 66, 50, 0.85)');
-    bgGrad.addColorStop(1, 'rgba(4, 18, 13, 0.96)');
+    // Portal recessed luminous sanctuary gradient (cached by bright/locked state)
+    const brightInterior = radiance > 0.55;
+    const bgGrad = this._getCachedGradient(
+      ctx,
+      `bg:${x}:${y}:${Math.round(height)}:${brightInterior ? 1 : 0}`,
+      () => {
+        const g = ctx.createRadialGradient(x, y, 4, x, y, height * 0.55);
+        g.addColorStop(0, brightInterior ? 'rgba(247, 233, 198, 0.96)' : 'rgba(63, 224, 156, 0.28)');
+        g.addColorStop(0.42, brightInterior ? 'rgba(235, 208, 139, 0.68)' : 'rgba(19, 66, 50, 0.85)');
+        g.addColorStop(1, 'rgba(4, 18, 13, 0.96)');
+        return g;
+      }
+    );
     ctx.fillStyle = bgGrad;
     ctx.fill();
 
@@ -204,12 +260,20 @@ export class AcousticGateRenderer {
       ctx.globalCompositeOperation = 'lighter';
       const rayAlpha = clamp((radiance - 0.3) * 0.38, 0, 0.52);
 
+      ctx.globalAlpha = rayAlpha;
       for (let i = -2; i <= 2; i += 1) {
         const fanOffset = i * 38;
-        const beamGrad = ctx.createLinearGradient(x, y, x - 210, y + fanOffset);
-        beamGrad.addColorStop(0, `rgba(247, 233, 198, ${rayAlpha})`);
-        beamGrad.addColorStop(0.45, `rgba(235, 208, 139, ${rayAlpha * 0.45})`);
-        beamGrad.addColorStop(1, 'rgba(235, 208, 139, 0)');
+        const beamGrad = this._getCachedGradient(
+          ctx,
+          `beam:${x}:${y}:${i}`,
+          () => {
+            const g = ctx.createLinearGradient(x, y, x - 210, y + fanOffset);
+            g.addColorStop(0, 'rgba(247, 233, 198, 1)');
+            g.addColorStop(0.45, 'rgba(235, 208, 139, 0.45)');
+            g.addColorStop(1, 'rgba(235, 208, 139, 0)');
+            return g;
+          }
+        );
         ctx.fillStyle = beamGrad;
         ctx.beginPath();
         ctx.moveTo(x - 6, y - 16 + i * 10);
@@ -219,6 +283,7 @@ export class AcousticGateRenderer {
         ctx.closePath();
         ctx.fill();
       }
+      ctx.globalAlpha = 1;
 
       // Glowing Sanctuary Star Emblem rotating inside the open doorway
       if (openEase > 0.1) {
@@ -440,17 +505,24 @@ export class AcousticGateRenderer {
 
     if (this.gateManager.goldenFlash > 0.02) {
       const f = clamp(this.gateManager.goldenFlash, 0, 1.4);
+      const flashAlpha = clamp(f * 0.65, 0, 0.85);
       for (const gate of portalList) {
         const rad = (gate.height < 200 ? 52 : 75) + f * 58;
-        const g = ctx.createRadialGradient(gate.x, gate.y, 4, gate.x, gate.y, rad);
-        g.addColorStop(0, `rgba(255, 249, 234, ${clamp(f * 0.65, 0, 0.85)})`);
-        g.addColorStop(0.5, `rgba(235, 208, 139, ${clamp(f * 0.35, 0, 0.55)})`);
-        g.addColorStop(1, 'rgba(235, 208, 139, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(gate.x, gate.y, rad, 0, Math.PI * 2);
-        ctx.fill();
+        if (this._flashSprite) {
+          ctx.globalAlpha = flashAlpha;
+          ctx.drawImage(this._flashSprite, gate.x - rad, gate.y - rad, rad * 2, rad * 2);
+        } else {
+          const g = ctx.createRadialGradient(gate.x, gate.y, 4, gate.x, gate.y, rad);
+          g.addColorStop(0, `rgba(255, 249, 234, ${flashAlpha})`);
+          g.addColorStop(0.5, `rgba(235, 208, 139, ${clamp(f * 0.35, 0, 0.55)})`);
+          g.addColorStop(1, 'rgba(235, 208, 139, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(gate.x, gate.y, rad, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
+      ctx.globalAlpha = 1;
     }
 
     ctx.restore();

@@ -17,6 +17,10 @@ export class AssetManager {
     this.rawAudioBuffers = new Map();
     /** @type {Map<string, Function>} */
     this.proceduralGenerators = new Map();
+    /** @type {Map<string, Promise<any>>} */
+    this._inFlight = new Map();
+    /** @type {Map<string, Promise<AudioBuffer | null>>} */
+    this._decodingAudio = new Map();
 
     this._registerBuiltInGenerators();
   }
@@ -102,17 +106,31 @@ export class AssetManager {
       return cached;
     }
 
+    const pendingDecode = this._decodingAudio.get(key);
+    if (pendingDecode) {
+      return pendingDecode;
+    }
+
     const raw = this.rawAudioBuffers.get(key);
     if (!raw || !audioContext) return null;
 
-    const decoded = await audioContext.decodeAudioData(raw.slice(0));
-    this.registry.set(key, decoded);
-    this.rawAudioBuffers.delete(key);
-    return decoded;
+    const task = audioContext
+      .decodeAudioData(raw.slice(0))
+      .then((decoded) => {
+        this.registry.set(key, decoded);
+        this.rawAudioBuffers.delete(key);
+        return decoded;
+      })
+      .finally(() => {
+        this._decodingAudio.delete(key);
+      });
+
+    this._decodingAudio.set(key, task);
+    return task;
   }
 
   /**
-   * Dispatch loading based on asset entry type.
+   * Dispatch loading based on asset entry type with in-flight deduplication.
    * @param {Object} entry
    * @returns {Promise<any>}
    */
@@ -121,16 +139,31 @@ export class AssetManager {
       return this.registry.get(entry.key);
     }
 
+    const existing = this._inFlight.get(entry.key);
+    if (existing) {
+      return existing;
+    }
+
+    let promise;
     switch (entry.type) {
       case 'image':
-        return this._loadImage(entry.src);
+        promise = this._loadImage(entry.src);
+        break;
       case 'audio':
-        return this._loadAudioRaw(entry.key, entry.src);
+        promise = this._loadAudioRaw(entry.key, entry.src);
+        break;
       case 'procedural':
-        return this._buildProceduralTexture(entry);
+        promise = Promise.resolve(this._buildProceduralTexture(entry));
+        break;
       default:
         throw new Error(`Unsupported asset type "${entry.type}" for key "${entry.key}".`);
     }
+
+    const tracked = promise.finally(() => {
+      this._inFlight.delete(entry.key);
+    });
+    this._inFlight.set(entry.key, tracked);
+    return tracked;
   }
 
   /**

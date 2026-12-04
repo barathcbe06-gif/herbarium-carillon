@@ -13,6 +13,8 @@ export class FlowerRenderer {
   constructor(config) {
     this.config = config;
     this._glowSprites = this._buildGlowSprites();
+    this._coreGlowSprites = new Map();
+    this._petalGradCache = new WeakMap();
 
     this._speciesDrawers = {
       'lumina-lotus': this._drawLuminaLotus.bind(this),
@@ -20,6 +22,72 @@ export class FlowerRenderer {
       'velvet-iris': this._drawVelvetIris.bind(this),
       'crimson-camellia': this._drawCrimsonCamellia.bind(this),
     };
+  }
+
+  /**
+   * Retrieve (or lazily cache per CanvasRenderingContext2D) a quantized petal linear gradient.
+   * Eliminates 30+ per-frame CanvasGradient allocations during 60fps steady-state rendering.
+   */
+  _getPetalGradient(ctx, speciesId, palette, startY, len, midStop) {
+    const qLen = Math.max(8, Math.round(len * 0.5) * 2);
+    const cacheKey = `${speciesId || 'custom'}:${palette.petalBase}:${startY}:${qLen}:${midStop}`;
+
+    let ctxCache = this._petalGradCache.get(ctx);
+    if (!ctxCache) {
+      ctxCache = new Map();
+      this._petalGradCache.set(ctx, ctxCache);
+    }
+
+    let grad = ctxCache.get(cacheKey);
+    if (!grad) {
+      grad = ctx.createLinearGradient(0, startY, 0, -qLen);
+      grad.addColorStop(0, palette.petalBase);
+      grad.addColorStop(midStop, palette.petalMid);
+      grad.addColorStop(1, palette.petalTip);
+      if (ctxCache.size >= 256) {
+        const oldestKey = ctxCache.keys().next().value;
+        if (oldestKey !== undefined) ctxCache.delete(oldestKey);
+      }
+      ctxCache.set(cacheKey, grad);
+    }
+    return grad;
+  }
+
+  /**
+   * Retrieve or bake a 64x64 radial core stamen glow sprite keyed by core color.
+   * @param {string} coreColor
+   * @returns {HTMLCanvasElement | null}
+   */
+  _getCoreGlowSprite(coreColor) {
+    let sprite = this._coreGlowSprites.get(coreColor);
+    if (sprite !== undefined) return sprite;
+
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+      this._coreGlowSprites.set(coreColor, null);
+      return null;
+    }
+
+    const size = 64;
+    const half = size * 0.5;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const gCtx = canvas.getContext('2d');
+    if (!gCtx) {
+      this._coreGlowSprites.set(coreColor, null);
+      return null;
+    }
+
+    const grad = gCtx.createRadialGradient(half, half, 1, half, half, half);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.32, '#fff5d6');
+    grad.addColorStop(0.66, coreColor);
+    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    gCtx.fillStyle = grad;
+    gCtx.fillRect(0, 0, size, size);
+
+    this._coreGlowSprites.set(coreColor, canvas);
+    return canvas;
   }
 
   /**
@@ -700,12 +768,7 @@ export class FlowerRenderer {
       ctx.save();
       ctx.rotate(angle);
 
-      const grad = ctx.createLinearGradient(0, -4, 0, -len);
-      grad.addColorStop(0, palette.petalBase);
-      grad.addColorStop(0.52, palette.petalMid);
-      grad.addColorStop(1, palette.petalTip);
-
-      ctx.fillStyle = grad;
+      ctx.fillStyle = this._getPetalGradient(ctx, flower.speciesId, palette, -4, len, 0.52);
       ctx.strokeStyle = palette.rim;
       ctx.lineWidth = 1.2;
 
@@ -770,12 +833,7 @@ export class FlowerRenderer {
       ctx.save();
       ctx.rotate(angle);
 
-      const grad = ctx.createLinearGradient(0, -4, 0, -fallLen);
-      grad.addColorStop(0, palette.petalBase);
-      grad.addColorStop(0.58, palette.petalMid);
-      grad.addColorStop(1, palette.petalTip);
-
-      ctx.fillStyle = grad;
+      ctx.fillStyle = this._getPetalGradient(ctx, flower.speciesId, palette, -4, fallLen, 0.58);
       ctx.strokeStyle = palette.rim;
       ctx.lineWidth = 1.2;
 
@@ -852,12 +910,7 @@ export class FlowerRenderer {
         ctx.save();
         ctx.rotate(angle);
 
-        const grad = ctx.createLinearGradient(0, -3, 0, -pLen);
-        grad.addColorStop(0, palette.petalBase);
-        grad.addColorStop(0.55, palette.petalMid);
-        grad.addColorStop(1, palette.petalTip);
-
-        ctx.fillStyle = grad;
+        ctx.fillStyle = this._getPetalGradient(ctx, flower.speciesId, palette, -3, pLen, 0.55);
         ctx.strokeStyle = palette.rim;
         ctx.lineWidth = 1.1;
 
@@ -891,12 +944,7 @@ export class FlowerRenderer {
     ctx.rotate(angle);
     ctx.globalAlpha = alpha;
 
-    const grad = ctx.createLinearGradient(0, -4, 0, -length);
-    grad.addColorStop(0, palette.petalBase);
-    grad.addColorStop(0.58, palette.petalMid);
-    grad.addColorStop(1, palette.petalTip);
-
-    ctx.fillStyle = grad;
+    ctx.fillStyle = this._getPetalGradient(ctx, flower.speciesId, palette, -4, length, 0.58);
     ctx.strokeStyle = palette.rim;
     ctx.lineWidth = 1.15;
 
@@ -921,18 +969,24 @@ export class FlowerRenderer {
     const reveal = flower.stamenReveal ?? flower.bloomProgress;
     const motion = flower.calmMotion ? 0.35 : 1;
     const coreR = radius * (0.24 + flower.strikeIntensity * 0.085 + flower.hoverLevel * 0.025) * (0.55 + 0.45 * reveal);
-    const glowGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, coreR * 2.25);
-    glowGrad.addColorStop(0, '#ffffff');
-    glowGrad.addColorStop(0.32, '#fff5d6');
-    glowGrad.addColorStop(0.66, palette.core);
-    glowGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    const glowR = coreR * 2.25;
+    const coreSprite = this._getCoreGlowSprite(palette.core);
 
     ctx.save();
     ctx.globalAlpha = clamp(0.78 * flower.glowIntensity, 0.32, 1);
-    ctx.fillStyle = glowGrad;
-    ctx.beginPath();
-    ctx.arc(0, 0, coreR * 2.25, 0, Math.PI * 2);
-    ctx.fill();
+    if (coreSprite) {
+      ctx.drawImage(coreSprite, -glowR, -glowR, glowR * 2, glowR * 2);
+    } else {
+      const glowGrad = ctx.createRadialGradient(0, 0, 1, 0, 0, glowR);
+      glowGrad.addColorStop(0, '#ffffff');
+      glowGrad.addColorStop(0.32, '#fff5d6');
+      glowGrad.addColorStop(0.66, palette.core);
+      glowGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = glowGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Inner counter-rotating stamen pollen crown
     const dotCount = 6;

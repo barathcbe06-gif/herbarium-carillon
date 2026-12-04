@@ -31,7 +31,12 @@ export class ViewportManager {
     };
 
     this._onResize = this.measure.bind(this);
+    this._onInvalidateRect = () => {
+      this._rectDirty = true;
+    };
     this._resizeObserver = null;
+    this._stageRect = null;
+    this._rectDirty = true;
     this._destroyed = false;
   }
 
@@ -47,6 +52,7 @@ export class ViewportManager {
     }
     window.addEventListener('resize', this._onResize, { passive: true });
     window.addEventListener('orientationchange', this._onResize, { passive: true });
+    window.addEventListener('scroll', this._onInvalidateRect, { passive: true, capture: true });
   }
 
   /**
@@ -68,6 +74,13 @@ export class ViewportManager {
     if (this._destroyed) return this.metrics;
 
     const rect = this.stageElement.getBoundingClientRect();
+    this._stageRect = {
+      left: rect.left || 0,
+      top: rect.top || 0,
+      width: rect.width || 0,
+      height: rect.height || 0,
+    };
+    this._rectDirty = false;
     const {
       logicalWidth,
       logicalHeight,
@@ -107,11 +120,58 @@ export class ViewportManager {
       breakpoint,
     };
 
-    this.stageElement.dataset.orientation = orientation;
-    this.stageElement.dataset.viewport = breakpoint;
+    if (this.stageElement.dataset) {
+      if (this.stageElement.dataset.orientation !== orientation) {
+        this.stageElement.dataset.orientation = orientation;
+      }
+      if (this.stageElement.dataset.viewport !== breakpoint) {
+        this.stageElement.dataset.viewport = breakpoint;
+      }
+    }
 
     this.eventBus.emit('viewport:resize', this.metrics);
     return this.metrics;
+  }
+
+  /**
+   * Return the cached stage bounding box without forcing synchronous layout on hot pointer events.
+   * @returns {{ left: number, top: number, width: number, height: number }}
+   */
+  getStageRect() {
+    if (!this._rectDirty && this._stageRect && this._stageRect.width > 0 && this._stageRect.height > 0) {
+      return this._stageRect;
+    }
+    const rect = this.stageElement.getBoundingClientRect();
+    this._stageRect = {
+      left: rect.left || 0,
+      top: rect.top || 0,
+      width: rect.width || 0,
+      height: rect.height || 0,
+    };
+    this._rectDirty = false;
+    return this._stageRect;
+  }
+
+  /**
+   * Compute normalized [-1, 1] parallax coords and logical playfield coords in one cached lookup.
+   * @param {number} clientX
+   * @param {number} clientY
+   * @returns {{ valid: boolean, nx: number, ny: number, x: number, y: number }}
+   */
+  pointerToStage(clientX, clientY) {
+    const rect = this.getStageRect();
+    if (!rect.width || !rect.height) {
+      return { valid: false, nx: 0, ny: 0, x: 0, y: 0 };
+    }
+    const localX = clientX - rect.left;
+    const localY = clientY - rect.top;
+    return {
+      valid: true,
+      nx: (localX / rect.width) * 2 - 1,
+      ny: (localY / rect.height) * 2 - 1,
+      x: (localX - this.metrics.offsetX) / this.metrics.scale,
+      y: (localY - this.metrics.offsetY) / this.metrics.scale,
+    };
   }
 
   /**
@@ -121,7 +181,7 @@ export class ViewportManager {
    * @returns {{ x: number, y: number }}
    */
   toLogical(clientX, clientY) {
-    const rect = this.stageElement.getBoundingClientRect();
+    const rect = this.getStageRect();
     const localX = clientX - rect.left;
     const localY = clientY - rect.top;
     return {
@@ -148,11 +208,13 @@ export class ViewportManager {
    */
   destroy() {
     this._destroyed = true;
+    this._stageRect = null;
     if (this._resizeObserver) {
       this._resizeObserver.disconnect();
       this._resizeObserver = null;
     }
     window.removeEventListener('resize', this._onResize);
     window.removeEventListener('orientationchange', this._onResize);
+    window.removeEventListener('scroll', this._onInvalidateRect, { capture: true });
   }
 }

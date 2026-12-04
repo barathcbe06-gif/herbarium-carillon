@@ -12,8 +12,11 @@ export class PerformanceManager {
     this.eventBus = eventBus;
 
     const perf = config.PERFORMANCE;
-    this.sampleWindow = perf.sampleWindow;
-    this.samples = [];
+    this.sampleWindow = Math.max(1, perf.sampleWindow);
+    this._sampleRing = new Float64Array(this.sampleWindow);
+    this._ringIndex = 0;
+    this._sampleCount = 0;
+    this._sampleSum = 0;
     this.frameTimeMs = 16.67;
     this.avgFrameTimeMs = 16.67;
     this.fps = perf.tiers ? config.LOOP.targetFps : 60;
@@ -23,6 +26,20 @@ export class PerformanceManager {
     this.currentTierKey = 'high';
     this._telemetryTimer = 0;
     this._tierCooldown = 0;
+  }
+
+  /**
+   * Chronological rolling frame-time samples (lazy view for diagnostics).
+   * @returns {Array<number>}
+   */
+  get samples() {
+    if (this._sampleCount === 0) return [];
+    if (this._sampleCount < this.sampleWindow) {
+      return Array.from(this._sampleRing.subarray(0, this._sampleCount));
+    }
+    const tail = Array.from(this._sampleRing.subarray(this._ringIndex));
+    const head = Array.from(this._sampleRing.subarray(0, this._ringIndex));
+    return tail.concat(head);
   }
 
   /**
@@ -44,13 +61,24 @@ export class PerformanceManager {
     // Ignore extreme tab-background pauses so one tab switch doesn't force eco mode.
     if (ms < 250) {
       this.frameTimeMs = ms;
-      this.samples.push(ms);
-      if (this.samples.length > this.sampleWindow) {
-        this.samples.shift();
+      if (this._sampleCount === this.sampleWindow) {
+        this._sampleSum -= this._sampleRing[this._ringIndex];
+      } else {
+        this._sampleCount += 1;
+      }
+      this._sampleRing[this._ringIndex] = ms;
+      this._sampleSum += ms;
+      this._ringIndex = (this._ringIndex + 1) % this.sampleWindow;
+
+      if (this._ringIndex === 0 && this._sampleCount === this.sampleWindow) {
+        let exact = 0;
+        for (let i = 0; i < this.sampleWindow; i += 1) {
+          exact += this._sampleRing[i];
+        }
+        this._sampleSum = exact;
       }
 
-      const sum = this.samples.reduce((acc, v) => acc + v, 0);
-      this.avgFrameTimeMs = sum / this.samples.length;
+      this.avgFrameTimeMs = this._sampleSum / this._sampleCount;
       this.fps = Math.round(Math.min(144, 1000 / Math.max(1, this.avgFrameTimeMs)));
 
       if (ms > perf.downgradeFrameMs) {
@@ -112,7 +140,7 @@ export class PerformanceManager {
       return;
     }
 
-    if (this.samples.length < this.sampleWindow) return;
+    if (this._sampleCount < this.sampleWindow) return;
 
     const perf = this.config.PERFORMANCE;
     const idx = this.tierOrder.indexOf(this.currentTierKey);

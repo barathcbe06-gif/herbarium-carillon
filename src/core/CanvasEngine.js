@@ -233,14 +233,21 @@ export class CanvasEngine {
     ctx.setTransform(metrics.dpr, 0, 0, metrics.dpr, 0, 0);
 
     // Avoid redundant full-viewport pixel fill when an opaque full-bleed bottom layer is active
-    const firstEnabled = this.layers.find((layer) => layer.enabled && layer.opacity > 0);
-    const hasOpaqueCover = Boolean(firstEnabled && firstEnabled.opaque && firstEnabled.opacity >= 1);
+    let hasOpaqueCover = false;
+    for (let i = 0; i < this.layers.length; i += 1) {
+      const layer = this.layers[i];
+      if (layer.enabled && layer.opacity > 0) {
+        hasOpaqueCover = Boolean(layer.opaque && layer.opacity >= 1);
+        break;
+      }
+    }
     if (!hasOpaqueCover) {
       ctx.fillStyle = this.config.PALETTE.emerald.abyss;
       ctx.fillRect(0, 0, metrics.cssWidth, metrics.cssHeight);
     }
 
-    for (const layer of this.layers) {
+    for (let i = 0; i < this.layers.length; i += 1) {
+      const layer = this.layers[i];
       if (!layer.enabled || layer.opacity <= 0 || typeof layer.render !== 'function') {
         continue;
       }
