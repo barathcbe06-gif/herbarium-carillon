@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#071d15">
+  <meta name="description" content="G15550 – HERBARIUM CARILLON: The Symphony of Forgotten Blooms. A botanical musical puzzle adventure.">
+  <title>HERBARIUM CARILLON — The Symphony of Forgotten Blooms</title>
+
+  <link rel="icon" type="image/svg+xml" href="./assets/images/crest.svg">
+
+  <!-- Refined botanical serif, clean UI sans, and tabular monospace typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  >
+
+  <!-- Design System Stylesheets -->
+  <link rel="stylesheet" href="./styles/tokens.css">
+  <link rel="stylesheet" href="./styles/reset.css">
+  <link rel="stylesheet" href="./styles/base.css">
+  <link rel="stylesheet" href="./styles/layout.css">
+</head>
+<body>
+  <main id="stage-root" class="conservatory-stage" aria-label="Herbarium Carillon Conservatory Stage">
+    <canvas id="herbarium-canvas" class="conservatory-canvas"></canvas>
+
+    <div id="ui-layer" class="ui-layer">
+      <section class="glass-panel foundation-plaque" aria-labelledby="foundation-title">
+        <img
+          src="./assets/images/crest.svg"
+          alt="Herbarium Carillon Botanical Crest"
+          class="foundation-plaque__seal"
+          width="72"
+          height="72"
+        >
+        <span class="foundation-plaque__code font-mono">G15550 · Phase 01</span>
+        <h1 id="foundation-title" class="foundation-plaque__title font-display text-gold-gradient">
+          Herbarium Carillon
+        </h1>
+        <p class="foundation-plaque__subtitle">The Symphony of Forgotten Blooms</p>
+
+        <div class="ornament-divider" aria-hidden="true">
+          <span class="foundation-plaque__glyph">✦ ❖ ✦</span>
+        </div>
+
+        <div class="foundation-plaque__status font-mono" role="status" aria-live="polite">
+          <span class="foundation-plaque__dot" aria-hidden="true"></span>
+          <span id="foundation-status-text">Initializing Conservatory Engine…</span>
+        </div>
+
+        <div class="foundation-plaque__meta font-mono">
+          <span id="telemetry-viewport">Viewport: -- × --</span>
+          <span id="telemetry-assets">Assets: 0 / 0</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
+

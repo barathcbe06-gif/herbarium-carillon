@@ -1,0 +1,19 @@
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+.cache/
+tmp/
+temp/
+
+# Dependencies (none required for runtime)
+node_modules/
+

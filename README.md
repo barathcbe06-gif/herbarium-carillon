@@ -1,0 +1,92 @@
+# G15550 – HERBARIUM CARILLON
+
+> *The Symphony of Forgotten Blooms*
+
+A botanical musical action-puzzle adventure built with **HTML5 Canvas**, **CSS3**, **Vanilla JavaScript (ES Modules)**, and the **Web Audio API**.
+
+---
+
+## Creative Direction & Identity
+
+- **Title:** HERBARIUM CARILLON
+- **Subtitle:** The Symphony of Forgotten Blooms
+- **Genre:** Action-Puzzle
+- **Core Mechanic:** Pressed-Flora Carillon — musical flower nodes suspended within enchanted glass conservatories
+- **Visual Theme:** Deep emerald conservatory depths, burnished antique gold filigree, frosted glass panels, and bioluminescent botanical highlights
+
+---
+
+## Architecture & Folder Structure
+
+```text
+HERBARIUM CARILLON/
+├── index.html                  # Semantic HTML5 entry stage & responsive viewport shell
+├── README.md                   # Project documentation
+├── .gitignore                  # Repository ignore rules
+├── assets/
+│   ├── images/
+│   │   └── crest.svg           # Original botanical crest SVG icon & emblem asset
+│   ├── audio/                  # Audio asset slot for Web Audio pipeline
+│   └── fonts/                  # Optional local font asset slot
+├── styles/
+│   ├── tokens.css              # Design tokens (palette, typography, spacing, z-index, motion)
+│   ├── reset.css               # Accessible reset & reduced-motion rules
+│   ├── base.css                # Typography helpers & conservatory glass UI primitives
+│   └── layout.css              # Responsive full-bleed stage & safe-area layout
+└── src/
+    ├── main.js                 # Application bootstrap & Phase 1 foundation canvas backdrop
+    ├── config/
+    │   └── gameConfig.js       # Deep-frozen centralized game configuration
+    ├── core/
+    │   ├── EventBus.js         # Decoupled publish/subscribe lifecycle bus
+    │   ├── ViewportManager.js  # DPR-aware responsive sizing & 16:9 logical coordinates
+    │   ├── CanvasEngine.js     # HTML5 Canvas 2D loop, delta clamping & ordered layers
+    │   └── AssetManager.js     # Manifest loader for images, raw audio & procedural textures
+    └── utils/
+        ├── math.js             # Deterministic math helpers & deepFreeze
+        └── dom.js              # Safe DOM lookup & text helpers
+```
+
+---
+
+## Design System Tokens
+
+| Role | Token | Hex / Value |
+| :--- | :--- | :--- |
+| Abyssal Backdrop | `--color-bg-abyss` | `#030d09` |
+| Deep Emerald | `--color-bg-emerald-deep` | `#071d15` |
+| Mid Conservatory | `--color-bg-emerald-mid` | `#0c2e22` |
+| Rich Jade | `--color-bg-emerald-rich` | `#134232` |
+| Antique Gold | `--color-gold-antique` | `#c9a45c` |
+| Bright Gold | `--color-gold-bright` | `#ebd08b` |
+| Pale Highlight Gold | `--color-gold-pale` | `#f7e9c6` |
+| Bioluminescent Cyan | `--color-lumina-cyan` | `#6ef2d6` |
+| Bioluminescent Jade | `--color-lumina-jade` | `#3fe09c` |
+
+- **Display Typography:** `Cormorant Garamond` / `Cinzel` / classical serif stack
+- **UI Typography:** `Plus Jakarta Sans` / `Inter` / system sans stack
+- **Telemetry / Numeric Typography:** `JetBrains Mono` with `tabular-nums`
+
+---
+
+## Running Locally
+
+Because the codebase uses native **ES Modules** (`<script type="module">`), open the project through a local HTTP server rather than `file://`:
+
+```bash
+# Using Python 3
+python -m http.server 8080
+
+# Or using Node.js
+npx serve .
+```
+
+Then open `http://localhost:8080` in a modern desktop or mobile browser.
+
+---
+
+## Development Roadmap Status
+
+- [x] **Phase 01 – Premium Project Foundation:** Folder architecture, modular ES engine core, responsive HiDPI Canvas foundation, CSS design system, centralized config, asset pipeline, and README foundation.
+- [ ] **Phase 02+:** Upcoming visual, audio, UI, and gameplay phases.
+

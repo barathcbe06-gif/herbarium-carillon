@@ -1,0 +1,57 @@
+/**
+ * Mathematical and immutability utilities shared across engine modules.
+ */
+
+/**
+ * Clamp a numeric value into the inclusive range [min, max].
+ * @param {number} value
+ * @param {number} min
+ * @param {number} max
+ * @returns {number}
+ */
+export function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+/**
+ * Linearly interpolate between start and end by factor t in [0, 1].
+ * @param {number} start
+ * @param {number} end
+ * @param {number} t
+ * @returns {number}
+ */
+export function lerp(start, end, t) {
+  return start + (end - start) * t;
+}
+
+/**
+ * Hermite smoothstep interpolation across [edge0, edge1].
+ * @param {number} edge0
+ * @param {number} edge1
+ * @param {number} x
+ * @returns {number}
+ */
+export function smoothstep(edge0, edge1, x) {
+  if (edge0 === edge1) return 0;
+  const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Recursively freeze an object graph to enforce immutable configuration.
+ * @template T
+ * @param {T} target
+ * @returns {T}
+ */
+export function deepFreeze(target) {
+  if (!target || typeof target !== 'object' || Object.isFrozen(target)) {
+    return target;
+  }
+
+  Object.freeze(target);
+  for (const key of Object.keys(target)) {
+    deepFreeze(target[key]);
+  }
+  return target;
+}
+
