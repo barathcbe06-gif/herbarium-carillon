@@ -7,6 +7,7 @@ import { AssetManager } from './core/AssetManager.js';
 import { CanvasEngine } from './core/CanvasEngine.js';
 import { RailNetworkManager } from './core/RailNetworkManager.js';
 import { ChargeResonanceSystem } from './core/ChargeResonanceSystem.js';
+import { CollisionSystem } from './core/CollisionSystem.js';
 import { CarillonNodeManager } from './core/CarillonNodeManager.js';
 import { InteractionManager } from './core/InteractionManager.js';
 import { InputManager } from './core/InputManager.js';
@@ -15,6 +16,7 @@ import { ConservatoryRenderer } from './render/ConservatoryRenderer.js';
 import { MenuArtworkRenderer } from './render/MenuArtworkRenderer.js';
 import { RailNetworkRenderer } from './render/RailNetworkRenderer.js';
 import { ChargeResonanceRenderer } from './render/ChargeResonanceRenderer.js';
+import { CollisionRenderer } from './render/CollisionRenderer.js';
 import { FlowerShowcaseLayer } from './render/FlowerShowcaseLayer.js';
 import { ParticleSystem } from './render/ParticleSystem.js';
 import { TransitionManager } from './render/TransitionManager.js';
@@ -22,7 +24,7 @@ import { MenuController } from './ui/MenuController.js';
 import { requireElement, setText } from './utils/dom.js';
 
 /**
- * Bootstrap Herbarium Carillon Phase 10: Charge & Resonance Detection.
+ * Bootstrap Herbarium Carillon Phase 11: Intelligent Collision System.
  */
 async function bootstrap() {
   const stageElement = requireElement('#stage-root');
@@ -47,10 +49,16 @@ async function bootstrap() {
   const particleSystem = new ParticleSystem(GAME_CONFIG, performanceManager);
 
   const railManager = new RailNetworkManager({ config: GAME_CONFIG, eventBus });
+  const collisionSystem = new CollisionSystem({
+    config: GAME_CONFIG,
+    eventBus,
+    railManager,
+  });
   const chargeSystem = new ChargeResonanceSystem({
     config: GAME_CONFIG,
     eventBus,
     railManager,
+    collisionSystem,
   });
   const carillonManager = new CarillonNodeManager({
     config: GAME_CONFIG,
@@ -58,6 +66,7 @@ async function bootstrap() {
     particleSystem,
     railManager,
     chargeSystem,
+    collisionSystem,
   });
   const railRenderer = new RailNetworkRenderer({
     config: GAME_CONFIG,
@@ -68,6 +77,11 @@ async function bootstrap() {
     config: GAME_CONFIG,
     chargeSystem,
     carillonManager,
+  });
+  const collisionRenderer = new CollisionRenderer({
+    config: GAME_CONFIG,
+    collisionSystem,
+    railManager,
   });
   const flowerShowcase = new FlowerShowcaseLayer({
     config: GAME_CONFIG,
@@ -106,6 +120,7 @@ async function bootstrap() {
     carillonManager,
     railManager,
     chargeSystem,
+    collisionSystem,
   });
 
   eventBus.on('performance:metrics', (snap) => {
@@ -128,6 +143,7 @@ async function bootstrap() {
   canvasEngine.registerLayer(railRenderer.getLayer());
   canvasEngine.registerLayer(chargeRenderer.getLayer());
   canvasEngine.registerLayer(flowerShowcase.getLayer());
+  canvasEngine.registerLayer(collisionRenderer.getLayer());
   for (const layer of particleSystem.getLayers()) {
     canvasEngine.registerLayer(layer);
   }
@@ -156,7 +172,9 @@ async function bootstrap() {
       menuArtwork,
       railManager,
       chargeSystem,
+      collisionSystem,
       chargeRenderer,
+      collisionRenderer,
       railRenderer,
       carillonManager,
       flowerShowcase,

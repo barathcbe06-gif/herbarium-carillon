@@ -44,6 +44,7 @@ export class InputManager {
     this._on(this.stageElement, 'pointermove', (event) => this.handlePointerMove(event));
     this._on(this.stageElement, 'pointerdown', (event) => this.handlePointerDown(event));
     this._on(document, 'pointerup', (event) => this.handlePointerUp(event));
+    this._on(document, 'pointercancel', () => this.handlePointerCancel());
     this._on(this.stageElement, 'pointerleave', () => this.handlePointerLeave());
     this._on(window, 'blur', () => this.resetHeldState('window-blur'));
     this._on(document, 'visibilitychange', () => {
@@ -272,6 +273,14 @@ export class InputManager {
    */
   handlePointerLeave() {
     const handler = this._handlers.get('pointer-leave');
+    if (handler) handler();
+  }
+
+  /**
+   * Cancel active drags cleanly on browser pointercancel interruption.
+   */
+  handlePointerCancel() {
+    const handler = this._handlers.get('pointer-cancel');
     if (handler) handler();
   }
 

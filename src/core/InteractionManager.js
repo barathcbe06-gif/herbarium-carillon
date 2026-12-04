@@ -73,6 +73,7 @@ export class InteractionManager {
    */
   setMode(mode) {
     if (mode !== 'free' && mode !== 'polarity-pair') return;
+    this._cancelActiveDrag();
     this.mode = mode;
     this.clearSelection();
     this.eventBus.emit('interaction:mode-change', { mode });
@@ -135,7 +136,7 @@ export class InteractionManager {
 
     if (!this.enabled) return null;
 
-    // Handle active node drag smoothly
+    // Handle active node drag smoothly with intelligent rail repulsion
     if (this._dragState && this.carillonManager) {
       const threshold = this.config.CARILLON?.dragThresholdPx ?? 8;
       const dist = Math.hypot(lx - this._dragState.startX, ly - this._dragState.startY);
@@ -144,9 +145,18 @@ export class InteractionManager {
         this.selectFlower(this._dragState.node);
       }
       if (this._dragState.active) {
-        const clamped = this.carillonManager.clampToBounds(lx, ly);
-        this._dragState.node.setDragPosition(clamped.x, clamped.y);
-        this.carillonManager.updatePreview(this._dragState.node, lx, ly);
+        const resolved = this.carillonManager.resolveDragCoordinates(this._dragState.node, lx, ly);
+        this._dragState.resolvedX = resolved.x;
+        this._dragState.resolvedY = resolved.y;
+        this._dragState.deflected = Boolean(resolved.deflected);
+        this._dragState.node.setDragPosition(resolved.x, resolved.y);
+
+        // If cursor is in-bounds and wasn't deflected from a conflicting rail, allow socket preview at resolved point;
+        // otherwise use raw cursor when out-of-bounds so bounds validation works cleanly on release.
+        const clampedCheck = this.carillonManager.clampToBounds(lx, ly);
+        const previewX = clampedCheck.inBounds ? resolved.x : lx;
+        const previewY = clampedCheck.inBounds ? resolved.y : ly;
+        this.carillonManager.updatePreview(this._dragState.node, previewX, previewY);
         return this._dragState.node;
       }
     }
@@ -182,7 +192,12 @@ export class InteractionManager {
       return null;
     }
 
-    const res = this.carillonManager.attemptMoveToPoint(state.node, lx, ly);
+    // If raw pointer ended outside playfield bounds, honor bounds rejection (no corner-snap exploit);
+    // otherwise validate at the collision-resolved drag coordinate so deflected drags cannot drop onto a conflicting rail.
+    const boundsRes = this.carillonManager.clampToBounds(lx, ly);
+    const dropX = boundsRes.inBounds ? (state.resolvedX ?? lx) : lx;
+    const dropY = boundsRes.inBounds ? (state.resolvedY ?? ly) : ly;
+    const res = this.carillonManager.attemptMoveToPoint(state.node, dropX, dropY);
     if (res.valid && res.targetSlot) {
       this._addTapRipple(res.targetSlot.x, res.targetSlot.y, this.config.INTERACTION.validColor, 62);
       if (res.message) {
@@ -276,6 +291,14 @@ export class InteractionManager {
     if (!this.enabled || !this.carillonManager) {
       return { action: 'ignored', valid: false, flower: null, message: '' };
     }
+    if (this._dragState?.active) {
+      return {
+        action: 'drag-locked',
+        valid: false,
+        flower: this._dragState.node,
+        message: 'Release the dragged node before stepping slots',
+      };
+    }
     if (!this.selectedFlower) {
       return {
         action: 'no-selection',
@@ -293,6 +316,16 @@ export class InteractionManager {
           res.targetSlot.y - this.selectedFlower.radius * 1.45,
           res.message,
           this.config.INTERACTION.validColor
+        );
+      }
+    } else if (!res.valid) {
+      this._addTapRipple(this.selectedFlower.x, this.selectedFlower.y, this.config.INTERACTION.invalidColor, 56);
+      if (res.message) {
+        this._addFloatingLabel(
+          this.selectedFlower.x,
+          this.selectedFlower.y - this.selectedFlower.radius * 1.5,
+          res.message,
+          this.config.INTERACTION.invalidColor
         );
       }
     }
@@ -404,6 +437,14 @@ export class InteractionManager {
     if (!this.enabled || slotIndex < 0 || slotIndex >= this.targets.length) {
       return { action: 'invalid-slot', valid: false, flower: null, message: 'No bloom in slot' };
     }
+    if (this._dragState?.active) {
+      return {
+        action: 'drag-locked',
+        valid: false,
+        flower: this._dragState.node,
+        message: 'Release the dragged node before selecting another slot',
+      };
+    }
     return this.interactWithFlower(this.targets[slotIndex]);
   }
 
@@ -415,6 +456,14 @@ export class InteractionManager {
   cycleSelection(dir) {
     if (!this.enabled || this.targets.length === 0) {
       return { action: 'ignored', valid: false, flower: null, message: '' };
+    }
+    if (this._dragState?.active) {
+      return {
+        action: 'drag-locked',
+        valid: false,
+        flower: this._dragState.node,
+        message: 'Release the dragged node before cycling selection',
+      };
     }
     const curIdx = this.selectedFlower ? this.targets.indexOf(this.selectedFlower) : -1;
     const nextIdx =
@@ -441,6 +490,14 @@ export class InteractionManager {
   strikeSelected() {
     if (!this.enabled || this.targets.length === 0) {
       return { action: 'ignored', valid: false, flower: null, message: '' };
+    }
+    if (this._dragState?.active) {
+      return {
+        action: 'drag-locked',
+        valid: false,
+        flower: this._dragState.node,
+        message: 'Release the dragged node before striking',
+      };
     }
     if (!this.selectedFlower) {
       const first = this.targets[0];

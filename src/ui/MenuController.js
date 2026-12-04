@@ -24,6 +24,7 @@ export class MenuController {
    * @param {import('../core/CarillonNodeManager.js').CarillonNodeManager} [deps.carillonManager]
    * @param {import('../core/RailNetworkManager.js').RailNetworkManager} [deps.railManager]
    * @param {import('../core/ChargeResonanceSystem.js').ChargeResonanceSystem} [deps.chargeSystem]
+   * @param {import('../core/CollisionSystem.js').CollisionSystem} [deps.collisionSystem]
    */
   constructor({
     config,
@@ -43,6 +44,7 @@ export class MenuController {
     carillonManager = null,
     railManager = null,
     chargeSystem = null,
+    collisionSystem = null,
   }) {
     this.config = config;
     this.eventBus = eventBus;
@@ -61,6 +63,7 @@ export class MenuController {
     this.carillonManager = carillonManager;
     this.railManager = railManager;
     this.chargeSystem = chargeSystem;
+    this.collisionSystem = collisionSystem;
 
     this.currentView = 'menu'; // 'menu' | 'chamber'
     this.isPaused = false;
@@ -110,7 +113,16 @@ export class MenuController {
       this.eventBus.on('input:action', (evt) => this._flashInputFeedback(evt, false)),
       this.eventBus.on('input:blocked', (evt) => this._flashInputFeedback(evt, true)),
       this.eventBus.on('resonance:update', (metrics) => this._updateResonanceHUD(metrics)),
-      this.eventBus.on('charge:warning', (w) => this._updateWarningHUD(w))
+      this.eventBus.on('charge:warning', (w) => this._updateWarningHUD(w)),
+      this.eventBus.on('collision:detected', (evt) => this._handleCollisionDetected(evt)),
+      this.eventBus.on('carillon:wing-loaded', ({ nodes }) => {
+        if (this.interactionManager && this.currentView === 'chamber') {
+          this.interactionManager.setTargets(nodes);
+        }
+      }),
+      this.eventBus.on('input:reset', () => {
+        if (this.interactionManager) this.interactionManager._cancelActiveDrag();
+      })
     );
 
     this._applySettings(this.settingsStore.get());
@@ -272,6 +284,7 @@ export class MenuController {
           this.canvasEngine.setLayerEnabled('living-musical-rail-network', true);
           this.canvasEngine.setLayerEnabled('charge-resonance-effects', true);
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', true);
+          this.canvasEngine.setLayerEnabled('intelligent-collision-effects', true);
           this.flowerShowcase.activateWithBloom();
           this.flowerShowcase.setCalmMotion(this.settingsStore.get().calmMotion);
           if (this.interactionManager) {
@@ -307,11 +320,15 @@ export class MenuController {
         if (this.chargeSystem) {
           this.chargeSystem.setHighlightedCharge(null);
         }
+        if (this.collisionSystem) {
+          this.collisionSystem.reset();
+        }
         if (this.canvasEngine && this.flowerShowcase) {
           this.flowerShowcase.deactivate();
           this.canvasEngine.setLayerEnabled('living-musical-rail-network', false);
           this.canvasEngine.setLayerEnabled('charge-resonance-effects', false);
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', false);
+          this.canvasEngine.setLayerEnabled('intelligent-collision-effects', false);
           this.canvasEngine.setLayerEnabled('menu-floral-sanctuary', true);
         }
         if (this.stageEl.style) {
@@ -622,6 +639,15 @@ export class MenuController {
       }
     });
 
+    this.inputManager.onAction('pointer-cancel', () => {
+      if (this.interactionManager) {
+        this.interactionManager._cancelActiveDrag();
+      }
+      if (this.stageEl.style) {
+        this.stageEl.style.cursor = '';
+      }
+    });
+
     this.inputManager.onAction('pointer-down', ({ x, y }) => {
       if (this.currentView === 'chamber' && this.interactionManager) {
         const outcome = this.interactionManager.handlePointerDown(x, y);
@@ -840,6 +866,18 @@ export class MenuController {
     if (!this.chargeWarningBadge || !warning) return;
     this.chargeWarningBadge.classList.add('is-conflict');
     this.chargeWarningBadge.textContent = `⚠ ${warning.message}`;
+  }
+
+  _handleCollisionDetected(evt) {
+    const primary = evt?.primary;
+    if (!primary) return;
+    if (this.chargeWarningBadge) {
+      this.chargeWarningBadge.classList.add('is-conflict');
+      this.chargeWarningBadge.textContent = `⚠ ${primary.message}`;
+    }
+    if (!evt.live && primary.message) {
+      this._setSpecimenFeedback(primary.message, 'invalid');
+    }
   }
 
   /**

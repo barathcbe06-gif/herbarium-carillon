@@ -8,11 +8,13 @@ export class ChargeResonanceSystem {
    * @param {import('../config/gameConfig.js').GAME_CONFIG} deps.config
    * @param {import('./EventBus.js').EventBus} deps.eventBus
    * @param {import('./RailNetworkManager.js').RailNetworkManager} deps.railManager
+   * @param {import('./CollisionSystem.js').CollisionSystem} [deps.collisionSystem]
    */
-  constructor({ config, eventBus, railManager }) {
+  constructor({ config, eventBus, railManager, collisionSystem = null }) {
     this.config = config;
     this.eventBus = eventBus;
     this.railManager = railManager;
+    this.collisionSystem = collisionSystem;
 
     this.resonancePairs = []; // Array<{ fromNode, toNode, rail, color }>
     this.activeWarnings = []; // Array<{ sourceNode, targetNodes, rail, chargeKey, message }>
@@ -177,9 +179,14 @@ export class ChargeResonanceSystem {
     }
 
     this.activeWarnings = warnings;
+    const collisionWarning = this.collisionSystem?.activeCollisions?.[0] || null;
+    if (collisionWarning && !hasConflict) {
+      hasConflict = true;
+    }
     const totalRails = this.railManager.rails.length;
     const warningText =
       warnings[0]?.message ||
+      collisionWarning?.message ||
       (this.flashWarning ? this.flashWarning.message : '');
 
     this.metrics = {
@@ -212,3 +219,4 @@ export class ChargeResonanceSystem {
     }
   }
 }
+

@@ -47,6 +47,7 @@ HERBARIUM CARILLON/
     │   ├── CarillonNodeManager.js # Movable musical nodes, mounts & position validation
     │   ├── RailNetworkManager.js  # Split-lane botanical rails & polarity alignment validator
     │   ├── ChargeResonanceSystem.js # Dynamic charge conflict, resonance & warning engine
+    │   ├── CollisionSystem.js  # Spatial rail barrier detection, repulsion & anti-exploit engine
     │   ├── InteractionManager.js  # Pointer/keyboard selection, drag, strikes & valid/invalid FX
     │   ├── InputManager.js     # Unified keyboard/mouse routing, debounce & repeat guard
     │   └── AssetManager.js     # Manifest loader for images, raw audio & procedural textures
@@ -57,6 +58,7 @@ HERBARIUM CARILLON/
     │   ├── ConservatoryRenderer.js # Multi-layer glasshouse, vines, glowing flora & reflections
     │   ├── RailNetworkRenderer.js  # Botanical circuit rails, splitter prism & alignment badges
     │   ├── ChargeResonanceRenderer.js # Harmonic standing-wave bridges & conflict warning arcs
+    │   ├── CollisionRenderer.js    # Rail repulsion barriers, shields & affected node highlights
     │   ├── FlowerRenderer.js       # Procedural renderer for 4 distinct botanical species
     │   ├── FlowerShowcaseLayer.js  # Chamber specimen showcase with interactive strike/bloom
     │   ├── MenuArtworkRenderer.js  # Bioluminescent Carillon blossom & rotating brass rings
@@ -119,5 +121,6 @@ Then open `http://localhost:8080` in a modern desktop or mobile browser.
 - [x] **Phase 08 – Magical Carillon Node System:** Movable musical Carillon nodes with brass acoustic cradles & swinging crystal chimes, 6+1 conservatory mount constellation, smooth drag-and-drop / click-to-move / `Q`&`E` slot movement, luminous motion trails, node swapping, and position validation (open mounts vs sealed crown vs out-of-bounds snap-back).
 - [x] **Phase 09 – Living Musical Rail Network:** Multi-rail split-lane botanical circuits (`West Root`, `Upper Lane`, `Lower Lane`) divided by a Harmonic Splitter prism, node snapping, animated musical energy pulses, live rail alignment indicators, same-rail identical-charge conflict detection, and smooth valid/invalid highlight transitions across both wings.
 - [x] **Phase 10 – Charge and Resonance Detection:** Distinct animated charge rings (`Solar +`, `Lunar −`, `Harmonic ✦`), `ChargeResonanceSystem` dynamic compatibility & identical-charge detection, shimmering harmonic standing-wave bridges, live crimson warning lightning & clash beacons, interactive polarity legend strip, and live Resonance HUD counter.
-- [ ] **Phase 11+:** Upcoming harmonic chord detection, audio synthesis, acoustic gate unlocking, spores, and HUD phases.
+- [x] **Phase 11 – Intelligent Collision System:** Spatial point-to-rail Quadratic Bezier collision detection (`CollisionSystem`), magnetic barrier deflection keeping identically charged nodes off shared rails, affected-node hazard reticles & repulsion shields (`CollisionRenderer`), board invariant audit, and anti-exploit drag/keyboard concurrency locks.
+- [ ] **Phase 12+:** Upcoming harmonic chord detection, audio synthesis, acoustic gate unlocking, spores, and HUD phases.
 
