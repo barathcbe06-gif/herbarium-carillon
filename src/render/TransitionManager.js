@@ -25,6 +25,7 @@ export class TransitionManager {
     this._resolvePromise = null;
     this._fxTime = 0;
     this._motes = this._createMotes();
+    this._blocking = false;
   }
 
   /**
@@ -49,6 +50,14 @@ export class TransitionManager {
   }
 
   /**
+   * Whether a scene-switching curtain is currently closing before midpoint (pre-midpoint lock).
+   * @returns {boolean}
+   */
+  get isBlocking() {
+    return this.phase === 'out' && this._blocking;
+  }
+
+  /**
    * Align screen transition curtain palette with active conservatory wing ('emerald' | 'amber').
    * @param {string} accentKey
    */
@@ -66,12 +75,18 @@ export class TransitionManager {
     this.style = options.style || this.config.TRANSITIONS.defaultStyle;
     this.accentKey = options.accent || this.accentKey;
     this._durationIn = options.duration ?? this.config.TRANSITIONS.durationInSec;
+    this._blocking = Boolean(options.blocking);
     this.phase = 'in';
     this.progress = 1;
     this._timer = 0;
     this._onMidpoint = null;
 
-    this.eventBus.emit('transition:start', { style: this.style, mode: 'revealIn', accent: this.accentKey });
+    this.eventBus.emit('transition:start', {
+      style: this.style,
+      mode: 'revealIn',
+      accent: this.accentKey,
+      blocking: this._blocking,
+    });
     return new Promise((resolve) => {
       this._resolvePromise = resolve;
     });
@@ -79,7 +94,7 @@ export class TransitionManager {
 
   /**
    * Run a full two-stage transition (out -> midpoint callback -> in).
-   * @param {{ style?: 'iris-bloom' | 'emerald-curtain' | 'gold-veil' | 'starlight-veil', durationOut?: number, durationIn?: number, onMidpoint?: Function, accent?: string }} [options]
+   * @param {{ style?: 'iris-bloom' | 'emerald-curtain' | 'gold-veil' | 'starlight-veil', durationOut?: number, durationIn?: number, onMidpoint?: Function, accent?: string, blocking?: boolean }} [options]
    * @returns {Promise<void>}
    */
   play(options = {}) {
@@ -88,20 +103,26 @@ export class TransitionManager {
     this.accentKey = options.accent || this.accentKey;
     this._durationOut = options.durationOut ?? this.config.TRANSITIONS.durationOutSec;
     this._durationIn = options.durationIn ?? this.config.TRANSITIONS.durationInSec;
+    this._blocking = options.blocking !== false;
     this._onMidpoint = typeof options.onMidpoint === 'function' ? options.onMidpoint : null;
 
     this.phase = 'out';
     this.progress = 0;
     this._timer = 0;
 
-    this.eventBus.emit('transition:start', { style: this.style, mode: 'full', accent: this.accentKey });
+    this.eventBus.emit('transition:start', {
+      style: this.style,
+      mode: 'full',
+      accent: this.accentKey,
+      blocking: this._blocking,
+    });
     return new Promise((resolve) => {
       this._resolvePromise = resolve;
     });
   }
 
   /**
-   * Quick cinematic pulse (no midpoint). Useful for intro/overlay reveals.
+   * Quick cinematic pulse (no midpoint, non-blocking). Useful for intro/overlay reveals.
    * @param {{ style?: string, durationOut?: number, durationIn?: number, accent?: string }} [options]
    * @returns {Promise<void>}
    */
@@ -111,6 +132,7 @@ export class TransitionManager {
       durationOut: options.durationOut ?? 0.22,
       durationIn: options.durationIn ?? 0.42,
       accent: options.accent || this.accentKey,
+      blocking: false,
       onMidpoint: typeof options.onMidpoint === 'function' ? options.onMidpoint : null,
     });
   }
@@ -134,9 +156,9 @@ export class TransitionManager {
           this._onMidpoint();
           this._onMidpoint = null;
         }
-        this.eventBus.emit('transition:midpoint', { style: this.style, accent: this.accentKey });
         this.phase = 'in';
         this._timer = 0;
+        this.eventBus.emit('transition:midpoint', { style: this.style, accent: this.accentKey });
       }
       return;
     }
@@ -148,6 +170,7 @@ export class TransitionManager {
       if (t >= 1) {
         this.progress = 0;
         this.phase = 'idle';
+        this._blocking = false;
         this.eventBus.emit('transition:complete', { style: this.style, accent: this.accentKey });
         this._finishPending();
       }
@@ -412,6 +435,7 @@ export class TransitionManager {
    * Resolve any active Promise cleanly.
    */
   _finishPending() {
+    this._blocking = false;
     if (this._resolvePromise) {
       const resolve = this._resolvePromise;
       this._resolvePromise = null;

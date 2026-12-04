@@ -174,11 +174,14 @@ export class MenuController {
     this._cleanups.push(
       this.eventBus.on('settings:change', (settings) => this._applySettings(settings)),
       this.eventBus.on('transition:start', (evt) => {
-        this._syncInputContext({ transitionActive: true });
+        if (evt?.blocking !== false) {
+          this._syncInputContext({ transitionActive: true });
+        }
         if (evt?.mode !== 'revealIn' || this.audioEngine?.isUnlocked) {
           this.audioEngine?.playTransitionCue?.(evt?.style, evt?.mode);
         }
       }),
+      this.eventBus.on('transition:midpoint', () => this._syncInputContext({ transitionActive: false })),
       this.eventBus.on('transition:complete', () => this._syncInputContext({ transitionActive: false })),
       this.eventBus.on('input:action', (evt) => this._flashInputFeedback(evt, false)),
       this.eventBus.on('input:blocked', (evt) => this._flashInputFeedback(evt, true)),
@@ -380,7 +383,8 @@ export class MenuController {
    * Pause active Chamber simulation and display the frosted Pause Sanctuary overlay.
    */
   pauseConservatory() {
-    if (this.currentView !== 'chamber' || this.isPaused || this.transitionManager.isActive) return;
+    const blocking = this.transitionManager.isBlocking ?? this.transitionManager.isActive;
+    if (this.currentView !== 'chamber' || this.isPaused || blocking) return;
     if (this.gameStateManager && !this.gameStateManager.isPlayable()) return;
     this._setSoundPopoverOpen(false);
     this.isPaused = true;
@@ -450,8 +454,10 @@ export class MenuController {
    * @returns {Promise<void>}
    */
   async enterConservatory() {
-    if (this.transitionManager.isActive) return;
+    const blocking = this.transitionManager.isBlocking ?? this.transitionManager.isActive;
+    if (blocking) return;
     this.closeModal(false);
+    this._hideLevelOverlays({ immediate: true });
     if (this.isPaused) this.resumeConservatory();
 
     const level = this.getSelectedLevel();
@@ -542,7 +548,8 @@ export class MenuController {
    * @returns {Promise<void>}
    */
   async returnToMainMenu() {
-    if (this.transitionManager.isActive || this.currentView === 'menu') return;
+    const blocking = this.transitionManager.isBlocking ?? this.transitionManager.isActive;
+    if (blocking || this.currentView === 'menu') return;
     this.closeModal(false);
     if (this.isPaused) this.resumeConservatory();
     const accent = this.getSelectedLevel()?.accent === 'amber' ? 'amber' : 'emerald';
@@ -1185,7 +1192,7 @@ export class MenuController {
       screen: this.currentView,
       paused: this.isPaused,
       modalOpen: Boolean(this.activeModalId),
-      transitionActive: this.transitionManager.isActive,
+      transitionActive: this.transitionManager.isBlocking ?? this.transitionManager.isActive,
       ...patch,
     });
   }
@@ -1869,14 +1876,7 @@ export class MenuController {
   }
 
   _stayInFreeplay() {
-    if (this.completeOverlay) {
-      this.completeOverlay.hidden = true;
-      this.completeOverlay.setAttribute('aria-hidden', 'true');
-    }
-    if (this.victoryOverlay) {
-      this.victoryOverlay.hidden = true;
-      this.victoryOverlay.setAttribute('aria-hidden', 'true');
-    }
+    this._hideLevelOverlays();
     this.levelDirector?.dismissCompletionModal();
     this.gameStateManager?.enterFreeplay({ wingId: this.getSelectedLevel().id });
     this.interactionManager?.setEnabled(true);
@@ -1915,13 +1915,16 @@ export class MenuController {
   _replayActiveLevel({ showIntro = false } = {}) {
     this._hideLevelOverlays({ immediate: true });
     const wingId = this.getSelectedLevel().id;
+    this.audioEngine?.unlock?.();
+    this.collisionSystem?.reset?.();
+    this.chargeSystem?.setHighlightedCharge?.(null);
     this.carillonManager?.loadWing(wingId);
     this.gateManager?.loadWing(wingId);
     this.musicManager?.loadWing(wingId);
     this.sporeManager?.loadWing(wingId);
     this.flowerShowcase?.activateWithBloom();
     this.interactionManager?.clearEffects?.();
-    this.interactionManager?.setTargets(this.carillonManager?.nodes || []);
+    this.interactionManager?.setTargets(this.flowerShowcase?.flowers || this.carillonManager?.nodes || []);
     this.interactionManager?.setEnabled(!showIntro);
     const resonateBtn = document.querySelector('#btn-resonate-all');
     if (resonateBtn) resonateBtn.textContent = 'Resonate (R)';
@@ -1930,6 +1933,7 @@ export class MenuController {
     this._lastAlignedRailCount = this.chargeSystem?.metrics?.alignedCount || 0;
     this._syncBackgroundMusic();
     if (this.chargeSystem) this._updateResonanceHUD(this.chargeSystem.metrics);
+    if (this.musicManager) this._updateChordProgressionHUD(this.musicManager.getProgressionState());
     if (this.gateManager) this._updateGateHUD(this.gateManager.getStatusSnapshot());
     if (this.sporeManager) this._updateSporeHUD(this.sporeManager.metrics);
   }

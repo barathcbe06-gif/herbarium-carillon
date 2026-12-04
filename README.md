@@ -68,9 +68,14 @@ Zero external runtime frameworks or build toolchains are required—every flower
 | **Purifying Breeze (`Bloom All`)** | HUD **`Bloom (B)`** button | `B` |
 | **Toggle Resonance Aura** | HUD **`Resonate (R)`** button | `R` |
 | **Switch Strike / Polarity Mode** | HUD **`Mode`** button | `C` / `Tab` |
-| **Audio Mute & Volume Mixer** | HUD **`Sound`** & **`Audio ▾`** drawer | `M` |
+| **Audio Mute & Volume Mixer** | Main Menu **`Sound` / `Music`**, HUD **`Sound`** & **`Audio ▾`** drawer | `M` (Mute toggle) |
 | **Pause / Resume Sanctuary** | HUD **`Pause`** button | `P` / `Escape` |
 | **Controls & Field Guide** | HUD **`?`** button / Pause Guide | `H` |
+
+### Audio, Saved Progress & Accessibility
+- **Procedural Ambient Music & SFX:** Original layered Web Audio botanical soundtrack with distinct Menu, Wing I (`emerald`), and Wing II (`violet` sanctuary) moods plus dynamic bell chords, gate mechanisms, UI cues, and storm warnings. Independent **Music** and **SFX** toggles plus **Master / Music / SFX** sliders live in Settings, the Pause drawer, the Main Menu quick pills, and the Chamber `Audio ▾` popover.
+- **Persistent Progress & High Scores:** Highest score, fastest clear time, best combo streak, and completion count per wing persist safely in `localStorage` and appear directly on each Select Level card (`Best <Score> · <Time> · ✦ <N> Clears`), with automatic recovery if stored data is missing or malformed.
+- **Calm Aura & Responsive Support:** Optional Calm Aura motion reduction (also honors OS `prefers-reduced-motion`) and tuned responsive layouts across desktop, tablet, mobile portrait, and short-height landscape viewports.
 
 ---
 
@@ -100,7 +105,7 @@ HERBARIUM CARILLON/
     │   └── gameConfig.js               # Deep-frozen v1.0.0 game configuration, levels, chords & rules
     ├── core/
     │   ├── AcousticGateManager.js      # Single & twin-portal chord validation, sync rules & unlock state
-    │   ├── AssetManager.js             # SVG & procedural canvas texture loader
+    │   ├── AssetManager.js             # Deduplicated SVG, image, audio & procedural texture loader
     │   ├── CanvasEngine.js             # HiDPI DPR-capped render loop & ordered 2D canvas layers
     │   ├── CarillonNodeManager.js      # Slot Constellation mounts, snapping, swapping & drag validation
     │   ├── ChargeResonanceSystem.js    # Split-lane polarity evaluation, harmonic links & warnings
@@ -108,15 +113,15 @@ HERBARIUM CARILLON/
     │   ├── EventBus.js                 # Decoupled pub/sub event bus
     │   ├── GameStateManager.js         # Canonical state machine (menu, intro, play, pause, win/lose/victory)
     │   ├── HarmonicMusicManager.js     # Chord progression detector, frequency visual triggers & free chords
-    │   ├── InputManager.js             # Unified keyboard/mouse controller with repeat guard & debounce
+    │   ├── InputManager.js             # Unified passive-pointer & keyboard controller with repeat guard
     │   ├── InteractionManager.js       # Pointer drag-and-drop, tap ripples & state-gated interaction logic
     │   ├── LevelDirector.js            # Chapter choreography, tutorial hints, timers & completion sequences
-    │   ├── PerformanceManager.js       # Rolling FPS telemetry & automatic High/Balanced/Eco scaling
+    │   ├── PerformanceManager.js       # O(1) circular-buffer FPS monitor & High/Balanced/Eco scaling
     │   ├── RailNetworkManager.js       # Botanical rail curves, split lanes & live alignment states
-    │   ├── ScoreManager.js             # Score engine, ×1–×4 combo decay multiplier & persisted wing highs
+    │   ├── ScoreManager.js             # Score engine, ×1–×4 combo decay multiplier & persisted wing records
     │   ├── SettingsStore.js            # LocalStorage persisted volume, mute, quality & calm-motion store
     │   ├── SporeStormManager.js        # Dynamic drifting spore clouds, timers & purification counterplay
-    │   └── ViewportManager.js          # Responsive CSS/DPR sizing & 1280×720 logical mapping
+    │   └── ViewportManager.js          # Cached stage rect transforms, DPR sizing & 1280×720 logical mapping
     ├── entities/
     │   └── FlowerNode.js               # Botanical carillon entity, spring recoil, shimmer & spore state
     ├── render/
@@ -145,10 +150,11 @@ HERBARIUM CARILLON/
 
 ## Performance & Engineering Highlights
 
-- **Offscreen Canvas Caching:** Static cathedral glasshouse architecture (`ConservatoryRenderer`) and wing sky silhouettes (`BackgroundRenderer`) are pre-baked onto HiDPI-bounded offscreen canvases and only re-baked when viewport scale, DPR, tier, or wing accent changes.
-- **Object-Pooled Particles:** `ParticleSystem` manages a fixed 200-particle circular pool across back/front render depth layers with smart recycling priority for celebratory `petal` and `spark` bursts.
-- **Zero Memory Leak Web Audio Synthesis:** `AudioEngine` shapes crystalline celesta tones via stereo panning, dynamic compression, a low-pass conservatory echo send, and automatic `onended` oscillator/gain graph disconnection.
-- **Adaptive Quality Tiers:** `PerformanceManager` monitors rolling frame timings and steps smoothly between `High`, `Balanced`, and `Eco` DPR/particle/reflection budgets while honoring prefers-reduced-motion (`Calm Aura Mode`).
+- **Offscreen Canvas, Sprite & Gradient Caching:** Static cathedral glasshouse architecture (`ConservatoryRenderer`), wing backdrops (`BackgroundRenderer`), radial glow/cloud/halo/flash sprites (`FlowerRenderer`, `SporeStormRenderer`, `AcousticGateRenderer`, `RailNetworkRenderer`), and quantized context-cached gradients eliminate steady-state per-frame CanvasGradient allocations.
+- **Zero-Reflow Input & O(1) Telemetry:** `ViewportManager` caches `#stage-root` bounds across `pointermove` events to avoid synchronous layout thrashing, `PerformanceManager` tracks rolling frame times in an $O(1)$ `Float64Array` ring buffer, and `AssetManager` deduplicates concurrent asset/audio decode requests.
+- **Object-Pooled Particles:** `ParticleSystem` manages a fixed 200-particle circular pool across back/front render depth layers with smart recycling priority for celebratory `petal`, `pollen`, `dust`, `light`, `mist`, and `sparkle` bursts.
+- **Zero Memory Leak Web Audio Synthesis:** `AudioEngine` shapes crystalline celesta tones and looping ambient botanical music via stereo panning, dynamic compression, a low-pass conservatory echo send, and automatic `onended` oscillator/gain graph disconnection after first user gesture unlock.
+- **Responsive Layout & Adaptive Quality Tiers:** `PerformanceManager` steps smoothly between `High`, `Balanced`, and `Eco` budgets, while CSS breakpoints cover desktop, tablet, mobile portrait, and short-height landscape screens with bounded scrollable overlays and `touch-action: manipulation`.
 
 ---
 
