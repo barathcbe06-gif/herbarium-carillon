@@ -6,6 +6,7 @@ import { SettingsStore } from './core/SettingsStore.js';
 import { AssetManager } from './core/AssetManager.js';
 import { CanvasEngine } from './core/CanvasEngine.js';
 import { RailNetworkManager } from './core/RailNetworkManager.js';
+import { ChargeResonanceSystem } from './core/ChargeResonanceSystem.js';
 import { CarillonNodeManager } from './core/CarillonNodeManager.js';
 import { InteractionManager } from './core/InteractionManager.js';
 import { InputManager } from './core/InputManager.js';
@@ -13,6 +14,7 @@ import { BackgroundRenderer } from './render/BackgroundRenderer.js';
 import { ConservatoryRenderer } from './render/ConservatoryRenderer.js';
 import { MenuArtworkRenderer } from './render/MenuArtworkRenderer.js';
 import { RailNetworkRenderer } from './render/RailNetworkRenderer.js';
+import { ChargeResonanceRenderer } from './render/ChargeResonanceRenderer.js';
 import { FlowerShowcaseLayer } from './render/FlowerShowcaseLayer.js';
 import { ParticleSystem } from './render/ParticleSystem.js';
 import { TransitionManager } from './render/TransitionManager.js';
@@ -20,7 +22,7 @@ import { MenuController } from './ui/MenuController.js';
 import { requireElement, setText } from './utils/dom.js';
 
 /**
- * Bootstrap Herbarium Carillon Phase 9: Living Musical Rail Network.
+ * Bootstrap Herbarium Carillon Phase 10: Charge & Resonance Detection.
  */
 async function bootstrap() {
   const stageElement = requireElement('#stage-root');
@@ -45,15 +47,26 @@ async function bootstrap() {
   const particleSystem = new ParticleSystem(GAME_CONFIG, performanceManager);
 
   const railManager = new RailNetworkManager({ config: GAME_CONFIG, eventBus });
+  const chargeSystem = new ChargeResonanceSystem({
+    config: GAME_CONFIG,
+    eventBus,
+    railManager,
+  });
   const carillonManager = new CarillonNodeManager({
     config: GAME_CONFIG,
     eventBus,
     particleSystem,
     railManager,
+    chargeSystem,
   });
   const railRenderer = new RailNetworkRenderer({
     config: GAME_CONFIG,
     railManager,
+    carillonManager,
+  });
+  const chargeRenderer = new ChargeResonanceRenderer({
+    config: GAME_CONFIG,
+    chargeSystem,
     carillonManager,
   });
   const flowerShowcase = new FlowerShowcaseLayer({
@@ -92,6 +105,7 @@ async function bootstrap() {
     inputManager,
     carillonManager,
     railManager,
+    chargeSystem,
   });
 
   eventBus.on('performance:metrics', (snap) => {
@@ -112,6 +126,7 @@ async function bootstrap() {
   }
   canvasEngine.registerLayer(menuArtwork.getLayer());
   canvasEngine.registerLayer(railRenderer.getLayer());
+  canvasEngine.registerLayer(chargeRenderer.getLayer());
   canvasEngine.registerLayer(flowerShowcase.getLayer());
   for (const layer of particleSystem.getLayers()) {
     canvasEngine.registerLayer(layer);
@@ -140,6 +155,8 @@ async function bootstrap() {
       conservatoryRenderer,
       menuArtwork,
       railManager,
+      chargeSystem,
+      chargeRenderer,
       railRenderer,
       carillonManager,
       flowerShowcase,

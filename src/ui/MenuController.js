@@ -23,6 +23,7 @@ export class MenuController {
    * @param {import('../core/InputManager.js').InputManager} [deps.inputManager]
    * @param {import('../core/CarillonNodeManager.js').CarillonNodeManager} [deps.carillonManager]
    * @param {import('../core/RailNetworkManager.js').RailNetworkManager} [deps.railManager]
+   * @param {import('../core/ChargeResonanceSystem.js').ChargeResonanceSystem} [deps.chargeSystem]
    */
   constructor({
     config,
@@ -41,6 +42,7 @@ export class MenuController {
     inputManager = null,
     carillonManager = null,
     railManager = null,
+    chargeSystem = null,
   }) {
     this.config = config;
     this.eventBus = eventBus;
@@ -58,6 +60,7 @@ export class MenuController {
     this.inputManager = inputManager;
     this.carillonManager = carillonManager;
     this.railManager = railManager;
+    this.chargeSystem = chargeSystem;
 
     this.currentView = 'menu'; // 'menu' | 'chamber'
     this.isPaused = false;
@@ -86,6 +89,9 @@ export class MenuController {
     this.pauseWingLabel = document.querySelector('#pause-wing-label');
     this.specimenStatus = document.querySelector('#chamber-specimen-status');
     this.inputFeedbackPill = document.querySelector('#input-feedback-pill');
+    this.resonanceStatusBadge = document.querySelector('#resonance-status-badge');
+    this.chargeWarningBadge = document.querySelector('#charge-warning-badge');
+    this.chargeLegendGroup = document.querySelector('#charge-legend-group');
     this.levelCardsContainer = requireElement('#level-cards-container');
 
     this._renderLevelCards();
@@ -95,13 +101,16 @@ export class MenuController {
     this._bindModals();
     this._bindSettingsControls();
     this._bindInputSystem();
+    this._bindChargeLegend();
 
     this._cleanups.push(
       this.eventBus.on('settings:change', (settings) => this._applySettings(settings)),
       this.eventBus.on('transition:start', () => this._syncInputContext({ transitionActive: true })),
       this.eventBus.on('transition:complete', () => this._syncInputContext({ transitionActive: false })),
       this.eventBus.on('input:action', (evt) => this._flashInputFeedback(evt, false)),
-      this.eventBus.on('input:blocked', (evt) => this._flashInputFeedback(evt, true))
+      this.eventBus.on('input:blocked', (evt) => this._flashInputFeedback(evt, true)),
+      this.eventBus.on('resonance:update', (metrics) => this._updateResonanceHUD(metrics)),
+      this.eventBus.on('charge:warning', (w) => this._updateWarningHUD(w))
     );
 
     this._applySettings(this.settingsStore.get());
@@ -261,12 +270,16 @@ export class MenuController {
         if (this.canvasEngine && this.flowerShowcase) {
           this.canvasEngine.setLayerEnabled('menu-floral-sanctuary', false);
           this.canvasEngine.setLayerEnabled('living-musical-rail-network', true);
+          this.canvasEngine.setLayerEnabled('charge-resonance-effects', true);
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', true);
           this.flowerShowcase.activateWithBloom();
           this.flowerShowcase.setCalmMotion(this.settingsStore.get().calmMotion);
           if (this.interactionManager) {
             this.interactionManager.setTargets(this.flowerShowcase.flowers);
             this.interactionManager.setEnabled(true);
+          }
+          if (this.chargeSystem) {
+            this._updateResonanceHUD(this.chargeSystem.metrics);
           }
         }
         this.eventBus.emit('chamber:enter', level);
@@ -291,9 +304,13 @@ export class MenuController {
         if (this.interactionManager) {
           this.interactionManager.setEnabled(false);
         }
+        if (this.chargeSystem) {
+          this.chargeSystem.setHighlightedCharge(null);
+        }
         if (this.canvasEngine && this.flowerShowcase) {
           this.flowerShowcase.deactivate();
           this.canvasEngine.setLayerEnabled('living-musical-rail-network', false);
+          this.canvasEngine.setLayerEnabled('charge-resonance-effects', false);
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', false);
           this.canvasEngine.setLayerEnabled('menu-floral-sanctuary', true);
         }
@@ -772,6 +789,57 @@ export class MenuController {
     if (this.railManager) {
       this.railManager.calmMotion = settings.calmMotion;
     }
+  }
+
+  _bindChargeLegend() {
+    if (!this.chargeLegendGroup || !this.chargeSystem) return;
+    const chips = this.chargeLegendGroup.querySelectorAll('[data-charge]');
+    for (const chip of chips) {
+      const chargeKey = chip.dataset.charge;
+      const chargeMeta = this.config.FLOWERS.charges[chargeKey];
+
+      this._on(chip, 'pointerenter', () => {
+        this.chargeSystem.setHighlightedCharge(chargeKey);
+        if (chargeMeta?.ruleHint) {
+          this._setSpecimenFeedback(`${chargeMeta.label}: ${chargeMeta.ruleHint}`, null);
+        }
+      });
+
+      this._on(chip, 'pointerleave', () => {
+        this.chargeSystem.setHighlightedCharge(null);
+      });
+
+      this._on(chip, 'click', () => {
+        const next = this.chargeSystem.highlightedChargeKey === chargeKey ? null : chargeKey;
+        this.chargeSystem.setHighlightedCharge(next);
+        for (const c of chips) {
+          c.classList.toggle('is-highlighted', c.dataset.charge === next);
+        }
+        if (chargeMeta?.ruleHint) {
+          this._setSpecimenFeedback(`${chargeMeta.label}: ${chargeMeta.ruleHint}`, null);
+        }
+      });
+    }
+  }
+
+  _updateResonanceHUD(metrics) {
+    if (!metrics) return;
+    if (this.resonanceStatusBadge) {
+      this.resonanceStatusBadge.textContent = `Resonance: ${metrics.alignedCount} / ${metrics.totalRails} Rails`;
+    }
+    if (this.chargeWarningBadge) {
+      const conflict = Boolean(metrics.hasConflict && metrics.warningText);
+      this.chargeWarningBadge.classList.toggle('is-conflict', conflict);
+      this.chargeWarningBadge.textContent = conflict
+        ? `⚠ ${metrics.warningText}`
+        : '✓ Polarities Clear';
+    }
+  }
+
+  _updateWarningHUD(warning) {
+    if (!this.chargeWarningBadge || !warning) return;
+    this.chargeWarningBadge.classList.add('is-conflict');
+    this.chargeWarningBadge.textContent = `⚠ ${warning.message}`;
   }
 
   /**

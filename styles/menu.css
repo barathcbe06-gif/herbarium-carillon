@@ -343,14 +343,94 @@
   pointer-events: none;
 }
 
+.chamber-top-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: min(1040px, 100%);
+}
+
 .chamber-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  width: min(980px, 100%);
+  width: 100%;
   padding: var(--space-3) var(--space-5);
   pointer-events: auto;
+}
+
+.charge-resonance-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  width: min(920px, 100%);
+  padding: 0.42rem 1rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  pointer-events: auto;
+}
+
+.charge-legend-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.charge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(201, 164, 92, 0.28);
+  background: rgba(4, 17, 12, 0.72);
+  color: var(--color-text-secondary);
+  transition: border-color var(--duration-fast), transform var(--duration-fast), background var(--duration-fast);
+}
+
+.charge-chip:hover,
+.charge-chip.is-highlighted {
+  border-color: var(--color-gold-bright);
+  background: rgba(19, 66, 50, 0.78);
+  color: var(--color-gold-pale);
+  transform: translateY(-1px);
+}
+
+.charge-chip__sym {
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.resonance-readout {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.resonance-badge {
+  color: var(--color-lumina-cyan);
+  letter-spacing: 0.04em;
+}
+
+.warning-badge {
+  padding: 0.16rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(92, 232, 181, 0.35);
+  background: rgba(92, 232, 181, 0.09);
+  color: var(--color-harmony);
+  transition: border-color var(--duration-fast), background var(--duration-fast), color var(--duration-fast);
+}
+
+.warning-badge.is-conflict {
+  border-color: rgba(232, 107, 122, 0.65);
+  background: rgba(232, 107, 122, 0.16);
+  color: #ffb8c0;
 }
 
 .chamber-header__info {

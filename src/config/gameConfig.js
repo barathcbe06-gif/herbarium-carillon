@@ -11,8 +11,8 @@ export const GAME_CONFIG = deepFreeze({
     title: 'HERBARIUM CARILLON',
     subtitle: 'The Symphony of Forgotten Blooms',
     genre: 'Action-Puzzle',
-    version: '0.9.0',
-    phase: 9,
+    version: '0.10.0',
+    phase: 10,
   },
 
   VIEWPORT: {
@@ -41,6 +41,7 @@ export const GAME_CONFIG = deepFreeze({
     ATMOSPHERE_RAYS: 20,
     PARTICLES_BACK: 30,
     RAIL_NETWORK: 36,
+    RESONANCE_FX: 38,
     WORLD_MAIN: 40,
     PARTICLES_FRONT: 50,
     INTERACTION_FX: 55,
@@ -347,6 +348,8 @@ export const GAME_CONFIG = deepFreeze({
         key: 'positive',
         symbol: '+',
         label: 'Solar Positive',
+        shortLabel: 'Solar (+)',
+        ruleHint: 'Never place two Solar (+) blooms on the same rail.',
         color: '#6ef2d6',
         ringColor: 'rgba(110, 242, 214, 0.78)',
       },
@@ -354,6 +357,8 @@ export const GAME_CONFIG = deepFreeze({
         key: 'negative',
         symbol: '−',
         label: 'Lunar Negative',
+        shortLabel: 'Lunar (−)',
+        ruleHint: 'Never place two Lunar (−) blooms on the same rail.',
         color: '#ffbe5c',
         ringColor: 'rgba(255, 190, 92, 0.82)',
       },
@@ -361,6 +366,8 @@ export const GAME_CONFIG = deepFreeze({
         key: 'harmonic',
         symbol: '✦',
         label: 'Harmonic Neutral',
+        shortLabel: 'Harmonic (✦)',
+        ruleHint: 'Wildcard bloom: harmonizes safely with (+) or (−) on any rail.',
         color: '#f07fb2',
         ringColor: 'rgba(240, 127, 178, 0.82)',
       },
@@ -431,6 +438,12 @@ export const GAME_CONFIG = deepFreeze({
         },
       },
     },
+  },
+
+  RESONANCE: {
+    warningHoldSec: 1.5,
+    bridgeAmplitude: 7,
+    bridgeWaveFreq: 4.5,
   },
 
   ASSETS: {

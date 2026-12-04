@@ -292,11 +292,12 @@ export class FlowerRenderer {
   }
 
   /**
-   * Draw distinct orbital charge polarity ring and legible polarity seal (+, −, ✦).
+   * Draw distinct animated charge polarity effects and legible polarity seal (+, −, ✦).
    */
   _drawChargeIndicator(ctx, flower, charge, elapsed) {
     const ringR = flower.radius * (1.28 + flower.hoverLevel * 0.06);
-    const baseAlpha = 0.46 + flower.hoverLevel * 0.28 + flower.resonanceLevel * 0.22;
+    const baseAlpha = 0.5 + flower.hoverLevel * 0.28 + flower.resonanceLevel * 0.22;
+    const pulse = 0.5 + 0.5 * Math.sin(elapsed * 3.0 + flower.phaseOffset);
 
     ctx.save();
     ctx.strokeStyle = charge.ringColor;
@@ -306,28 +307,48 @@ export class FlowerRenderer {
     ctx.save();
     ctx.rotate(flower.ringAngle);
     if (charge.key === 'positive') {
+      // Solar Positive: dashed orbital ring + outward radiating solar flare ticks
       ctx.setLineDash([14, 8]);
       ctx.beginPath();
       ctx.arc(0, 0, ringR, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      const rayLen = 4.5 + pulse * 3.5;
+      ctx.lineWidth = 1.3;
+      for (let i = 0; i < 6; i += 1) {
+        const a = (Math.PI * 2 * i) / 6;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (ringR + 2), Math.sin(a) * (ringR + 2));
+        ctx.lineTo(Math.cos(a) * (ringR + 2 + rayLen), Math.sin(a) * (ringR + 2 + rayLen));
+        ctx.stroke();
+      }
     } else if (charge.key === 'negative') {
-      // Twin opposing lunar arc brackets
+      // Lunar Negative: twin opposing crescent brackets + orbiting lunar pips
       for (const offset of [0, Math.PI]) {
         ctx.beginPath();
         ctx.arc(0, 0, ringR, offset - 0.72, offset + 0.72);
         ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, ringR + 5, offset - 0.32, offset + 0.32);
+        ctx.stroke();
+
+        ctx.fillStyle = charge.color;
+        ctx.beginPath();
+        ctx.arc(Math.cos(offset) * (ringR + 2), Math.sin(offset) * (ringR + 2), 2.5 + pulse * 0.8, 0, Math.PI * 2);
+        ctx.fill();
       }
     } else {
-      // Tri-node harmonic compass ring
+      // Harmonic Neutral: continuous filigree ring + 3 orbiting harmonic star motes
       ctx.beginPath();
       ctx.arc(0, 0, ringR, 0, Math.PI * 2);
       ctx.stroke();
       for (let i = 0; i < 3; i += 1) {
-        const a = (Math.PI * 2 * i) / 3;
+        const a = (Math.PI * 2 * i) / 3 + elapsed * 0.4;
         ctx.fillStyle = charge.color;
         ctx.beginPath();
-        ctx.arc(Math.cos(a) * ringR, Math.sin(a) * ringR, 2.8, 0, Math.PI * 2);
+        ctx.arc(Math.cos(a) * ringR, Math.sin(a) * ringR, 3.0 + pulse * 0.9, 0, Math.PI * 2);
         ctx.fill();
       }
     }

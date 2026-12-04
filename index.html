@@ -165,41 +165,69 @@
         <aside class="menu-footer-telemetry font-mono" aria-label="Engine Status">
           <span id="telemetry-engine">60 FPS · High</span>
           <span>·</span>
-          <span>v0.9.0</span>
+          <span>v0.10.0</span>
         </aside>
       </section>
 
       <!-- Conservatory Chamber Preview (Opened by Play or Level Launch) -->
       <section id="chamber-screen" class="screen-view chamber-screen is-hidden" hidden aria-label="Conservatory Chamber">
-        <header class="glass-panel chamber-header">
-          <div class="chamber-header__info">
-            <span id="chamber-wing-eyebrow" class="chamber-header__wing font-mono">Conservatory I · Prelude</span>
-            <h2 id="chamber-wing-title" class="chamber-header__title">The Emerald Atrium</h2>
+        <div class="chamber-top-stack">
+          <header class="glass-panel chamber-header">
+            <div class="chamber-header__info">
+              <span id="chamber-wing-eyebrow" class="chamber-header__wing font-mono">Conservatory I · Prelude</span>
+              <h2 id="chamber-wing-title" class="chamber-header__title">The Emerald Atrium</h2>
+            </div>
+            <div class="chamber-header__actions">
+              <button id="btn-interaction-mode" type="button" class="btn-ghost-action font-mono">
+                Mode: Free Strike
+              </button>
+              <button id="btn-bloom-all" type="button" class="btn-ghost-action font-mono">
+                Bloom All
+              </button>
+              <button id="btn-resonate-all" type="button" class="btn-ghost-action font-mono">
+                Resonate
+              </button>
+              <button id="btn-controls-chamber" type="button" class="btn-ghost-action font-mono">
+                Controls (H)
+              </button>
+              <button id="btn-chamber-levels" type="button" class="btn-ghost-action font-mono">
+                Switch Wing
+              </button>
+              <button id="btn-pause-chamber" type="button" class="btn-ghost-action font-mono">
+                Pause (P)
+              </button>
+              <button id="btn-back-menu" type="button" class="btn-gold-action font-mono">
+                Main Menu
+              </button>
+            </div>
+          </header>
+
+          <div id="charge-resonance-bar" class="glass-panel charge-resonance-bar font-mono" aria-label="Charge Polarity and Resonance Status">
+            <div id="charge-legend-group" class="charge-legend-group">
+              <button type="button" class="charge-chip" data-charge="positive">
+                <span class="charge-chip__sym" style="color: #6ef2d6;">+</span>
+                <span>Solar</span>
+              </button>
+              <button type="button" class="charge-chip" data-charge="negative">
+                <span class="charge-chip__sym" style="color: #ffbe5c;">−</span>
+                <span>Lunar</span>
+              </button>
+              <button type="button" class="charge-chip" data-charge="harmonic">
+                <span class="charge-chip__sym" style="color: #f07fb2;">✦</span>
+                <span>Harmonic</span>
+              </button>
+            </div>
+
+            <div class="resonance-readout">
+              <span id="resonance-status-badge" class="resonance-badge">
+                Resonance: 1 / 3 Rails
+              </span>
+              <span id="charge-warning-badge" class="warning-badge" role="status" aria-live="polite">
+                ✓ Polarities Clear
+              </span>
+            </div>
           </div>
-          <div class="chamber-header__actions">
-            <button id="btn-interaction-mode" type="button" class="btn-ghost-action font-mono">
-              Mode: Free Strike
-            </button>
-            <button id="btn-bloom-all" type="button" class="btn-ghost-action font-mono">
-              Bloom All
-            </button>
-            <button id="btn-resonate-all" type="button" class="btn-ghost-action font-mono">
-              Resonate
-            </button>
-            <button id="btn-controls-chamber" type="button" class="btn-ghost-action font-mono">
-              Controls (H)
-            </button>
-            <button id="btn-chamber-levels" type="button" class="btn-ghost-action font-mono">
-              Switch Wing
-            </button>
-            <button id="btn-pause-chamber" type="button" class="btn-ghost-action font-mono">
-              Pause (P)
-            </button>
-            <button id="btn-back-menu" type="button" class="btn-gold-action font-mono">
-              Main Menu
-            </button>
-          </div>
-        </header>
+        </div>
 
         <footer class="glass-panel chamber-footer">
           <div class="chamber-footer__top">

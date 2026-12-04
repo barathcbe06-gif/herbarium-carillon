@@ -12,12 +12,14 @@ export class CarillonNodeManager {
    * @param {import('./EventBus.js').EventBus} deps.eventBus
    * @param {import('../render/ParticleSystem.js').ParticleSystem} deps.particleSystem
    * @param {import('./RailNetworkManager.js').RailNetworkManager} [deps.railManager]
+   * @param {import('./ChargeResonanceSystem.js').ChargeResonanceSystem} [deps.chargeSystem]
    */
-  constructor({ config, eventBus, particleSystem, railManager = null }) {
+  constructor({ config, eventBus, particleSystem, railManager = null, chargeSystem = null }) {
     this.config = config;
     this.eventBus = eventBus;
     this.particleSystem = particleSystem;
     this.railManager = railManager;
+    this.chargeSystem = chargeSystem;
 
     this.activeWingId = config.LEVELS[0].id;
     this.slots = [];
@@ -73,6 +75,9 @@ export class CarillonNodeManager {
     if (this.railManager) {
       this.railManager.loadWing(wingId);
       this.railManager.evaluateAllRails(this.slots, this.nodes);
+    }
+    if (this.chargeSystem) {
+      this.chargeSystem.evaluate(this.slots, this.nodes);
     }
   }
 
@@ -246,6 +251,7 @@ export class CarillonNodeManager {
     if (!activeNode || !nearest) {
       this.previewStatus = null;
       if (this.railManager) this.railManager.clearPreview();
+      if (this.chargeSystem) this.chargeSystem.evaluate(this.slots, this.nodes, null);
       return null;
     }
 
@@ -253,6 +259,12 @@ export class CarillonNodeManager {
     this.previewStatus = { slot: nearest, valid: check.valid };
     if (this.railManager) {
       this.railManager.setPreview(nearest.railId || null, check.valid);
+    }
+    if (this.chargeSystem) {
+      this.chargeSystem.evaluate(this.slots, this.nodes, {
+        activeNode,
+        targetSlot: nearest,
+      });
     }
     return this.previewStatus;
   }
@@ -265,6 +277,9 @@ export class CarillonNodeManager {
     this.previewStatus = null;
     if (this.railManager) {
       this.railManager.clearPreview();
+    }
+    if (this.chargeSystem) {
+      this.chargeSystem.evaluate(this.slots, this.nodes, null);
     }
   }
 
@@ -285,6 +300,21 @@ export class CarillonNodeManager {
       if (check.targetSlot) {
         check.targetSlot.flashLevel = 1;
         check.targetSlot.flashTone = 'invalid';
+      }
+      if (this.chargeSystem && check.reason === 'identical-charge-conflict' && check.targetSlot) {
+        const siblings = this.chargeSystem.findConflictingSiblings(
+          node,
+          check.targetSlot.railId,
+          this.slots,
+          this.nodes
+        );
+        this.chargeSystem.triggerWarning({
+          node,
+          conflictingNodes: siblings,
+          rail: this.railManager?.getRailById(check.targetSlot.railId) || null,
+          chargeKey: node.chargeKey,
+          message: check.message,
+        });
       }
       this.particleSystem.burst(node.x, node.y, 14, 'spark', {
         colors: ['crimson', 'amber'],
@@ -371,6 +401,9 @@ export class CarillonNodeManager {
 
     if (this.railManager) {
       this.railManager.evaluateAllRails(this.slots, this.nodes);
+    }
+    if (this.chargeSystem) {
+      this.chargeSystem.evaluate(this.slots, this.nodes, null);
     }
   }
 }
