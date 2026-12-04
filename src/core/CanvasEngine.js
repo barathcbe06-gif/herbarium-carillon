@@ -231,8 +231,14 @@ export class CanvasEngine {
     const { ctx } = this;
 
     ctx.setTransform(metrics.dpr, 0, 0, metrics.dpr, 0, 0);
-    ctx.fillStyle = this.config.PALETTE.emerald.abyss;
-    ctx.fillRect(0, 0, metrics.cssWidth, metrics.cssHeight);
+
+    // Avoid redundant full-viewport pixel fill when an opaque full-bleed bottom layer is active
+    const firstEnabled = this.layers.find((layer) => layer.enabled && layer.opacity > 0);
+    const hasOpaqueCover = Boolean(firstEnabled && firstEnabled.opaque && firstEnabled.opacity >= 1);
+    if (!hasOpaqueCover) {
+      ctx.fillStyle = this.config.PALETTE.emerald.abyss;
+      ctx.fillRect(0, 0, metrics.cssWidth, metrics.cssHeight);
+    }
 
     for (const layer of this.layers) {
       if (!layer.enabled || layer.opacity <= 0 || typeof layer.render !== 'function') {

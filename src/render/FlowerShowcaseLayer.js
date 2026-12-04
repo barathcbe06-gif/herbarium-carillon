@@ -60,10 +60,10 @@ export class FlowerShowcaseLayer {
         if (this.enabled) {
           flower.bloom();
           if (this.particleSystem?.burst && !this.calmMotion) {
-            this.particleSystem.burst(flower.x, flower.y, 6, 'spark', {
+            this.particleSystem.burst(flower.x, flower.y, 6, 'sparkle', {
               colors: ['gold', flower.species?.glowKey || 'cyan'],
-              minSpeed: 22,
-              maxSpeed: 64,
+              minSpeed: 18,
+              maxSpeed: 54,
             });
           }
         }

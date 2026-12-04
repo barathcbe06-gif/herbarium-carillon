@@ -220,6 +220,8 @@ export const GAME_CONFIG = deepFreeze({
     ambientPollenTarget: 50,
     ambientMistTarget: 16,
     ambientDustTarget: 26,
+    ambientSparkleTarget: 18,
+    ambientLightTarget: 14,
   },
 
   CONSERVATORY: {

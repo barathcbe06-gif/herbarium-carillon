@@ -15,6 +15,7 @@ export class BackgroundRenderer {
 
     this._backdropCanvas = null;
     this._cachedKey = '';
+    this._atmoSprites = {};
     this.calmMotion = false;
     this.accentKey = 'emerald';
   }
@@ -49,6 +50,7 @@ export class BackgroundRenderer {
       {
         id: 'conservatory-static-backdrop',
         order: LAYERS.DEEP_BACKGROUND,
+        opaque: true,
         render: (ctx, metrics, _elapsed, engine) => {
           this._renderBakedBackdrop(ctx, metrics, engine);
         },
@@ -199,33 +201,26 @@ export class BackgroundRenderer {
   }
 
   /**
-   * Render softly drifting volumetric skylight shafts and horizontal breathing mist.
+   * Render softly drifting volumetric skylight shafts and horizontal breathing mist
+   * using cached gradient sprites to eliminate per-frame gradient allocations.
    * @param {CanvasRenderingContext2D} ctx
    * @param {Object} metrics
    * @param {number} elapsed
    * @param {import('../core/CanvasEngine.js').CanvasEngine} engine
    */
   _renderAtmosphere(ctx, metrics, elapsed, engine) {
+    const sprites = this._ensureAtmoSprites(this.accentKey);
     const motion = this.calmMotion ? 0.3 : 1;
     const breath = 0.5 + 0.5 * Math.sin(elapsed * 0.75 * motion);
-    const isTwilight = this.accentKey === 'amber';
     const cx = metrics.cssWidth * 0.52;
     const cy = metrics.cssHeight * 0.4;
-    const radius = Math.hypot(metrics.cssWidth, metrics.cssHeight) * 0.48;
+    const radius = Math.hypot(metrics.cssWidth, metrics.cssHeight) * 0.52;
 
-    // Wing I emerald-gold radiance vs Wing II twilight amethyst-amber Sanctuary aura
-    const aura = ctx.createRadialGradient(cx, cy, 10, cx, cy, radius);
-    if (isTwilight) {
-      aura.addColorStop(0, `rgba(255, 190, 92, ${0.08 + breath * 0.035})`);
-      aura.addColorStop(0.45, `rgba(168, 139, 255, ${0.075 + breath * 0.03})`);
-      aura.addColorStop(1, 'rgba(9, 6, 22, 0)');
-    } else {
-      aura.addColorStop(0, `rgba(110, 242, 214, ${0.075 + breath * 0.035})`);
-      aura.addColorStop(0.45, `rgba(201, 164, 92, ${0.045 + breath * 0.025})`);
-      aura.addColorStop(1, 'rgba(7, 29, 21, 0)');
-    }
-    ctx.fillStyle = aura;
-    ctx.fillRect(0, 0, metrics.cssWidth, metrics.cssHeight);
+    // 1. Pre-baked sanctuary sky aura blitted smoothly with gentle breathing alpha
+    ctx.save();
+    ctx.globalAlpha = 0.78 + breath * 0.28;
+    ctx.drawImage(sprites.aura, cx - radius, cy - radius, radius * 2, radius * 2);
+    ctx.restore();
 
     if (!this.performanceManager.tier.volumetricRays) return;
 
@@ -235,55 +230,103 @@ export class BackgroundRenderer {
       lCtx.globalCompositeOperation = 'screen';
 
       const beams = [
-        { x: w * 0.18, width: 150, sway: 0.32, phase: 0.2, alpha: 0.055 },
-        { x: w * 0.42, width: 220, sway: 0.24, phase: 1.4, alpha: 0.075 },
-        { x: w * 0.67, width: 250, sway: 0.28, phase: 2.3, alpha: 0.08 },
-        { x: w * 0.87, width: 155, sway: 0.36, phase: 3.1, alpha: 0.05 },
+        { x: w * 0.18, width: 170, sway: 0.32, phase: 0.2, alpha: 0.62, tilt: 0.12 },
+        { x: w * 0.42, width: 240, sway: 0.24, phase: 1.4, alpha: 0.85, tilt: 0.16 },
+        { x: w * 0.67, width: 270, sway: 0.28, phase: 2.3, alpha: 0.9, tilt: 0.15 },
+        { x: w * 0.87, width: 175, sway: 0.36, phase: 3.1, alpha: 0.56, tilt: 0.11 },
       ];
 
       for (const beam of beams) {
         const drift = Math.sin(elapsed * beam.sway * motion + beam.phase) * 28 * motion;
-        const pulse = 0.8 + 0.2 * Math.sin(elapsed * 0.6 * motion + beam.phase);
-        const topX = beam.x + drift;
-        const bottomX = beam.x + 135 + drift * 1.25;
-
-        const beamGrad = lCtx.createLinearGradient(topX, 0, bottomX, h * 0.94);
-        if (isTwilight) {
-          beamGrad.addColorStop(0, `rgba(255, 204, 128, ${beam.alpha * 1.12 * pulse})`);
-          beamGrad.addColorStop(0.55, `rgba(168, 139, 255, ${beam.alpha * 0.72 * pulse})`);
-          beamGrad.addColorStop(1, 'rgba(168, 139, 255, 0)');
-        } else {
-          beamGrad.addColorStop(0, `rgba(247, 233, 198, ${beam.alpha * pulse})`);
-          beamGrad.addColorStop(0.55, `rgba(110, 242, 214, ${beam.alpha * 0.58 * pulse})`);
-          beamGrad.addColorStop(1, 'rgba(110, 242, 214, 0)');
-        }
-
-        lCtx.fillStyle = beamGrad;
-        lCtx.beginPath();
-        lCtx.moveTo(topX - beam.width * 0.36, -24);
-        lCtx.lineTo(topX + beam.width * 0.36, -24);
-        lCtx.lineTo(bottomX + beam.width * 0.86, h + 24);
-        lCtx.lineTo(bottomX - beam.width * 0.52, h + 24);
-        lCtx.closePath();
-        lCtx.fill();
+        const pulse = 0.82 + 0.18 * Math.sin(elapsed * 0.6 * motion + beam.phase);
+        lCtx.save();
+        lCtx.globalAlpha = beam.alpha * pulse;
+        lCtx.translate(beam.x + drift, -24);
+        lCtx.transform(1, 0, beam.tilt, 1, 0, 0);
+        lCtx.drawImage(sprites.beam, -beam.width * 0.5, 0, beam.width, h + 48);
+        lCtx.restore();
       }
 
-      // Gently drifting lower conservatory mist ribbon
+      // Soft skylight horizon bokeh shimmer drifting cleanly across dome mist
       const mistOffset = Math.sin(elapsed * 0.22 * motion) * 70;
-      const floorGlow = lCtx.createLinearGradient(0, h * 0.72, 0, h + 20);
-      if (isTwilight) {
-        floorGlow.addColorStop(0, 'rgba(168, 139, 255, 0)');
-        floorGlow.addColorStop(0.65, `rgba(168, 139, 255, ${0.055 + breath * 0.028})`);
-        floorGlow.addColorStop(1, 'rgba(255, 190, 92, 0.045)');
-      } else {
-        floorGlow.addColorStop(0, 'rgba(110, 242, 214, 0)');
-        floorGlow.addColorStop(0.65, `rgba(63, 224, 156, ${0.04 + breath * 0.02})`);
-        floorGlow.addColorStop(1, 'rgba(201, 164, 92, 0.03)');
-      }
-      lCtx.fillStyle = floorGlow;
-      lCtx.fillRect(-80 + mistOffset * 0.3, h * 0.72, w + 160, h * 0.32);
+      lCtx.globalAlpha = 0.72 + breath * 0.26;
+      lCtx.drawImage(sprites.floorGlow, -80 + mistOffset * 0.3, h * 0.72, w + 160, h * 0.32);
 
       lCtx.restore();
     });
+  }
+
+  _ensureAtmoSprites(accentKey) {
+    const key = accentKey === 'amber' ? 'amber' : 'emerald';
+    if (this._atmoSprites[key]) return this._atmoSprites[key];
+
+    const isTwilight = key === 'amber';
+
+    // 1. Pre-baked sanctuary sky radial aura
+    const aura = document.createElement('canvas');
+    aura.width = 192;
+    aura.height = 192;
+    const aCtx = aura.getContext('2d');
+    const aGrad = aCtx.createRadialGradient(96, 96, 2, 96, 96, 96);
+    if (isTwilight) {
+      aGrad.addColorStop(0, 'rgba(255, 190, 92, 0.1)');
+      aGrad.addColorStop(0.45, 'rgba(168, 139, 255, 0.085)');
+      aGrad.addColorStop(1, 'rgba(9, 6, 22, 0)');
+    } else {
+      aGrad.addColorStop(0, 'rgba(110, 242, 214, 0.09)');
+      aGrad.addColorStop(0.45, 'rgba(201, 164, 92, 0.055)');
+      aGrad.addColorStop(1, 'rgba(7, 29, 21, 0)');
+    }
+    aCtx.fillStyle = aGrad;
+    aCtx.fillRect(0, 0, 192, 192);
+
+    // 2. Feathered offscreen volumetric light beam sprite
+    const beam = document.createElement('canvas');
+    beam.width = 160;
+    beam.height = 256;
+    const bCtx = beam.getContext('2d');
+    const bGrad = bCtx.createLinearGradient(0, 0, 0, 256);
+    if (isTwilight) {
+      bGrad.addColorStop(0, 'rgba(255, 204, 128, 0.095)');
+      bGrad.addColorStop(0.55, 'rgba(168, 139, 255, 0.06)');
+      bGrad.addColorStop(1, 'rgba(168, 139, 255, 0)');
+    } else {
+      bGrad.addColorStop(0, 'rgba(247, 233, 198, 0.088)');
+      bGrad.addColorStop(0.55, 'rgba(110, 242, 214, 0.052)');
+      bGrad.addColorStop(1, 'rgba(110, 242, 214, 0)');
+    }
+    bCtx.fillStyle = bGrad;
+    bCtx.fillRect(0, 0, 160, 256);
+
+    // Horizontal edge feathering so shaft bounds have zero hard edges
+    const edgeMask = bCtx.createLinearGradient(0, 0, 160, 0);
+    edgeMask.addColorStop(0, 'rgba(0,0,0,0)');
+    edgeMask.addColorStop(0.24, 'rgba(0,0,0,1)');
+    edgeMask.addColorStop(0.76, 'rgba(0,0,0,1)');
+    edgeMask.addColorStop(1, 'rgba(0,0,0,0)');
+    bCtx.globalCompositeOperation = 'destination-in';
+    bCtx.fillStyle = edgeMask;
+    bCtx.fillRect(0, 0, 160, 256);
+
+    // 3. Soft vertical ground mist strip
+    const floorGlow = document.createElement('canvas');
+    floorGlow.width = 16;
+    floorGlow.height = 128;
+    const fCtx = floorGlow.getContext('2d');
+    const fGrad = fCtx.createLinearGradient(0, 0, 0, 128);
+    if (isTwilight) {
+      fGrad.addColorStop(0, 'rgba(168, 139, 255, 0)');
+      fGrad.addColorStop(0.65, 'rgba(168, 139, 255, 0.068)');
+      fGrad.addColorStop(1, 'rgba(255, 190, 92, 0.052)');
+    } else {
+      fGrad.addColorStop(0, 'rgba(110, 242, 214, 0)');
+      fGrad.addColorStop(0.65, 'rgba(63, 224, 156, 0.052)');
+      fGrad.addColorStop(1, 'rgba(201, 164, 92, 0.036)');
+    }
+    fCtx.fillStyle = fGrad;
+    fCtx.fillRect(0, 0, 16, 128);
+
+    this._atmoSprites[key] = { aura, beam, floorGlow };
+    return this._atmoSprites[key];
   }
 }

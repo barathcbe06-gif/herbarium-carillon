@@ -713,6 +713,9 @@ export class MenuController {
     if (this.conservatoryRenderer) {
       this.conservatoryRenderer.setAccent(level.accent);
     }
+    if (this.particleSystem?.setAccent) {
+      this.particleSystem.setAccent(level.accent);
+    }
 
     const isWing2 = level.id === 'wing-2';
     this.chamberScreen?.classList.toggle('is-wing-2', isWing2);
@@ -1203,6 +1206,9 @@ export class MenuController {
     }
     if (this.conservatoryRenderer) {
       this.conservatoryRenderer.setCalmMotion(settings.calmMotion);
+    }
+    if (this.particleSystem?.setCalmMotion) {
+      this.particleSystem.setCalmMotion(settings.calmMotion);
     }
     if (this.flowerShowcase) {
       this.flowerShowcase.setCalmMotion(settings.calmMotion);

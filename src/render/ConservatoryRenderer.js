@@ -28,6 +28,7 @@ export class ConservatoryRenderer {
 
     this._greenhouseBuffer = null;
     this._floraStaticBuffer = null;
+    this._glassSheenSprites = {};
     this._cachedDprKey = '';
     this._glowSprites = this._buildFlowerGlowSprites();
   }
@@ -178,29 +179,15 @@ export class ConservatoryRenderer {
 
         const sweep = ((elapsed * 0.055 * motion) % 1.6) - 0.3;
         const x1 = w * sweep;
-        const reflectionAlpha = this.config.CONSERVATORY.glassReflectionAlpha * (0.75 + breath * 0.25);
-
-        const sheenGrad = ctx.createLinearGradient(x1 - 140, 0, x1 + 210, h * 0.75);
         const isAmber = this.accentKey === 'amber';
-        sheenGrad.addColorStop(0, 'rgba(247, 233, 198, 0)');
-        sheenGrad.addColorStop(
-          0.45,
-          isAmber ? `rgba(168, 139, 255, ${reflectionAlpha * 0.62})` : `rgba(110, 242, 214, ${reflectionAlpha * 0.55})`
-        );
-        sheenGrad.addColorStop(
-          0.55,
-          isAmber ? `rgba(255, 206, 128, ${reflectionAlpha * 1.05})` : `rgba(247, 233, 198, ${reflectionAlpha})`
-        );
-        sheenGrad.addColorStop(1, 'rgba(247, 233, 198, 0)');
+        const sheenSprite = this._ensureGlassSheenSprite(isAmber ? 'amber' : 'cyan');
 
-        ctx.fillStyle = sheenGrad;
-        ctx.beginPath();
-        ctx.moveTo(x1 - 90, 0);
-        ctx.lineTo(x1 + 95, 0);
-        ctx.lineTo(x1 - 165, h);
-        ctx.lineTo(x1 - 320, h);
-        ctx.closePath();
-        ctx.fill();
+        ctx.save();
+        ctx.globalAlpha = 0.78 + breath * 0.25;
+        ctx.translate(x1, 0);
+        ctx.transform(1, 0, -0.35, 1, 0, 0);
+        ctx.drawImage(sheenSprite, -135, 0, 290, h);
+        ctx.restore();
 
         // Subtle curved glass skylight highlight arcs & counter-reflection prism
         ctx.strokeStyle = `rgba(247, 233, 198, ${0.06 + breath * 0.04})`;
@@ -744,6 +731,36 @@ export class ConservatoryRenderer {
     }
 
     return sprites;
+  }
+
+  /**
+   * Cache horizontal diagonal sheen gradient strip once per accent palette.
+   */
+  _ensureGlassSheenSprite(key) {
+    if (this._glassSheenSprites[key]) return this._glassSheenSprites[key];
+
+    const alpha = this.config.CONSERVATORY.glassReflectionAlpha;
+    const isAmber = key === 'amber';
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 16;
+    const gCtx = canvas.getContext('2d');
+    const sheenGrad = gCtx.createLinearGradient(0, 0, 128, 0);
+    sheenGrad.addColorStop(0, 'rgba(247, 233, 198, 0)');
+    sheenGrad.addColorStop(
+      0.38,
+      isAmber ? `rgba(168, 139, 255, ${alpha * 0.65})` : `rgba(110, 242, 214, ${alpha * 0.58})`
+    );
+    sheenGrad.addColorStop(
+      0.56,
+      isAmber ? `rgba(255, 206, 128, ${alpha * 1.08})` : `rgba(247, 233, 198, ${alpha})`
+    );
+    sheenGrad.addColorStop(1, 'rgba(247, 233, 198, 0)');
+    gCtx.fillStyle = sheenGrad;
+    gCtx.fillRect(0, 0, 128, 16);
+
+    this._glassSheenSprites[key] = canvas;
+    return canvas;
   }
 }
 
