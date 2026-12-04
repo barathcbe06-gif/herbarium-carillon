@@ -153,6 +153,7 @@ export class MenuController {
     this.levelCardsContainer = requireElement('#level-cards-container');
 
     this._renderLevelCards();
+    this._refreshLevelCardsProgress?.();
     this._renderControlLegend();
     this._syncLevelUI();
     this._bindButtons();
@@ -277,6 +278,7 @@ export class MenuController {
       this.eventBus.on('level:pressure-update', (payload) => this._updateStormPressureHUD(payload)),
       this.eventBus.on('level:clock-update', (payload) => this._updateTimerHUD(payload)),
       this.eventBus.on('score:update', (snap) => this._updateScoreAndComboHUD(snap)),
+      this.eventBus.on('progress:update', () => this._refreshLevelCardsProgress?.()),
       this.eventBus.on('level:overrun', (payload) => this._showOverrunOverlay(payload)),
       this.eventBus.on('level:completed', (payload) => this._showCompletionOverlay(payload)),
       this.eventBus.on('level:victory', (payload) => this._showVictoryOverlay(payload)),
@@ -453,6 +455,8 @@ export class MenuController {
     if (this.isPaused) this.resumeConservatory();
 
     const level = this.getSelectedLevel();
+    const accent = level.accent === 'amber' ? 'amber' : 'emerald';
+    this.transitionManager.setAccent(accent);
     // Unlock Web Audio synchronously within user click gesture before async screen transition
     if (this.audioEngine) {
       this.audioEngine.unlock();
@@ -466,6 +470,9 @@ export class MenuController {
 
     await this.transitionManager.play({
       style: 'iris-bloom',
+      accent,
+      durationOut: 0.42,
+      durationIn: 0.62,
       onMidpoint: () => {
         this._switchScreen('chamber');
         this.menuArtwork.setFocalPoint(0.5, 0.48);
@@ -519,7 +526,7 @@ export class MenuController {
             this.scoreManager.resetForWing(level.id);
           }
           if (this.levelDirector) {
-            this._hideLevelOverlays();
+            this._hideLevelOverlays({ immediate: true });
             this.levelDirector.startLevel(level.id, { skipIntro: false });
           }
         }
@@ -536,9 +543,14 @@ export class MenuController {
     if (this.transitionManager.isActive || this.currentView === 'menu') return;
     this.closeModal(false);
     if (this.isPaused) this.resumeConservatory();
+    const accent = this.getSelectedLevel()?.accent === 'amber' ? 'amber' : 'emerald';
+    this.transitionManager.setAccent(accent);
 
     await this.transitionManager.play({
       style: 'emerald-curtain',
+      accent,
+      durationOut: 0.38,
+      durationIn: 0.56,
       onMidpoint: () => {
         this._switchScreen('menu');
         this.menuArtwork.setFocalPoint(0.69, 0.5);
@@ -559,7 +571,7 @@ export class MenuController {
           this.levelDirector.stopLevel();
         }
         this.gameStateManager?.enterMainMenu();
-        this._hideLevelOverlays();
+        this._hideLevelOverlays({ immediate: true });
         if (this.audioEngine) {
           this.audioEngine.setChamberAmbient(true, 'menu');
         }
@@ -706,6 +718,28 @@ export class MenuController {
     }
   }
 
+  _refreshLevelCardsProgress() {
+    if (!this.levelCardsContainer || !this.scoreManager) return;
+    for (const card of this.levelCardsContainer.querySelectorAll('.level-card')) {
+      const levelId = card.dataset.levelId;
+      const rec = this.scoreManager.getWingRecord(levelId);
+      let meta = card.querySelector('.level-card__progress');
+      if (!meta) {
+        meta = document.createElement('div');
+        meta.className = 'level-card__progress font-mono';
+        card.appendChild(meta);
+      }
+      const bestScore = this.scoreManager.formatScore(rec.highScore || 0);
+      const bestTime = (rec.bestTimeSec === null || rec.bestTimeSec === undefined)
+        ? '\u2014'
+        : (typeof this.scoreManager.formatTime === 'function' ? this.scoreManager.formatTime(rec.bestTimeSec) : `${rec.bestTimeSec}s`);
+      const clears = Number(rec.completions || 0);
+      const done = rec.completed ? `\u2726 ${clears} Clear${clears === 1 ? '' : 's'}` : 'Uncleared';
+      meta.textContent = `Best ${bestScore} \u00B7 ${bestTime} \u00B7 ${done}`;
+      card.classList.toggle('is-completed', Boolean(rec.completed));
+    }
+  }
+
   /**
    * Synchronize selected wing indicators across Menu chip, Level cards, Chamber, and Pause.
    */
@@ -812,7 +846,7 @@ export class MenuController {
     bindOptionalClick('#btn-retry-overrun', () => this.restartActiveLevel());
     bindOptionalClick('#btn-gameover-wings', () => this.openModal('modal-levels'));
     bindOptionalClick('#btn-menu-overrun', () => {
-      this._hideLevelOverlays();
+      this._hideLevelOverlays({ immediate: true });
       this.returnToMainMenu();
     });
     bindOptionalClick('#btn-hud-sound-settings', () => this._toggleSoundPopover());
@@ -1488,13 +1522,14 @@ export class MenuController {
       this.tutorialGuideBar.hidden = true;
     }
     this.gameStateManager?.triggerGameOver({ wingId: payload.wingId });
-    this.overrunOverlay.hidden = false;
-    this.overrunOverlay.setAttribute('aria-hidden', 'false');
+    this.transitionManager?.setAccent?.('amber');
+    this._cinematicPulse('starlight-veil', 'amber');
+    this._setOverlayVisible(this.overrunOverlay, true);
     if (this.interactionManager) {
       this.interactionManager.setEnabled(false);
     }
     this.audioEngine?.setChamberAmbient?.(false);
-    this._setSpecimenFeedback('☣ Game Over: Sanctuary overrun by spores · Click Restart Chapter!', 'invalid');
+    this._setSpecimenFeedback('? Game Over: Sanctuary overrun by spores ? Click Restart Chapter!', 'invalid');
   }
 
   _updateSporeHUD(metrics) {
@@ -1590,6 +1625,59 @@ export class MenuController {
     this._setSoundPopoverOpen(this.soundPopover.hidden);
   }
 
+  _setOverlayVisible(overlay, visible) {
+    if (!overlay) return;
+    if (!this._overlayTimers) this._overlayTimers = new WeakMap();
+    const prevTimer = this._overlayTimers.get(overlay);
+    if (prevTimer) {
+      clearTimeout(prevTimer);
+      this._overlayTimers.delete(overlay);
+    }
+
+    if (visible) {
+      overlay.hidden = false;
+      overlay.setAttribute('aria-hidden', 'false');
+      overlay.classList.remove('is-leaving');
+      overlay.classList.add('is-entering');
+      // Force reflow so the entering state paints before becoming visible.
+      void overlay.offsetWidth;
+      requestAnimationFrame(() => {
+        overlay.classList.add('is-visible');
+        overlay.classList.remove('is-entering');
+      });
+      return;
+    }
+
+    if (overlay.hidden) return;
+    const prefersReduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const finish = () => {
+      overlay.hidden = true;
+      overlay.setAttribute('aria-hidden', 'true');
+      overlay.classList.remove('is-leaving', 'is-visible', 'is-entering');
+    };
+    if (prefersReduced) {
+      finish();
+      return;
+    }
+    overlay.classList.add('is-leaving');
+    overlay.classList.remove('is-visible', 'is-entering');
+    const timer = setTimeout(() => {
+      this._overlayTimers.delete(overlay);
+      finish();
+    }, 280);
+    this._overlayTimers.set(overlay, timer);
+  }
+
+  _cinematicPulse(style = 'gold-veil', accent) {
+    try {
+      if (!this.transitionManager || this.transitionManager.isActive) return;
+      const a = accent || (this.getSelectedLevel()?.accent === 'amber' ? 'amber' : 'emerald');
+      void this.transitionManager.pulse({ style, accent: a, durationOut: 0.18, durationIn: 0.36 });
+    } catch (_) {
+      // no-op: transition polish must never break gameplay
+    }
+  }
+
   _showIntroOverlay(info) {
     if (!this.introOverlay || !info) {
       this.levelDirector?.dismissIntro();
@@ -1603,8 +1691,8 @@ export class MenuController {
     if (story) story.textContent = info.story;
 
     this.gameStateManager?.beginLevelIntro({ wingId: info.wingId });
-    this.introOverlay.hidden = false;
-    this.introOverlay.setAttribute('aria-hidden', 'false');
+    this.transitionManager?.setAccent?.(this.getSelectedLevel()?.accent === 'amber' ? 'amber' : 'emerald');
+    this._setOverlayVisible(this.introOverlay, true);
     if (this.interactionManager) {
       this.interactionManager.setEnabled(false);
     }
@@ -1614,15 +1702,20 @@ export class MenuController {
     }
   }
 
-  _startChapterFromIntro() {
-    if (this.introOverlay) {
-      this.introOverlay.hidden = true;
-      this.introOverlay.setAttribute('aria-hidden', 'true');
+  async _startChapterFromIntro() {
+    if (this._introStarting) return;
+    this._introStarting = true;
+    try {
+      if (this.audioEngine) {
+        this.audioEngine.unlock();
+      }
+      const accent = this.getSelectedLevel()?.accent === 'amber' ? 'amber' : 'emerald';
+      await this.transitionManager?.pulse?.({ style: 'gold-veil', accent, durationOut: 0.16, durationIn: 0.34 });
+      this._setOverlayVisible(this.introOverlay, false);
+      this.levelDirector?.dismissIntro();
+    } finally {
+      this._introStarting = false;
     }
-    if (this.audioEngine) {
-      this.audioEngine.unlock();
-    }
-    this.levelDirector?.dismissIntro();
   }
 
   _updateTutorialGuideHUD(payload) {
@@ -1651,12 +1744,29 @@ export class MenuController {
 
     if (title) title.textContent = payload.title;
     if (subtitle) subtitle.textContent = payload.subtitle;
+
+    const currentScore = this.scoreManager?.score ?? 0;
+    const elapsedSec = payload?.stats?.elapsedSec ?? null;
+    const record = this.scoreManager?.recordLevelCompletion?.({
+      wingId: payload.wingId,
+      score: currentScore,
+      timeSec: elapsedSec,
+      maxCombo: this.scoreManager?.maxCombo ?? 0,
+    })?.record || this.scoreManager?.getWingRecord?.(payload.wingId);
+
     if (scoreEl) {
-      scoreEl.textContent = this.scoreManager ? this.scoreManager.formatScore(this.scoreManager.score) : '0';
+      const scoreText = this.scoreManager ? this.scoreManager.formatScore(currentScore) : '0';
+      const bestText = this.scoreManager ? this.scoreManager.formatScore(record?.highScore ?? currentScore) : scoreText;
+      scoreEl.textContent = scoreText;
+      scoreEl.title = `Best: ${bestText}`;
     }
     if (chordsEl) chordsEl.textContent = payload.stats.chordsText;
     if (railsEl) railsEl.textContent = payload.stats.railsText;
-    if (timeEl) timeEl.textContent = payload.stats.timeText;
+    if (timeEl) {
+      const clear = payload.stats.timeText || '0:00';
+      const best = this.scoreManager?.formatTime?.(record?.bestTimeSec);
+      timeEl.textContent = best && best !== '?' ? `${clear} (Best ${best})` : clear;
+    }
 
     const nextBtn = document.querySelector('#btn-next-wing');
     if (nextBtn) {
@@ -1668,17 +1778,16 @@ export class MenuController {
     }
     if (!payload.isFinalVictory) {
       this.gameStateManager?.completeLevel({ wingId: payload.wingId });
-      this.completeOverlay.hidden = false;
-      this.completeOverlay.setAttribute('aria-hidden', 'false');
+      this.transitionManager?.setAccent?.(this.getSelectedLevel()?.accent === 'amber' ? 'amber' : 'emerald');
+      this._cinematicPulse('gold-veil');
+      this._setOverlayVisible(this.completeOverlay, true);
+      this._refreshLevelCardsProgress?.();
     }
   }
 
   _showVictoryOverlay(payload) {
     if (!payload) return;
-    if (this.completeOverlay) {
-      this.completeOverlay.hidden = true;
-      this.completeOverlay.setAttribute('aria-hidden', 'true');
-    }
+    this._setOverlayVisible(this.completeOverlay, false);
     if (!this.victoryOverlay) return;
 
     const eyebrow = document.querySelector('#victory-eyebrow');
@@ -1692,30 +1801,38 @@ export class MenuController {
     if (eyebrow) eyebrow.textContent = payload.eyebrow;
     if (title) title.textContent = payload.title;
     if (subtitle) subtitle.textContent = payload.subtitle;
-    if (scoreEl) {
-      scoreEl.textContent = this.scoreManager ? this.scoreManager.formatScore(this.scoreManager.score) : '0';
-    }
+
+    const currentScore = this.scoreManager?.score ?? 0;
+    const elapsedSec = payload?.stats?.elapsedSec ?? null;
+    const record = this.scoreManager?.recordLevelCompletion?.({
+      wingId: payload.wingId,
+      score: currentScore,
+      timeSec: elapsedSec,
+      maxCombo: this.scoreManager?.maxCombo ?? 0,
+    })?.record || this.scoreManager?.getWingRecord?.(payload.wingId);
+
+    if (scoreEl) scoreEl.textContent = this.scoreManager ? this.scoreManager.formatScore(currentScore) : '0';
     if (bestEl) {
-      const best = this.scoreManager ? this.scoreManager.getHighScore(payload.wingId) : 0;
-      bestEl.textContent = this.scoreManager ? this.scoreManager.formatScore(best) : '0';
+      const best = record?.highScore ?? (this.scoreManager ? this.scoreManager.getHighScore(payload.wingId) : 0);
+      bestEl.textContent = this.scoreManager ? this.scoreManager.formatScore(best) : String(best || 0);
     }
     if (comboEl) {
-      comboEl.textContent = `${this.scoreManager?.maxCombo || 0} Streak`;
+      comboEl.textContent = `${Math.max(this.scoreManager?.maxCombo || 0, record?.bestCombo || 0)} Streak`;
     }
     if (timeEl) {
-      timeEl.textContent = payload.stats?.timeText || '0:00';
+      const clear = payload.stats?.timeText || '0:00';
+      const bestT = this.scoreManager?.formatTime?.(record?.bestTimeSec);
+      timeEl.textContent = bestT && bestT !== '?' ? `${clear} (Best ${bestT})` : clear;
     }
 
-    if (this.tutorialGuideBar) {
-      this.tutorialGuideBar.hidden = true;
-    }
+    if (this.tutorialGuideBar) this.tutorialGuideBar.hidden = true;
     this.gameStateManager?.achieveVictory({ wingId: payload.wingId });
-    this.victoryOverlay.hidden = false;
-    this.victoryOverlay.setAttribute('aria-hidden', 'false');
-    if (this.interactionManager) {
-      this.interactionManager.setEnabled(false);
-    }
-    this._setSpecimenFeedback('✦ Grand Symphony Restored · Every Conservatory Wing Awakened!', 'valid');
+    this.transitionManager?.setAccent?.(this.getSelectedLevel()?.accent === 'amber' ? 'amber' : 'emerald');
+    this._cinematicPulse('starlight-veil');
+    this._setOverlayVisible(this.victoryOverlay, true);
+    if (this.interactionManager) this.interactionManager.setEnabled(false);
+    this._refreshLevelCardsProgress?.();
+    this._setSpecimenFeedback('? Grand Symphony Restored ? Every Conservatory Wing Awakened!', 'valid');
   }
 
   _hideLevelOverlays() {
@@ -1779,14 +1896,14 @@ export class MenuController {
   /**
    * Restart the full conservatory campaign from Chapter I introduction.
    */
-  restartCampaignFromBeginning() {
-    this._hideLevelOverlays();
+  async restartCampaignFromBeginning() {
+    this._hideLevelOverlays({ immediate: true });
     this.selectLevel('wing-1');
-    this.enterConservatory();
+    await this.enterConservatory();
   }
 
   _replayActiveLevel({ showIntro = false } = {}) {
-    this._hideLevelOverlays();
+    this._hideLevelOverlays({ immediate: true });
     const wingId = this.getSelectedLevel().id;
     this.carillonManager?.loadWing(wingId);
     this.gateManager?.loadWing(wingId);
@@ -1807,10 +1924,10 @@ export class MenuController {
     if (this.sporeManager) this._updateSporeHUD(this.sporeManager.metrics);
   }
 
-  _advanceToNextWing() {
-    this._hideLevelOverlays();
+  async _advanceToNextWing() {
+    this._hideLevelOverlays({ immediate: true });
     this.selectLevel('wing-2');
-    this.enterConservatory();
+    await this.enterConservatory();
   }
 
   /**

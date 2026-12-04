@@ -2546,3 +2546,118 @@
     animation: none !important;
   }
 }
+
+
+/* ==========================================================================
+   EXTRA 26 ? CINEMATIC LEVEL TRANSITIONS
+   Elegant overlay/screen reveals between menu, intro, gameplay, victory, defeat.
+   Preserves existing game states and DOM hooks.
+   ========================================================================== */
+.story-intro-overlay,
+.level-complete-overlay,
+.victory-screen-overlay,
+.level-overrun-overlay {
+  transition: opacity 320ms var(--ease-botanical), background 420ms var(--ease-botanical);
+}
+
+.story-intro-overlay.is-entering,
+.story-intro-overlay.is-leaving,
+.level-complete-overlay.is-entering,
+.level-complete-overlay.is-leaving,
+.victory-screen-overlay.is-entering,
+.victory-screen-overlay.is-leaving,
+.level-overrun-overlay.is-entering,
+.level-overrun-overlay.is-leaving {
+  opacity: 0;
+}
+
+.story-intro-overlay.is-visible,
+.level-complete-overlay.is-visible,
+.victory-screen-overlay.is-visible,
+.level-overrun-overlay.is-visible {
+  opacity: 1;
+}
+
+.story-intro-card,
+.level-complete-card,
+.victory-card,
+.level-overrun-card {
+  transition:
+    transform 420ms var(--ease-chime),
+    opacity 320ms var(--ease-botanical),
+    filter 420ms var(--ease-botanical);
+  will-change: transform, opacity;
+}
+
+.story-intro-overlay.is-entering .story-intro-card,
+.story-intro-overlay.is-leaving .story-intro-card,
+.level-complete-overlay.is-entering .level-complete-card,
+.level-complete-overlay.is-leaving .level-complete-card,
+.victory-screen-overlay.is-entering .victory-card,
+.victory-screen-overlay.is-leaving .victory-card,
+.level-overrun-overlay.is-entering .level-overrun-card,
+.level-overrun-overlay.is-leaving .level-overrun-card {
+  opacity: 0;
+  transform: translateY(20px) scale(0.975);
+  filter: blur(4px) saturate(0.9);
+}
+
+.story-intro-overlay.is-visible .story-intro-card,
+.level-complete-overlay.is-visible .level-complete-card,
+.victory-screen-overlay.is-visible .victory-card,
+.level-overrun-overlay.is-visible .level-overrun-card {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0) saturate(1);
+}
+
+/* Slightly slower, grander reveal for victory */
+.victory-screen-overlay.is-entering .victory-card,
+.victory-screen-overlay.is-leaving .victory-card {
+  transform: translateY(26px) scale(0.965);
+}
+.victory-screen-overlay.is-visible .victory-card {
+  transition-duration: 560ms, 420ms, 560ms;
+}
+
+/* Defeat gets a heavier descent */
+.level-overrun-overlay.is-entering .level-overrun-card,
+.level-overrun-overlay.is-leaving .level-overrun-card {
+  transform: translateY(24px) scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-intro-overlay,
+  .level-complete-overlay,
+  .victory-screen-overlay,
+  .level-overrun-overlay,
+  .story-intro-card,
+  .level-complete-card,
+  .victory-card,
+  .level-overrun-card {
+    transition: none !important;
+    filter: none !important;
+  }
+}
+
+
+/* Extra 27: persistent progress/high-score record on level cards */
+.level-card__progress {
+  margin-top: 0.15rem;
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: rgba(232, 243, 236, 0.72);
+  text-transform: uppercase;
+}
+.level-card.is-completed .level-card__progress {
+  color: rgba(247, 233, 198, 0.92);
+}
+.level-card.is-completed::after {
+  content: "?";
+  position: absolute;
+  top: 0.75rem;
+  right: 0.85rem;
+  color: rgba(235, 208, 139, 0.85);
+  font-size: 0.8rem;
+  text-shadow: 0 0 12px rgba(235, 208, 139, 0.35);
+}

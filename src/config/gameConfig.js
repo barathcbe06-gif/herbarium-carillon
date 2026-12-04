@@ -314,6 +314,7 @@ export const GAME_CONFIG = deepFreeze({
   STORAGE_KEYS: {
     settings: 'herbarium_carillon_settings_v1',
     highScores: 'herbarium_carillon_high_scores_v1',
+    progress: 'herbarium_carillon_progress_v1',
   },
 
   SCORE: {
