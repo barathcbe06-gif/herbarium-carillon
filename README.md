@@ -35,7 +35,9 @@ HERBARIUM CARILLON/
 │   ├── layout.css              # Responsive full-bleed stage & screen view stack
 │   └── menu.css                # Luxury main menu, chamber preview & modal system
 └── src/
-    ├── main.js                 # Application bootstrap & Phase 3 menu orchestration
+    ├── main.js                 # Application bootstrap & layer orchestration
+    ├── audio/
+    │   └── AudioEngine.js      # Procedural Web Audio synthesizer, chords & volume/mute mixer
     ├── config/
     │   └── gameConfig.js       # Deep-frozen config, flowers, levels & settings defaults
     ├── core/
@@ -48,6 +50,7 @@ HERBARIUM CARILLON/
     │   ├── RailNetworkManager.js  # Split-lane botanical rails & polarity alignment validator
     │   ├── ChargeResonanceSystem.js # Dynamic charge conflict, resonance & warning engine
     │   ├── CollisionSystem.js  # Spatial rail barrier detection, repulsion & anti-exploit engine
+    │   ├── HarmonicMusicManager.js # Chord detection, progressions & wave/ring triggers
     │   ├── InteractionManager.js  # Pointer/keyboard selection, drag, strikes & valid/invalid FX
     │   ├── InputManager.js     # Unified keyboard/mouse routing, debounce & repeat guard
     │   └── AssetManager.js     # Manifest loader for images, raw audio & procedural textures
@@ -59,6 +62,7 @@ HERBARIUM CARILLON/
     │   ├── RailNetworkRenderer.js  # Botanical circuit rails, splitter prism & alignment badges
     │   ├── ChargeResonanceRenderer.js # Harmonic standing-wave bridges & conflict warning arcs
     │   ├── CollisionRenderer.js    # Rail repulsion barriers, shields & affected node highlights
+    │   ├── ResonanceVisualizerRenderer.js # Animated sound waves & golden resonance rings
     │   ├── FlowerRenderer.js       # Procedural renderer for 4 distinct botanical species
     │   ├── FlowerShowcaseLayer.js  # Chamber specimen showcase with interactive strike/bloom
     │   ├── MenuArtworkRenderer.js  # Bioluminescent Carillon blossom & rotating brass rings
@@ -122,5 +126,6 @@ Then open `http://localhost:8080` in a modern desktop or mobile browser.
 - [x] **Phase 09 – Living Musical Rail Network:** Multi-rail split-lane botanical circuits (`West Root`, `Upper Lane`, `Lower Lane`) divided by a Harmonic Splitter prism, node snapping, animated musical energy pulses, live rail alignment indicators, same-rail identical-charge conflict detection, and smooth valid/invalid highlight transitions across both wings.
 - [x] **Phase 10 – Charge and Resonance Detection:** Distinct animated charge rings (`Solar +`, `Lunar −`, `Harmonic ✦`), `ChargeResonanceSystem` dynamic compatibility & identical-charge detection, shimmering harmonic standing-wave bridges, live crimson warning lightning & clash beacons, interactive polarity legend strip, and live Resonance HUD counter.
 - [x] **Phase 11 – Intelligent Collision System:** Spatial point-to-rail Quadratic Bezier collision detection (`CollisionSystem`), magnetic barrier deflection keeping identically charged nodes off shared rails, affected-node hazard reticles & repulsion shields (`CollisionRenderer`), board invariant audit, and anti-exploit drag/keyboard concurrency locks.
-- [ ] **Phase 12+:** Upcoming harmonic chord detection, audio synthesis, acoustic gate unlocking, spores, and HUD phases.
+- [x] **Phase 12 – Harmonic Music & Resonance Visualizer:** Original Web Audio API crystalline bell & celesta synthesis (`AudioEngine`), wing chord progression matching (`HarmonicMusicManager`), animated frequency-modulated sound waves & golden resonance rings (`ResonanceVisualizerRenderer`), synchronized strike/chord particle bursts, chord progression HUD strip, and persisted volume + mute controls.
+- [ ] **Phase 13+:** Upcoming acoustic gate unlocking, spore pressure, and scoring HUD phases.
 

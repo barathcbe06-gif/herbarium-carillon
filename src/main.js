@@ -8,6 +8,8 @@ import { CanvasEngine } from './core/CanvasEngine.js';
 import { RailNetworkManager } from './core/RailNetworkManager.js';
 import { ChargeResonanceSystem } from './core/ChargeResonanceSystem.js';
 import { CollisionSystem } from './core/CollisionSystem.js';
+import { AudioEngine } from './audio/AudioEngine.js';
+import { HarmonicMusicManager } from './core/HarmonicMusicManager.js';
 import { CarillonNodeManager } from './core/CarillonNodeManager.js';
 import { InteractionManager } from './core/InteractionManager.js';
 import { InputManager } from './core/InputManager.js';
@@ -16,6 +18,7 @@ import { ConservatoryRenderer } from './render/ConservatoryRenderer.js';
 import { MenuArtworkRenderer } from './render/MenuArtworkRenderer.js';
 import { RailNetworkRenderer } from './render/RailNetworkRenderer.js';
 import { ChargeResonanceRenderer } from './render/ChargeResonanceRenderer.js';
+import { ResonanceVisualizerRenderer } from './render/ResonanceVisualizerRenderer.js';
 import { CollisionRenderer } from './render/CollisionRenderer.js';
 import { FlowerShowcaseLayer } from './render/FlowerShowcaseLayer.js';
 import { ParticleSystem } from './render/ParticleSystem.js';
@@ -24,7 +27,7 @@ import { MenuController } from './ui/MenuController.js';
 import { requireElement, setText } from './utils/dom.js';
 
 /**
- * Bootstrap Herbarium Carillon Phase 11: Intelligent Collision System.
+ * Bootstrap Herbarium Carillon Phase 12: Harmonic Music & Resonance Visualizer.
  */
 async function bootstrap() {
   const stageElement = requireElement('#stage-root');
@@ -48,6 +51,13 @@ async function bootstrap() {
   const menuArtwork = new MenuArtworkRenderer(GAME_CONFIG, performanceManager);
   const particleSystem = new ParticleSystem(GAME_CONFIG, performanceManager);
 
+  const audioEngine = new AudioEngine({ config: GAME_CONFIG, eventBus });
+  const musicManager = new HarmonicMusicManager({
+    config: GAME_CONFIG,
+    eventBus,
+    audioEngine,
+    particleSystem,
+  });
   const railManager = new RailNetworkManager({ config: GAME_CONFIG, eventBus });
   const collisionSystem = new CollisionSystem({
     config: GAME_CONFIG,
@@ -78,6 +88,10 @@ async function bootstrap() {
     chargeSystem,
     carillonManager,
   });
+  const visualizerRenderer = new ResonanceVisualizerRenderer({
+    config: GAME_CONFIG,
+    musicManager,
+  });
   const collisionRenderer = new CollisionRenderer({
     config: GAME_CONFIG,
     collisionSystem,
@@ -93,6 +107,7 @@ async function bootstrap() {
     eventBus,
     particleSystem,
     carillonManager,
+    musicManager,
   });
   const inputManager = new InputManager({
     config: GAME_CONFIG,
@@ -121,6 +136,8 @@ async function bootstrap() {
     railManager,
     chargeSystem,
     collisionSystem,
+    audioEngine,
+    musicManager,
   });
 
   eventBus.on('performance:metrics', (snap) => {
@@ -142,6 +159,7 @@ async function bootstrap() {
   canvasEngine.registerLayer(menuArtwork.getLayer());
   canvasEngine.registerLayer(railRenderer.getLayer());
   canvasEngine.registerLayer(chargeRenderer.getLayer());
+  canvasEngine.registerLayer(visualizerRenderer.getLayer());
   canvasEngine.registerLayer(flowerShowcase.getLayer());
   canvasEngine.registerLayer(collisionRenderer.getLayer());
   for (const layer of particleSystem.getLayers()) {
@@ -173,7 +191,10 @@ async function bootstrap() {
       railManager,
       chargeSystem,
       collisionSystem,
+      audioEngine,
+      musicManager,
       chargeRenderer,
+      visualizerRenderer,
       collisionRenderer,
       railRenderer,
       carillonManager,

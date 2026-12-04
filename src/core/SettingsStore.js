@@ -90,6 +90,7 @@ export class SettingsStore {
       masterVolume: Math.round(clamp(Number(raw.masterVolume ?? 80), 0, 100)),
       musicVolume: Math.round(clamp(Number(raw.musicVolume ?? 65), 0, 100)),
       sfxVolume: Math.round(clamp(Number(raw.sfxVolume ?? 85), 0, 100)),
+      muted: Boolean(raw.muted),
       qualityTier: validTiers.includes(raw.qualityTier)
         ? raw.qualityTier
         : this.config.SETTINGS_DEFAULTS.qualityTier,

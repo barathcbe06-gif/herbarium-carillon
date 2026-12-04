@@ -413,6 +413,65 @@
   gap: var(--space-3);
 }
 
+.chord-progression-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.14rem 0.62rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(235, 208, 139, 0.35);
+  background: rgba(201, 164, 92, 0.11);
+}
+
+.chord-step-label {
+  color: var(--color-gold-bright);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+}
+
+.chord-notes-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.chord-note-pip {
+  padding: 0.08rem 0.42rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(201, 164, 92, 0.28);
+  background: rgba(4, 17, 12, 0.72);
+  color: var(--color-text-secondary);
+  font-size: 0.66rem;
+  transition: transform var(--duration-fast), border-color var(--duration-fast), background var(--duration-fast), color var(--duration-fast);
+}
+
+.chord-note-pip.is-next {
+  border-color: var(--color-gold-bright);
+  color: var(--color-gold-pale);
+  transform: scale(1.06);
+}
+
+.chord-note-pip.is-struck {
+  border-color: var(--color-harmony);
+  background: rgba(92, 232, 181, 0.2);
+  color: var(--color-harmony);
+}
+
+.chord-replay-btn {
+  padding: 0.08rem 0.5rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(235, 208, 139, 0.5);
+  background: rgba(201, 164, 92, 0.22);
+  color: var(--color-gold-pale);
+  font-size: 0.66rem;
+  cursor: pointer;
+}
+
+.btn-ghost-action.is-muted {
+  border-color: rgba(232, 107, 122, 0.55);
+  color: #ffb8c0;
+}
+
 .resonance-badge {
   color: var(--color-lumina-cyan);
   letter-spacing: 0.04em;

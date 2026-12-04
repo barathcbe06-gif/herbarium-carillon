@@ -13,12 +13,14 @@ export class InteractionManager {
    * @param {import('./EventBus.js').EventBus} deps.eventBus
    * @param {import('../render/ParticleSystem.js').ParticleSystem} deps.particleSystem
    * @param {import('./CarillonNodeManager.js').CarillonNodeManager} [deps.carillonManager]
+   * @param {import('./HarmonicMusicManager.js').HarmonicMusicManager} [deps.musicManager]
    */
-  constructor({ config, eventBus, particleSystem, carillonManager = null }) {
+  constructor({ config, eventBus, particleSystem, carillonManager = null, musicManager = null }) {
     this.config = config;
     this.eventBus = eventBus;
     this.particleSystem = particleSystem;
     this.carillonManager = carillonManager;
+    this.musicManager = musicManager;
 
     this.enabled = false;
     this.mode = 'free'; // 'free' | 'polarity-pair'
@@ -198,6 +200,9 @@ export class InteractionManager {
     const dropX = boundsRes.inBounds ? (state.resolvedX ?? lx) : lx;
     const dropY = boundsRes.inBounds ? (state.resolvedY ?? ly) : ly;
     const res = this.carillonManager.attemptMoveToPoint(state.node, dropX, dropY);
+    if (this.musicManager && res.action !== 'reseat') {
+      this.musicManager.recordMoveFeedback(Boolean(res.valid));
+    }
     if (res.valid && res.targetSlot) {
       this._addTapRipple(res.targetSlot.x, res.targetSlot.y, this.config.INTERACTION.validColor, 62);
       if (res.message) {
@@ -242,6 +247,9 @@ export class InteractionManager {
             slotHit.x,
             slotHit.y
           );
+          if (this.musicManager && moveOutcome.action !== 'reseat') {
+            this.musicManager.recordMoveFeedback(Boolean(moveOutcome.valid));
+          }
           const color = moveOutcome.valid
             ? this.config.INTERACTION.validColor
             : this.config.INTERACTION.invalidColor;
@@ -308,6 +316,9 @@ export class InteractionManager {
       };
     }
     const res = this.carillonManager.moveByStep(this.selectedFlower, dir);
+    if (this.musicManager && res.action !== 'reseat') {
+      this.musicManager.recordMoveFeedback(Boolean(res.valid));
+    }
     if (res.valid && res.targetSlot) {
       this._addTapRipple(res.targetSlot.x, res.targetSlot.y, this.config.INTERACTION.validColor, 62);
       if (res.message) {
@@ -368,13 +379,19 @@ export class InteractionManager {
         target.triggerValidFeedback();
         this._spawnSpeciesBurst(target, 18);
         this._addTapRipple(target.x, target.y, target.species.palette.core, 64);
+        const musicOutcome = this._recordStrikeMusic(target);
+        const floatText = musicOutcome?.chordResolved
+          ? `✦ ${musicOutcome.chordResolved.name}`
+          : `Selected ${target.species.name} (${target.charge.symbol})`;
         this._addFloatingLabel(
           target.x,
           target.y - target.radius * 1.5,
-          `Selected ${target.species.name} (${target.charge.symbol})`,
+          floatText,
           this.config.INTERACTION.validColor
         );
-        const msg = `Selected ${target.species.name} (${target.charge.symbol}) · Click a second flower to test rail polarity`;
+        const msg = musicOutcome?.chordResolved
+          ? `Chord Resonated: ${musicOutcome.chordResolved.name} (${musicOutcome.chordResolved.notes.join('–')})`
+          : `Selected ${target.species.name} (${target.charge.symbol}) · Click a second flower to test rail polarity`;
         this.eventBus.emit('interaction:valid', { flower: target, message: msg });
         return { action: 'pair-start', valid: true, flower: target, message: msg };
       }
@@ -398,31 +415,39 @@ export class InteractionManager {
       target.triggerValidFeedback();
       this._spawnSpeciesBurst(target, 22);
       this._addTapRipple(target.x, target.y, this.config.INTERACTION.validColor, 72);
+      const musicOutcome = this._recordStrikeMusic(target);
       this._addFloatingLabel(
         target.x,
         target.y - target.radius * 1.55,
-        'Harmonic Pair ✓',
+        musicOutcome?.chordResolved ? `✦ ${musicOutcome.chordResolved.name}` : 'Harmonic Pair ✓',
         this.config.INTERACTION.validColor
       );
-      const msg = `Harmonic Pair ✓ · ${previous.species.name} (${previous.charge.symbol}) + ${target.species.name} (${target.charge.symbol})`;
+      const msg = musicOutcome?.chordResolved
+        ? `Chord Resonated: ${musicOutcome.chordResolved.name} · ${previous.species.name} + ${target.species.name}`
+        : `Harmonic Pair ✓ · ${previous.species.name} (${previous.charge.symbol}) + ${target.species.name} (${target.charge.symbol})`;
       this.eventBus.emit('interaction:valid', { flower: target, previous, message: msg });
       return { action: 'pair-valid', valid: true, flower: target, message: msg };
     }
 
-    // 3. Free Strike Mode (select + valid strike + species burst)
+    // 3. Free Strike Mode (select + valid strike + species burst + Web Audio music)
     this.selectFlower(target);
     target.strike(1.15);
     target.triggerValidFeedback();
     this._spawnSpeciesBurst(target, 22);
     this._addTapRipple(target.x, target.y, target.species.palette.core, 68);
+    const musicOutcome = this._recordStrikeMusic(target);
     this._addFloatingLabel(
       target.x,
       target.y - target.radius * 1.55,
-      `${target.species.note} · ${target.species.name}`,
-      target.species.palette.core
+      musicOutcome?.chordResolved
+        ? `✦ ${musicOutcome.chordResolved.name}`
+        : `${target.species.note} · ${target.species.name}`,
+      musicOutcome?.chordResolved ? this.config.PALETTE.gold.pale : target.species.palette.core
     );
 
-    const msg = `Struck ${target.species.name} (${target.species.note}) · ${target.charge.label} (${target.charge.symbol})`;
+    const msg = musicOutcome?.chordResolved
+      ? `✦ Harmonic Chord Resonated: ${musicOutcome.chordResolved.name} (${musicOutcome.chordResolved.notes.join('–')})`
+      : `Struck ${target.species.name} (${target.species.note}) · ${target.charge.label} (${target.charge.symbol})`;
     this.eventBus.emit('interaction:strike', { flower: target, message: msg });
     this.eventBus.emit('interaction:valid', { flower: target, message: msg });
     return { action: 'strike', valid: true, flower: target, message: msg };
@@ -646,6 +671,9 @@ export class InteractionManager {
   _rejectAction(target, shortLabel, detailMessage = shortLabel) {
     this.selectFlower(target);
     target.triggerInvalidFeedback();
+    if (this.musicManager) {
+      this.musicManager.recordMoveFeedback(false);
+    }
     this.particleSystem.burst(target.x, target.y, 14, 'spark', {
       colors: ['crimson', 'amber'],
       minSpeed: 40,
@@ -661,6 +689,11 @@ export class InteractionManager {
     );
     this.eventBus.emit('interaction:invalid', { flower: target, message: detailMessage });
     return { action: 'invalid', valid: false, flower: target, message: detailMessage };
+  }
+
+  _recordStrikeMusic(target) {
+    if (!this.musicManager) return null;
+    return this.musicManager.recordStrike(target);
   }
 
   _spawnSpeciesBurst(target, count) {

@@ -25,6 +25,8 @@ export class MenuController {
    * @param {import('../core/RailNetworkManager.js').RailNetworkManager} [deps.railManager]
    * @param {import('../core/ChargeResonanceSystem.js').ChargeResonanceSystem} [deps.chargeSystem]
    * @param {import('../core/CollisionSystem.js').CollisionSystem} [deps.collisionSystem]
+   * @param {import('../audio/AudioEngine.js').AudioEngine} [deps.audioEngine]
+   * @param {import('../core/HarmonicMusicManager.js').HarmonicMusicManager} [deps.musicManager]
    */
   constructor({
     config,
@@ -45,6 +47,8 @@ export class MenuController {
     railManager = null,
     chargeSystem = null,
     collisionSystem = null,
+    audioEngine = null,
+    musicManager = null,
   }) {
     this.config = config;
     this.eventBus = eventBus;
@@ -64,6 +68,8 @@ export class MenuController {
     this.railManager = railManager;
     this.chargeSystem = chargeSystem;
     this.collisionSystem = collisionSystem;
+    this.audioEngine = audioEngine;
+    this.musicManager = musicManager;
 
     this.currentView = 'menu'; // 'menu' | 'chamber'
     this.isPaused = false;
@@ -95,6 +101,9 @@ export class MenuController {
     this.resonanceStatusBadge = document.querySelector('#resonance-status-badge');
     this.chargeWarningBadge = document.querySelector('#charge-warning-badge');
     this.chargeLegendGroup = document.querySelector('#charge-legend-group');
+    this.chordStepLabel = document.querySelector('#chord-step-label');
+    this.chordNotesTrack = document.querySelector('#chord-notes-track');
+    this.chamberMuteBtn = document.querySelector('#btn-mute-chamber');
     this.levelCardsContainer = requireElement('#level-cards-container');
 
     this._renderLevelCards();
@@ -115,8 +124,18 @@ export class MenuController {
       this.eventBus.on('resonance:update', (metrics) => this._updateResonanceHUD(metrics)),
       this.eventBus.on('charge:warning', (w) => this._updateWarningHUD(w)),
       this.eventBus.on('collision:detected', (evt) => this._handleCollisionDetected(evt)),
+      this.eventBus.on('music:progression-update', (state) => this._updateChordProgressionHUD(state)),
+      this.eventBus.on('music:chord-resolved', (chord) => {
+        if (chord?.name) {
+          this._setSpecimenFeedback(
+            `✦ Harmonic Chord Resonated: ${chord.name} (${chord.notes.join('–')})`,
+            'valid'
+          );
+        }
+      }),
       this.eventBus.on('carillon:wing-loaded', ({ nodes }) => {
         if (this.interactionManager && this.currentView === 'chamber') {
+          this.interactionManager._cancelActiveDrag();
           this.interactionManager.setTargets(nodes);
         }
       }),
@@ -221,6 +240,9 @@ export class MenuController {
       this.stageEl.style.cursor = '';
     }
     this._syncInputContext({ paused: true });
+    if (this.audioEngine) {
+      this.audioEngine.setChamberAmbient(false);
+    }
     this._setSpecimenFeedback('Conservatory paused · Press P or Escape to resume', null);
     this.eventBus.emit('chamber:pause', this.getSelectedLevel());
   }
@@ -239,6 +261,9 @@ export class MenuController {
       this.canvasEngine.resume();
     }
     this._syncInputContext({ paused: false });
+    if (this.audioEngine && this.currentView === 'chamber') {
+      this.audioEngine.setChamberAmbient(!this.settingsStore.get().muted);
+    }
     this._setSpecimenFeedback('Resumed Conservatory · Controls active', 'valid');
     this.eventBus.emit('chamber:resume', this.getSelectedLevel());
   }
@@ -279,10 +304,18 @@ export class MenuController {
         if (this.carillonManager) {
           this.carillonManager.loadWing(level.id);
         }
+        if (this.musicManager) {
+          this.musicManager.loadWing(level.id);
+        }
+        if (this.audioEngine) {
+          this.audioEngine.unlock();
+          this.audioEngine.setChamberAmbient(!this.settingsStore.get().muted);
+        }
         if (this.canvasEngine && this.flowerShowcase) {
           this.canvasEngine.setLayerEnabled('menu-floral-sanctuary', false);
           this.canvasEngine.setLayerEnabled('living-musical-rail-network', true);
           this.canvasEngine.setLayerEnabled('charge-resonance-effects', true);
+          this.canvasEngine.setLayerEnabled('harmonic-resonance-visualizer', true);
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', true);
           this.canvasEngine.setLayerEnabled('intelligent-collision-effects', true);
           this.flowerShowcase.activateWithBloom();
@@ -293,6 +326,9 @@ export class MenuController {
           }
           if (this.chargeSystem) {
             this._updateResonanceHUD(this.chargeSystem.metrics);
+          }
+          if (this.musicManager) {
+            this._updateChordProgressionHUD(this.musicManager.getProgressionState());
           }
         }
         this.eventBus.emit('chamber:enter', level);
@@ -323,10 +359,14 @@ export class MenuController {
         if (this.collisionSystem) {
           this.collisionSystem.reset();
         }
+        if (this.audioEngine) {
+          this.audioEngine.setChamberAmbient(false);
+        }
         if (this.canvasEngine && this.flowerShowcase) {
           this.flowerShowcase.deactivate();
           this.canvasEngine.setLayerEnabled('living-musical-rail-network', false);
           this.canvasEngine.setLayerEnabled('charge-resonance-effects', false);
+          this.canvasEngine.setLayerEnabled('harmonic-resonance-visualizer', false);
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', false);
           this.canvasEngine.setLayerEnabled('intelligent-collision-effects', false);
           this.canvasEngine.setLayerEnabled('menu-floral-sanctuary', true);
@@ -521,6 +561,7 @@ export class MenuController {
     bindOptionalClick('#btn-interaction-mode', () => this._toggleInteractionMode());
     bindOptionalClick('#btn-bloom-all', () => this._triggerBloomAll());
     bindOptionalClick('#btn-resonate-all', () => this._toggleResonanceAll());
+    bindOptionalClick('#btn-mute-chamber', () => this._toggleMuteAudio());
     bindOptionalClick('#btn-controls-chamber', () => this.openModal('modal-how-to-play'));
     bindOptionalClick('#btn-pause-chamber', () => this.togglePause());
     bindOptionalClick('#btn-resume-pause', () => this.resumeConservatory());
@@ -565,6 +606,7 @@ export class MenuController {
     this.inputManager.onAction('toggle-mode', () => this._toggleInteractionMode());
     this.inputManager.onAction('bloom-all', () => this._triggerBloomAll());
     this.inputManager.onAction('toggle-resonance', () => this._toggleResonanceAll());
+    this.inputManager.onAction('toggle-mute', () => this._toggleMuteAudio());
 
     this.inputManager.onAction('slot-select', ({ slotIndex }) => {
       if (!this.interactionManager) return null;
@@ -671,6 +713,7 @@ export class MenuController {
     this.musicValue = requireElement('#val-music-vol');
     this.sfxValue = requireElement('#val-sfx-vol');
     this.qualityGroup = requireElement('#setting-quality-group');
+    this.muteToggleBtn = document.querySelector('#setting-mute');
     this.calmToggle = requireElement('#setting-calm-motion');
     this.resetBtn = requireElement('#btn-reset-settings');
     this.savedNote = requireElement('#settings-saved-note');
@@ -692,6 +735,14 @@ export class MenuController {
       this.settingsStore.update({ qualityTier: btn.dataset.tier });
       this._flashSavedNote();
     });
+
+    if (this.muteToggleBtn) {
+      this._on(this.muteToggleBtn, 'click', () => {
+        const current = Boolean(this.settingsStore.get().muted);
+        this.settingsStore.update({ muted: !current });
+        this._flashSavedNote();
+      });
+    }
 
     this._on(this.calmToggle, 'click', () => {
       const current = this.settingsStore.get().calmMotion;
@@ -799,6 +850,23 @@ export class MenuController {
     }
 
     this.calmToggle.setAttribute('aria-checked', String(settings.calmMotion));
+    if (this.muteToggleBtn) {
+      this.muteToggleBtn.setAttribute('aria-checked', String(Boolean(settings.muted)));
+    }
+    if (this.chamberMuteBtn) {
+      this.chamberMuteBtn.textContent = settings.muted ? 'Muted (M)' : 'Sound: On (M)';
+      this.chamberMuteBtn.classList.toggle('is-muted', Boolean(settings.muted));
+      this.chamberMuteBtn.setAttribute('aria-pressed', String(Boolean(settings.muted)));
+    }
+    if (this.audioEngine) {
+      this.audioEngine.applySettings(settings);
+      if (this.currentView === 'chamber' && !this.isPaused) {
+        this.audioEngine.setChamberAmbient(!settings.muted);
+      }
+    }
+    if (this.musicManager) {
+      this.musicManager.calmMotion = Boolean(settings.calmMotion);
+    }
     document.documentElement.dataset.calmMotion = String(settings.calmMotion);
 
     this.performanceManager.setTier(settings.qualityTier);
@@ -878,6 +946,53 @@ export class MenuController {
     if (!evt.live && primary.message) {
       this._setSpecimenFeedback(primary.message, 'invalid');
     }
+  }
+
+  _toggleMuteAudio() {
+    const current = Boolean(this.settingsStore.get().muted);
+    const nextMuted = !current;
+    this.settingsStore.update({ muted: nextMuted });
+    this._flashSavedNote();
+    this._setSpecimenFeedback(
+      nextMuted ? 'Audio Muted · Press M to restore Conservatory sound' : 'Conservatory Audio Active',
+      nextMuted ? null : 'valid'
+    );
+    return nextMuted;
+  }
+
+  _updateChordProgressionHUD(state) {
+    if (!state || !this.chordStepLabel || !this.chordNotesTrack) return;
+
+    if (state.suiteCompleted) {
+      this.chordStepLabel.textContent = `✦ All ${state.totalSteps} Chords Mastered`;
+      this.chordNotesTrack.replaceChildren();
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'btn-replay-progression';
+      btn.className = 'chord-replay-btn font-mono';
+      btn.textContent = 'Replay Chords';
+      this._on(btn, 'click', () => this.musicManager?.resetProgression());
+      this.chordNotesTrack.appendChild(btn);
+      return;
+    }
+
+    const step = state.activeStep;
+    if (!step) return;
+    this.chordStepLabel.textContent = `Chord ${state.currentStepIndex + 1}/${state.totalSteps} · ${step.name}`;
+    this.chordNotesTrack.replaceChildren();
+
+    step.notes.forEach((note, idx) => {
+      const pip = document.createElement('span');
+      pip.className = 'chord-note-pip';
+      if (idx < state.matchedCount) {
+        pip.classList.add('is-struck');
+        pip.textContent = `✓ ${note}`;
+      } else {
+        if (idx === state.matchedCount) pip.classList.add('is-next');
+        pip.textContent = note;
+      }
+      this.chordNotesTrack.appendChild(pip);
+    });
   }
 
   /**

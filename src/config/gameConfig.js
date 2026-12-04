@@ -11,8 +11,8 @@ export const GAME_CONFIG = deepFreeze({
     title: 'HERBARIUM CARILLON',
     subtitle: 'The Symphony of Forgotten Blooms',
     genre: 'Action-Puzzle',
-    version: '0.11.0',
-    phase: 11,
+    version: '0.12.0',
+    phase: 12,
   },
 
   VIEWPORT: {
@@ -42,6 +42,7 @@ export const GAME_CONFIG = deepFreeze({
     PARTICLES_BACK: 30,
     RAIL_NETWORK: 36,
     RESONANCE_FX: 38,
+    MUSIC_VISUALIZER: 39,
     WORLD_MAIN: 40,
     COLLISION_FX: 45,
     PARTICLES_FRONT: 50,
@@ -80,6 +81,7 @@ export const GAME_CONFIG = deepFreeze({
       modeCodes: ['KeyC', 'Tab'],
       bloomCodes: ['KeyB'],
       resonateCodes: ['KeyR'],
+      muteCodes: ['KeyM'],
       pauseCodes: ['KeyP', 'Escape'],
       controlsCodes: ['KeyH'],
     },
@@ -89,7 +91,7 @@ export const GAME_CONFIG = deepFreeze({
       { keys: '← / → or A / D', action: 'Cycle Selection' },
       { keys: 'Space / Enter', action: 'Strike Selected Node' },
       { keys: 'C / Tab', action: 'Switch Interaction Mode' },
-      { keys: 'B / R', action: 'Bloom All / Toggle Resonance' },
+      { keys: 'B / R / M', action: 'Bloom / Resonate / Mute Audio' },
       { keys: 'P / Esc', action: 'Pause / Resume Conservatory' },
       { keys: 'H', action: 'Controls & Field Guide' },
     ],
@@ -311,6 +313,7 @@ export const GAME_CONFIG = deepFreeze({
     masterVolume: 80,
     musicVolume: 65,
     sfxVolume: 85,
+    muted: false,
     qualityTier: 'high',
     calmMotion: false,
   },
@@ -453,6 +456,38 @@ export const GAME_CONFIG = deepFreeze({
     nodeSeparationRadius: 72,
     barrierArcSpan: 0.2,
     warningHoldSec: 1.5,
+  },
+
+  MUSIC: {
+    sequenceWindowSec: 5.5,
+    chordSustainSec: 2.2,
+    namedChords: {
+      'C5-E5': 'Sunlit Dyad',
+      'E5-G5': 'Nocturne Third',
+      'C5-G5': 'Crystal Fifth',
+      'C5-E5-G5': 'Emerald C-Major Triad',
+      'C5-E5-A5': 'Cathedral Am6/C Triad',
+      'C5-G5-A5': 'Suspended Sky Triad',
+      'E5-G5-A5': 'Botanical E-Minor Add4',
+      'C5-E5-G5-A5': 'Grand Carillon Tetrad',
+    },
+    wings: {
+      'wing-1': {
+        steps: [
+          { id: 'w1-step-1', name: 'Sunlit Dyad', notes: ['C5', 'E5'] },
+          { id: 'w1-step-2', name: 'Emerald Triad', notes: ['C5', 'E5', 'G5'] },
+          { id: 'w1-step-3', name: 'Cathedral Bloom', notes: ['C5', 'E5', 'A5'] },
+        ],
+      },
+      'wing-2': {
+        steps: [
+          { id: 'w2-step-1', name: 'Nocturne Third', notes: ['E5', 'G5'] },
+          { id: 'w2-step-2', name: 'Suspended Chime', notes: ['C5', 'G5', 'A5'] },
+          { id: 'w2-step-3', name: 'Dusk Cadence', notes: ['E5', 'G5', 'A5'] },
+          { id: 'w2-step-4', name: 'Grand Carillon', notes: ['C5', 'E5', 'G5', 'A5'] },
+        ],
+      },
+    },
   },
 
   ASSETS: {

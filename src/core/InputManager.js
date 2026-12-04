@@ -144,17 +144,25 @@ export class InputManager {
       return { accepted: false, reason: 'modal-open' };
     }
 
-    // 4. Main Menu gating: allow Controls shortcut ('KeyH') cleanly if desired, block chamber controls
+    // 4. Main Menu gating: allow Controls shortcut ('KeyH') and Mute ('KeyM') cleanly
     if (this.context.screen !== 'chamber') {
-      if (mapping.action === 'open-controls') {
-        return this._dispatch('open-controls', { source: 'keyboard', code, keyLabel: 'H' }, inputCfg.keyboardActionDebounceMs);
+      if (mapping.action === 'open-controls' || mapping.action === 'toggle-mute') {
+        return this._dispatch(
+          mapping.action,
+          { source: 'keyboard', code, keyLabel: this._formatKeyLabel(code) },
+          inputCfg.keyboardActionDebounceMs
+        );
       }
       return { accepted: false, reason: 'not-in-chamber' };
     }
 
-    // 5. Pause gating: when paused, only pause toggle or controls shortcut is active
+    // 5. Pause gating: allow pause toggle, controls, or mute toggle
     if (this.context.paused) {
-      if (mapping.action === 'toggle-pause' || mapping.action === 'open-controls') {
+      if (
+        mapping.action === 'toggle-pause' ||
+        mapping.action === 'open-controls' ||
+        mapping.action === 'toggle-mute'
+      ) {
         const debounce = mapping.action === 'toggle-pause' ? inputCfg.pauseDebounceMs : inputCfg.keyboardActionDebounceMs;
         return this._dispatch(
           mapping.action,
@@ -335,6 +343,7 @@ export class InputManager {
     for (const code of b.modeCodes) map.set(code, { action: 'toggle-mode' });
     for (const code of b.bloomCodes) map.set(code, { action: 'bloom-all' });
     for (const code of b.resonateCodes) map.set(code, { action: 'toggle-resonance' });
+    for (const code of b.muteCodes || []) map.set(code, { action: 'toggle-mute' });
     for (const code of b.pauseCodes) map.set(code, { action: 'toggle-pause' });
     for (const code of b.controlsCodes) map.set(code, { action: 'open-controls' });
 
