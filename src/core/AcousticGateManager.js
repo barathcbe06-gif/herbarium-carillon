@@ -198,6 +198,7 @@ export class AcousticGateManager {
       for (const target of targets) {
         this._spawnWave(target.x, target.y, 28, 108, target.accent || '#a88bff', 0.85);
       }
+      this.audioEngine?.playGateSyncWarning?.();
       this.eventBus.emit('gate:sync-required', {
         ...this.getStatusSnapshot(),
         sync: syncState,
@@ -452,6 +453,7 @@ export class AcousticGateManager {
       });
     }
 
+    this.audioEngine?.playGateOpened?.(this.gate.title);
     this.eventBus.emit('gate:opened', this.getStatusSnapshot());
   }
 

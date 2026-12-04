@@ -137,6 +137,7 @@ export class MenuController {
     this.soundPopoverBtn = document.querySelector('#btn-hud-sound-settings');
     this.chamberMuteBtn = document.querySelector('#btn-mute-chamber');
     this.menuSoundBtn = document.querySelector('#btn-menu-sound');
+    this.pauseMuteBtn = document.querySelector('#btn-pause-mute');
     this.hudMusicToggleBtn = document.querySelector('#btn-hud-music-toggle');
     this.hudSfxToggleBtn = document.querySelector('#btn-hud-sfx-toggle');
     this._lastAlignedRailCount = 0;
@@ -169,7 +170,12 @@ export class MenuController {
 
     this._cleanups.push(
       this.eventBus.on('settings:change', (settings) => this._applySettings(settings)),
-      this.eventBus.on('transition:start', () => this._syncInputContext({ transitionActive: true })),
+      this.eventBus.on('transition:start', (evt) => {
+        this._syncInputContext({ transitionActive: true });
+        if (evt?.mode !== 'revealIn' || this.audioEngine?.isUnlocked) {
+          this.audioEngine?.playTransitionCue?.(evt?.style, evt?.mode);
+        }
+      }),
       this.eventBus.on('transition:complete', () => this._syncInputContext({ transitionActive: false })),
       this.eventBus.on('input:action', (evt) => this._flashInputFeedback(evt, false)),
       this.eventBus.on('input:blocked', (evt) => this._flashInputFeedback(evt, true)),
@@ -308,6 +314,7 @@ export class MenuController {
     this.selectedLevelId = levelId;
     this._syncLevelUI();
     this.menuArtwork.triggerPulse(0.75);
+    this.audioEngine?.playButtonClick?.('wing-select');
     this.eventBus.emit('level:select', this.getSelectedLevel());
   }
 
@@ -329,6 +336,7 @@ export class MenuController {
     target.classList.add('is-open');
     target.setAttribute('aria-hidden', 'false');
     this._syncInputContext({ modalOpen: true });
+    this.audioEngine?.playButtonClick?.('modal-open');
 
     const closeBtn = target.querySelector('[data-close-modal]');
     if (closeBtn && typeof closeBtn.focus === 'function') {
@@ -350,6 +358,9 @@ export class MenuController {
     }
     this.activeModalId = null;
     this._syncInputContext({ modalOpen: false });
+    if (restoreFocus) {
+      this.audioEngine?.playButtonClick?.('modal-close');
+    }
 
     if (
       restoreFocus &&
@@ -385,6 +396,7 @@ export class MenuController {
     }
     this._syncInputContext({ paused: true });
     if (this.audioEngine) {
+      this.audioEngine.playButtonClick?.('pause');
       this.audioEngine.setChamberAmbient(false);
     }
     this._setSpecimenFeedback('Conservatory paused · Press P or Escape to resume', null);
@@ -407,6 +419,7 @@ export class MenuController {
     }
     this._syncInputContext({ paused: false });
     if (this.audioEngine && this.currentView === 'chamber') {
+      this.audioEngine.playButtonClick?.('resume');
       this.audioEngine.setChamberAmbient(true, this.getSelectedLevel().id);
     }
     this._setSpecimenFeedback('Resumed Conservatory · Controls active', 'valid');
@@ -767,6 +780,7 @@ export class MenuController {
     bindOptionalClick('#btn-bloom-all', () => this._triggerBloomAll());
     bindOptionalClick('#btn-resonate-all', () => this._toggleResonanceAll());
     bindOptionalClick('#btn-menu-sound', () => this._toggleMuteAudio());
+    bindOptionalClick('#btn-pause-mute', () => this._toggleMuteAudio());
     bindOptionalClick('#btn-mute-chamber', () => this._toggleMuteAudio());
     bindOptionalClick('#btn-hud-music-toggle', () => this._toggleMusicEnabled());
     bindOptionalClick('#btn-hud-sfx-toggle', () => this._toggleSfxEnabled());
@@ -805,11 +819,34 @@ export class MenuController {
 
     this._on(document, 'click', (event) => {
       const btn = event?.target?.closest?.('button, .level-card');
-      if (btn && !btn.disabled && btn.id !== 'btn-play' && btn.id !== 'btn-launch-selected-level') {
+      const dedicatedIds = new Set([
+        'btn-play',
+        'btn-launch-selected-level',
+        'btn-levels',
+        'btn-active-wing',
+        'btn-how-to-play',
+        'btn-settings',
+        'btn-chamber-levels',
+        'btn-controls-chamber',
+        'btn-pause-chamber',
+        'btn-resume-pause',
+        'btn-controls-pause',
+        'btn-settings-pause',
+        'btn-gameover-wings',
+        'btn-open-full-settings',
+      ]);
+      if (
+        btn &&
+        !btn.disabled &&
+        !dedicatedIds.has(btn.id) &&
+        !btn.classList?.contains?.('level-card') &&
+        !btn.hasAttribute?.('data-close-modal')
+      ) {
         const isToggle =
           btn.classList?.contains?.('toggle-switch') ||
           btn.classList?.contains?.('hud-audio-toggle') ||
           btn.id === 'btn-menu-sound' ||
+          btn.id === 'btn-pause-mute' ||
           btn.id === 'btn-mute-chamber';
         this.audioEngine?.playButtonClick?.(isToggle ? 'toggle' : 'ui');
       }
@@ -998,6 +1035,10 @@ export class MenuController {
     if (this.hudMusicSlider) bindSlider(this.hudMusicSlider, 'musicVolume');
     if (this.hudSfxSlider) bindSlider(this.hudSfxSlider, 'sfxVolume');
 
+    this.pauseMasterSlider = document.querySelector('#pause-master-vol');
+    this.pauseMasterValue = document.querySelector('#pause-val-master-vol');
+    if (this.pauseMasterSlider) bindSlider(this.pauseMasterSlider, 'masterVolume');
+
     this._on(this.qualityGroup, 'click', (event) => {
       const btn = event.target.closest('[data-tier]');
       if (!btn) return;
@@ -1138,6 +1179,8 @@ export class MenuController {
     if (this.hudMasterValue) this.hudMasterValue.textContent = `${settings.masterVolume}%`;
     if (this.hudMusicValue) this.hudMusicValue.textContent = `${settings.musicVolume}%`;
     if (this.hudSfxValue) this.hudSfxValue.textContent = `${settings.sfxVolume}%`;
+    if (this.pauseMasterSlider) this.pauseMasterSlider.value = String(settings.masterVolume);
+    if (this.pauseMasterValue) this.pauseMasterValue.textContent = `${settings.masterVolume}%`;
 
     const tierButtons = this.qualityGroup.querySelectorAll('[data-tier]');
     for (const btn of tierButtons) {
@@ -1163,6 +1206,11 @@ export class MenuController {
       this.menuSoundBtn.textContent = settings.muted ? 'Sound: OFF' : 'Sound: ON';
       this.menuSoundBtn.classList.toggle('is-muted', Boolean(settings.muted));
       this.menuSoundBtn.setAttribute('aria-pressed', String(Boolean(settings.muted)));
+    }
+    if (this.pauseMuteBtn) {
+      this.pauseMuteBtn.textContent = settings.muted ? 'Sound: OFF' : 'Sound: ON';
+      this.pauseMuteBtn.classList.toggle('is-muted', Boolean(settings.muted));
+      this.pauseMuteBtn.setAttribute('aria-pressed', String(Boolean(settings.muted)));
     }
     if (this.hudMusicToggleBtn) {
       this.hudMusicToggleBtn.textContent = musicEnabled ? 'Music: ON' : 'Music: OFF';

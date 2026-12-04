@@ -516,6 +516,23 @@
             All botanical resonance timers and animations are gently held.
           </p>
 
+          <div class="pause-audio-bar font-mono" role="group" aria-label="Quick Pause Audio Controls">
+            <button
+              id="btn-pause-mute"
+              type="button"
+              class="btn-menu-sound pause-audio-btn font-mono"
+              aria-pressed="false"
+              aria-label="Toggle Sound ON or OFF"
+            >
+              Sound: ON
+            </button>
+            <label class="pause-slider-wrap">
+              <span>Vol</span>
+              <input id="pause-master-vol" type="range" min="0" max="100" value="80" class="gold-slider" aria-label="Pause Master Volume">
+              <span id="pause-val-master-vol" class="hud-slider-val">80%</span>
+            </label>
+          </div>
+
           <div class="pause-actions">
             <button id="btn-resume-pause" type="button" class="btn-gold-action font-mono">
               Resume (P)

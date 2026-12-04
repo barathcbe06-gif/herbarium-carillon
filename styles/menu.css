@@ -752,8 +752,36 @@
 
 .pause-card__subtitle {
   margin-top: var(--space-2);
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-4);
   font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.pause-audio-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: 0.48rem 0.72rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(201, 164, 92, 0.28);
+  background: rgba(7, 29, 21, 0.72);
+}
+
+.pause-audio-btn {
+  padding: 0.34rem 0.78rem;
+  font-size: 0.68rem;
+  flex-shrink: 0;
+}
+
+.pause-slider-wrap {
+  display: grid;
+  grid-template-columns: auto 1fr 34px;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1;
+  font-size: 0.68rem;
   color: var(--color-text-secondary);
 }
 

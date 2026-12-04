@@ -4,29 +4,53 @@ const SPECIES_TIMBRES = Object.freeze({
   'lumina-lotus': {
     wave: 'sine',
     overtoneRatio: 2.0,
-    overtoneGain: 0.24,
-    decaySec: 1.55,
+    overtoneGain: 0.25,
+    shimmerRatio: 3.005,
+    shimmerGain: 0.1,
+    shimmerDecaySec: 0.72,
+    cutoffStartHz: 5200,
+    cutoffEndHz: 1850,
+    detuneCents: 3.5,
+    decaySec: 1.62,
     attackSec: 0.008,
   },
   'amber-sunbell': {
     wave: 'triangle',
     overtoneRatio: 2.756,
-    overtoneGain: 0.28,
-    decaySec: 1.75,
+    overtoneGain: 0.3,
+    shimmerRatio: 5.404,
+    shimmerGain: 0.085,
+    shimmerDecaySec: 0.34,
+    cutoffStartHz: 6000,
+    cutoffEndHz: 2100,
+    detuneCents: 0,
+    decaySec: 1.82,
     attackSec: 0.006,
   },
   'velvet-iris': {
     wave: 'triangle',
     overtoneRatio: 1.5,
-    overtoneGain: 0.22,
-    decaySec: 1.45,
+    overtoneGain: 0.24,
+    shimmerRatio: 4.0,
+    shimmerGain: 0.09,
+    shimmerDecaySec: 0.28,
+    cutoffStartHz: 3900,
+    cutoffEndHz: 1350,
+    detuneCents: -2.5,
+    decaySec: 1.5,
     attackSec: 0.01,
   },
   'crimson-camellia': {
     wave: 'sine',
     overtoneRatio: 2.004,
-    overtoneGain: 0.3,
-    decaySec: 1.65,
+    overtoneGain: 0.31,
+    shimmerRatio: 3.992,
+    shimmerGain: 0.11,
+    shimmerDecaySec: 0.65,
+    cutoffStartHz: 5600,
+    cutoffEndHz: 2200,
+    detuneCents: 4.0,
+    decaySec: 1.7,
     attackSec: 0.007,
   },
 });
@@ -36,7 +60,6 @@ const BOTANICAL_MUSIC_THEMES = Object.freeze({
     stepMs: 920,
     padFrequencies: [196.0, 293.66],
     padGain: 0.018,
-    // Ethereal C Lydian botanical celesta lullaby
     arpeggio: [
       { freq: 523.25, wave: 'sine', gain: 0.032, decaySec: 2.1, pan: -0.25 },
       { freq: 659.25, wave: 'sine', gain: 0.026, decaySec: 1.8, pan: 0.18 },
@@ -52,7 +75,6 @@ const BOTANICAL_MUSIC_THEMES = Object.freeze({
     stepMs: 760,
     padFrequencies: [261.63, 392.0],
     padGain: 0.02,
-    // Forgotten Greenhouse warm crystal waltz
     arpeggio: [
       { freq: 523.25, wave: 'sine', gain: 0.034, decaySec: 1.8, pan: -0.28 },
       { freq: 659.25, wave: 'sine', gain: 0.03, decaySec: 1.7, pan: 0.22 },
@@ -68,7 +90,6 @@ const BOTANICAL_MUSIC_THEMES = Object.freeze({
     stepMs: 680,
     padFrequencies: [220.0, 329.63],
     padGain: 0.021,
-    // Resonance Sanctuary twilight nocturnal polyphony
     arpeggio: [
       { freq: 440.0, wave: 'sine', gain: 0.032, decaySec: 1.75, pan: -0.3 },
       { freq: 587.33, wave: 'sine', gain: 0.028, decaySec: 1.7, pan: 0.26 },
@@ -82,10 +103,22 @@ const BOTANICAL_MUSIC_THEMES = Object.freeze({
   },
 });
 
+const UI_CUE_PROFILES = Object.freeze({
+  ui: { freq: 587.33, harmony: 880.0, decay: 0.09, gain: 0.068, delay: 0 },
+  toggle: { freq: 659.25, harmony: 987.77, decay: 0.1, gain: 0.072, delay: 0.018 },
+  'wing-select': { freq: 523.25, harmony: 783.99, decay: 0.16, gain: 0.082, delay: 0.028 },
+  'modal-open': { freq: 523.25, harmony: 783.99, decay: 0.19, gain: 0.075, delay: 0.042 },
+  'modal-close': { freq: 659.25, harmony: 493.88, decay: 0.16, gain: 0.062, delay: 0.036 },
+  pause: { freq: 587.33, harmony: 392.0, decay: 0.24, gain: 0.08, delay: 0.055 },
+  resume: { freq: 392.0, harmony: 587.33, decay: 0.22, gain: 0.085, delay: 0.045 },
+  play: { freq: 783.99, harmony: 1174.66, decay: 0.21, gain: 0.105, delay: 0.04 },
+});
+
 /**
  * Procedural Web Audio API botanical carillon synthesizer.
- * Drives separated Music & SFX buses, glass-dome stereo delay,
- * browser autoplay unlocking, deduplicated cues, and strict node cleanup.
+ * Renders multi-harmonic floral bells, lush spatially panned chords,
+ * multi-stage gate unlocking cues, UI feedback chimes, smooth music crossfades,
+ * glass-dome stereo delay, and clean resource disposal.
  */
 export class AudioEngine {
   /**
@@ -113,7 +146,7 @@ export class AudioEngine {
     this._musicStepIndex = 0;
 
     this._activeVoices = new Set();
-    this._maxPolyphony = 28;
+    this._maxPolyphony = 32;
     this._cueCooldowns = new Map();
     this._resumePromise = null;
     this._unlockerCleanup = null;
@@ -144,7 +177,6 @@ export class AudioEngine {
 
   /**
    * Initialize or resume Web Audio context cleanly on user interaction.
-   * Safe no-op in headless environments lacking Web Audio support.
    * @returns {boolean} True when AudioContext was created or already exists
    */
   unlock() {
@@ -251,7 +283,7 @@ export class AudioEngine {
       const sfxGainVal = this.settings.sfxEnabled ? this.settings.sfxVolume / 100 : 0;
 
       this.masterGain.gain.setTargetAtTime(masterGainVal, now, 0.025);
-      this.musicGain.gain.setTargetAtTime(musicGainVal, now, 0.03);
+      this.musicGain.gain.setTargetAtTime(musicGainVal, now, 0.035);
       this.sfxGain.gain.setTargetAtTime(sfxGainVal, now, 0.025);
     }
 
@@ -286,8 +318,7 @@ export class AudioEngine {
   }
 
   /**
-   * Start, switch mood, or pause looping magical botanical background music.
-   * Safe to call before unlock or while muted: queues intent until unmuted/unlocked.
+   * Start, smoothly crossfade mood, or gently release looping botanical background music.
    * @param {boolean} active
    * @param {'menu' | 'wing-1' | 'wing-2'} [mood]
    */
@@ -313,45 +344,83 @@ export class AudioEngine {
   }
 
   /**
-   * Play soft crystalline botanical click on UI button interactions.
-   * Deduplicated with a short cooldown to prevent double-triggers.
-   * @param {'ui' | 'play' | 'toggle'} [kind='ui']
+   * Play ethereal airy conservatory breeze shimmer during scene transitions.
+   * @param {'iris-bloom' | 'emerald-curtain' | 'gold-veil'} [style='iris-bloom']
+   * @param {'full' | 'revealIn'} [mode='full']
+   */
+  playTransitionCue(style = 'iris-bloom', mode = 'full') {
+    if (this._shouldSkipCooldown('screen-transition', 280)) return;
+    const notes =
+      style === 'emerald-curtain'
+        ? [392.0, 293.66, 196.0]
+        : style === 'gold-veil'
+        ? [392.0, 523.25, 783.99]
+        : [261.63, 392.0, 587.33];
+    this._recordCue('audio-transition', { style, mode, frequencies: notes });
+    if (!this.unlock() || !this._canPlaySfx()) return;
+
+    notes.forEach((freq, idx) => {
+      this._triggerVoice({
+        frequency: freq,
+        wave: 'sine',
+        overtoneRatio: 2.0,
+        overtoneGain: 0.14,
+        cutoffStartHz: 2800,
+        cutoffEndHz: 1100,
+        attackSec: 0.08,
+        decaySec: 0.52,
+        gain: mode === 'revealIn' ? 0.045 : 0.062,
+        pan: (idx - 1) * 0.38,
+        delaySec: idx * 0.075,
+        bus: this.sfxGain,
+      });
+    });
+  }
+
+  /**
+   * Play soft tactile crystalline UI feedback tailored to interaction type.
+   * @param {'ui' | 'play' | 'toggle' | 'modal-open' | 'modal-close' | 'wing-select' | 'pause' | 'resume'} [kind='ui']
    */
   playButtonClick(kind = 'ui') {
     if (this._shouldSkipCooldown(`btn-click:${kind}`, 50)) return;
-    const freq = kind === 'play' ? 783.99 : kind === 'toggle' ? 659.25 : 587.33;
-    this._recordCue('button-click', { kind, frequencyHz: freq });
+    const profile = UI_CUE_PROFILES[kind] || UI_CUE_PROFILES.ui;
+    this._recordCue('button-click', { kind, frequencyHz: profile.freq });
     if (!this.unlock() || !this._canPlaySfx()) return;
 
     this._triggerVoice({
-      frequency: freq,
+      frequency: profile.freq,
       wave: 'sine',
       overtoneRatio: 2.0,
       overtoneGain: 0.14,
+      cutoffStartHz: 4600,
+      cutoffEndHz: 1800,
       attackSec: 0.004,
-      decaySec: 0.095,
-      gain: kind === 'play' ? 0.11 : 0.075,
-      pan: 0,
+      decaySec: profile.decay,
+      gain: profile.gain,
+      pan: kind === 'modal-close' || kind === 'pause' ? -0.1 : 0,
       bus: this.sfxGain,
     });
-    if (kind === 'play') {
+
+    if (profile.harmony && kind !== 'ui') {
       this._triggerVoice({
-        frequency: 1174.66,
+        frequency: profile.harmony,
         wave: 'sine',
         overtoneRatio: 2.0,
         overtoneGain: 0.1,
+        cutoffStartHz: 4400,
+        cutoffEndHz: 1900,
         attackSec: 0.006,
-        decaySec: 0.19,
-        gain: 0.08,
-        pan: 0.12,
-        delaySec: 0.04,
+        decaySec: profile.decay * 1.45,
+        gain: profile.gain * 0.72,
+        pan: 0.14,
+        delaySec: profile.delay,
         bus: this.sfxGain,
       });
     }
   }
 
   /**
-   * Play delicate focus pluck when selecting/highlighting a botanical flower node.
+   * Play delicate species-matched dewdrop harmonic pluck when focusing a flower node.
    * @param {Object} flower
    */
   playFlowerSelect(flower) {
@@ -371,17 +440,19 @@ export class AudioEngine {
       frequency: baseFreq,
       wave: 'sine',
       overtoneRatio: 1.5,
-      overtoneGain: 0.12,
+      overtoneGain: 0.14,
+      cutoffStartHz: 5200,
+      cutoffEndHz: 2200,
       attackSec: 0.004,
-      decaySec: 0.22,
-      gain: 0.07,
+      decaySec: 0.24,
+      gain: 0.072,
       pan,
       bus: this.sfxGain,
     });
   }
 
   /**
-   * Play an expressive species-unique crystalline note when a flower node is struck.
+   * Play an expressive multi-harmonic species note when a flower node is struck.
    * @param {Object} flower
    * @param {{ stepMatch?: boolean }} [options]
    */
@@ -400,12 +471,18 @@ export class AudioEngine {
 
     if (!this.unlock() || !this._canPlaySfx()) return;
 
-    const gainMul = options.stepMatch ? 0.34 : 0.27;
+    const gainMul = options.stepMatch ? 0.34 : 0.28;
     this._triggerVoice({
       frequency: freq,
       wave: timbre.wave,
       overtoneRatio: timbre.overtoneRatio,
       overtoneGain: timbre.overtoneGain,
+      shimmerRatio: timbre.shimmerRatio,
+      shimmerGain: timbre.shimmerGain,
+      shimmerDecaySec: timbre.shimmerDecaySec,
+      cutoffStartHz: timbre.cutoffStartHz,
+      cutoffEndHz: timbre.cutoffEndHz,
+      detuneCents: timbre.detuneCents,
       attackSec: timbre.attackSec,
       decaySec: timbre.decaySec,
       gain: gainMul,
@@ -413,24 +490,38 @@ export class AudioEngine {
       bus: this.sfxGain,
     });
 
-    // Subtle sympathetic sub-octave shimmer when struck note matches the active chord
+    // Sympathetic sub-octave + high crystal fifth halo when struck note matches the active chord
     if (options.stepMatch) {
       this._triggerVoice({
         frequency: freq * 0.5,
         wave: 'sine',
         overtoneRatio: 2.0,
-        overtoneGain: 0.1,
-        attackSec: 0.04,
-        decaySec: 1.9,
-        gain: 0.09,
+        overtoneGain: 0.12,
+        cutoffStartHz: 2400,
+        cutoffEndHz: 900,
+        attackSec: 0.035,
+        decaySec: 1.95,
+        gain: 0.095,
         pan,
+        bus: this.sfxGain,
+      });
+      this._triggerVoice({
+        frequency: freq * 1.5,
+        wave: 'sine',
+        overtoneRatio: 2.0,
+        overtoneGain: 0.08,
+        attackSec: 0.015,
+        decaySec: 1.15,
+        gain: 0.055,
+        pan: clamp(-pan * 0.45, -0.6, 0.6),
+        delaySec: 0.032,
         bus: this.sfxGain,
       });
     }
   }
 
   /**
-   * Play sparkling dual-harmonic confirmation chime when carillon polarity/rails resonate.
+   * Play sparkling triple-harmonic confirmation chime when carillon polarity/rails resonate.
    * @param {number} [alignedCount=1]
    * @param {number} [totalRails=1]
    */
@@ -449,18 +540,20 @@ export class AudioEngine {
         wave: 'sine',
         overtoneRatio: 2.0,
         overtoneGain: 0.18,
+        cutoffStartHz: 5400,
+        cutoffEndHz: 2400,
         attackSec: 0.012,
-        decaySec: 0.75,
+        decaySec: 0.8,
         gain: 0.11,
-        pan: (i - 1) * 0.22,
-        delaySec: i * 0.048,
+        pan: (i - 1) * 0.24,
+        delaySec: i * 0.045,
         bus: this.sfxGain,
       });
     });
   }
 
   /**
-   * Play a lush ascending arpeggiated sanctuary chord shimmer on chord detection.
+   * Play a lush ascending arpeggiated sanctuary chord with warm bass foundation and crown shimmer.
    * @param {Object} chordInfo
    * @param {Array<{ x: number, frequencyHz: number }>} notes
    */
@@ -474,16 +567,38 @@ export class AudioEngine {
     if (!this.unlock() || !this._canPlaySfx()) return;
 
     const list = notes.length > 0 ? notes : [{ x: 640, frequencyHz: 523.25 }];
+
+    // Warm grounding octave-below bass bed beneath the resolved harmony
+    const lowestFreq = Math.min(...list.map((n) => n.frequencyHz || 523.25));
+    this._triggerVoice({
+      frequency: lowestFreq * 0.5,
+      wave: 'triangle',
+      overtoneRatio: 2.0,
+      overtoneGain: 0.12,
+      cutoffStartHz: 1500,
+      cutoffEndHz: 480,
+      attackSec: 0.045,
+      decaySec: 2.4,
+      gain: 0.13,
+      pan: 0,
+      bus: this.sfxGain,
+    });
+
     list.forEach((item, idx) => {
       const pan = clamp(((item.x ?? 640) - 640) / 520, -0.7, 0.7);
-      const delayOffset = idx * 0.075;
+      const delayOffset = idx * 0.068;
       this._triggerVoice({
         frequency: item.frequencyHz,
         wave: 'sine',
         overtoneRatio: 2.0,
-        overtoneGain: 0.25,
-        attackSec: 0.025,
-        decaySec: 2.35,
+        overtoneGain: 0.26,
+        shimmerRatio: 3.0,
+        shimmerGain: 0.08,
+        shimmerDecaySec: 0.8,
+        cutoffStartHz: 5000,
+        cutoffEndHz: 1950,
+        attackSec: 0.022,
+        decaySec: 2.45,
         gain: 0.19,
         pan,
         delaySec: delayOffset,
@@ -496,14 +611,28 @@ export class AudioEngine {
       frequency: topFreq * 1.5,
       wave: 'sine',
       overtoneRatio: 2.0,
-      overtoneGain: 0.12,
-      attackSec: 0.08,
-      decaySec: 2.6,
-      gain: 0.1,
-      pan: 0,
-      delaySec: list.length * 0.075,
+      overtoneGain: 0.14,
+      attackSec: 0.06,
+      decaySec: 2.65,
+      gain: 0.105,
+      pan: 0.18,
+      delaySec: list.length * 0.068,
       bus: this.sfxGain,
     });
+    if (chordInfo?.isProgressionStep) {
+      this._triggerVoice({
+        frequency: topFreq * 2.0,
+        wave: 'sine',
+        overtoneRatio: 1.5,
+        overtoneGain: 0.08,
+        attackSec: 0.08,
+        decaySec: 2.5,
+        gain: 0.072,
+        pan: -0.2,
+        delaySec: list.length * 0.068 + 0.06,
+        bus: this.sfxGain,
+      });
+    }
   }
 
   /**
@@ -512,22 +641,38 @@ export class AudioEngine {
    */
   playProgressionComplete(wingTitle = 'Conservatory') {
     if (this._shouldSkipCooldown('progression-complete', 300)) return;
-    const frequencies = [523.25, 659.25, 783.99, 880.0, 1046.5];
+    const frequencies = [523.25, 659.25, 783.99, 987.77, 1046.5, 1174.66];
     this._recordCue('progression-complete', { wingTitle, frequencies });
 
     if (!this.unlock() || !this._canPlaySfx()) return;
+
+    this._triggerVoice({
+      frequency: 261.63,
+      wave: 'triangle',
+      overtoneRatio: 2.0,
+      overtoneGain: 0.14,
+      cutoffStartHz: 1600,
+      cutoffEndHz: 520,
+      attackSec: 0.05,
+      decaySec: 2.8,
+      gain: 0.14,
+      pan: 0,
+      bus: this.sfxGain,
+    });
 
     frequencies.forEach((freq, i) => {
       this._triggerVoice({
         frequency: freq,
         wave: i % 2 === 0 ? 'sine' : 'triangle',
         overtoneRatio: 2.0,
-        overtoneGain: 0.2,
+        overtoneGain: 0.22,
+        cutoffStartHz: 5400,
+        cutoffEndHz: 2100,
         attackSec: 0.02,
-        decaySec: 2.5,
-        gain: 0.17,
-        pan: (i - 2) * 0.25,
-        delaySec: i * 0.085,
+        decaySec: 2.6,
+        gain: 0.165,
+        pan: clamp((i - 2.5) * 0.22, -0.6, 0.6),
+        delaySec: i * 0.08,
         bus: this.sfxGain,
       });
     });
@@ -563,7 +708,7 @@ export class AudioEngine {
       overtoneGain: 0.1,
       attackSec: 0.006,
       decaySec: 0.28,
-      gain: 0.065,
+      gain: 0.068,
       pan: 0.12,
       delaySec: 0.032,
       bus: this.sfxGain,
@@ -584,6 +729,8 @@ export class AudioEngine {
         wave: 'triangle',
         overtoneRatio: 1.414,
         overtoneGain: 0.12,
+        cutoffStartHz: 1600,
+        cutoffEndHz: 520,
         attackSec: 0.01,
         decaySec: 0.34,
         gain: 0.11,
@@ -594,26 +741,70 @@ export class AudioEngine {
   }
 
   /**
-   * Play rising rune bell chime as an acoustic gate seal ignites.
+   * Play rising rune bell chime with bronze resonance bed as an acoustic gate seal ignites.
    * @param {number} [sealIndex=1]
    * @param {number} [totalSeals=3]
    */
   playSealLit(sealIndex = 1, totalSeals = 3) {
     if (this._shouldSkipCooldown(`gate-seal:${sealIndex}`, 120)) return;
-    const base = 523.25 * Math.pow(1.12246, sealIndex);
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.0];
+    const base = scale[Math.min(Math.max(0, sealIndex - 1), scale.length - 1)] || 523.25;
     this._recordCue('gate-seal', { sealIndex, totalSeals, frequencyHz: base });
     if (!this.unlock() || !this._canPlaySfx()) return;
 
     this._triggerVoice({
+      frequency: base * 0.5,
+      wave: 'triangle',
+      overtoneRatio: 2.0,
+      overtoneGain: 0.14,
+      cutoffStartHz: 1900,
+      cutoffEndHz: 680,
+      attackSec: 0.02,
+      decaySec: 0.9,
+      gain: 0.1,
+      pan: 0.52,
+      bus: this.sfxGain,
+    });
+    this._triggerVoice({
       frequency: base,
       wave: 'sine',
       overtoneRatio: 2.0,
-      overtoneGain: 0.24,
-      attackSec: 0.015,
-      decaySec: 1.35,
+      overtoneGain: 0.25,
+      shimmerRatio: 3.0,
+      shimmerGain: 0.11,
+      shimmerDecaySec: 0.55,
+      attackSec: 0.014,
+      decaySec: 1.45,
       gain: 0.18,
       pan: 0.65,
+      delaySec: 0.02,
       bus: this.sfxGain,
+    });
+  }
+
+  /**
+   * Play gentle warning interval when dual sanctuary portals require synchronization.
+   */
+  playGateSyncWarning() {
+    if (this._shouldSkipCooldown('gate-sync-warning', 320)) return;
+    this._recordCue('gate-sync-warning', { frequencies: [440.0, 466.16] });
+    if (!this.unlock() || !this._canPlaySfx()) return;
+
+    [440.0, 466.16].forEach((freq, idx) => {
+      this._triggerVoice({
+        frequency: freq,
+        wave: 'triangle',
+        overtoneRatio: 1.5,
+        overtoneGain: 0.12,
+        cutoffStartHz: 2200,
+        cutoffEndHz: 850,
+        attackSec: 0.02,
+        decaySec: 0.42,
+        gain: 0.085,
+        pan: idx === 0 ? -0.35 : 0.35,
+        delaySec: idx * 0.075,
+        bus: this.sfxGain,
+      });
     });
   }
 
@@ -630,9 +821,11 @@ export class AudioEngine {
       wave: 'sine',
       overtoneRatio: 1.5,
       overtoneGain: 0.14,
+      cutoffStartHz: 1800,
+      cutoffEndHz: 620,
       attackSec: 0.08,
       decaySec: 0.85,
-      gain: 0.08,
+      gain: 0.082,
       pan: 0,
       bus: this.sfxGain,
     });
@@ -653,6 +846,8 @@ export class AudioEngine {
       wave: 'triangle',
       overtoneRatio: 1.414,
       overtoneGain: 0.08,
+      cutoffStartHz: 950,
+      cutoffEndHz: 320,
       attackSec: 0.015,
       decaySec: 0.28,
       gain: 0.1,
@@ -662,11 +857,11 @@ export class AudioEngine {
   }
 
   /**
-   * Play crisp jade chime when a flower purifies out of spore contamination.
+   * Play crisp jade-and-gold chime when a flower purifies out of spore contamination.
    */
   playPurify() {
     if (this._shouldSkipCooldown('spore-purified', 140)) return;
-    this._recordCue('spore-purified', { frequencyHz: 783.99 });
+    this._recordCue('spore-purified', { frequencyHz: 783.99, harmonyHz: 1174.66 });
     if (!this.unlock() || !this._canPlaySfx()) return;
 
     this._triggerVoice({
@@ -675,34 +870,89 @@ export class AudioEngine {
       overtoneRatio: 2.0,
       overtoneGain: 0.22,
       attackSec: 0.01,
-      decaySec: 0.72,
+      decaySec: 0.75,
       gain: 0.13,
       pan: 0,
+      bus: this.sfxGain,
+    });
+    this._triggerVoice({
+      frequency: 1174.66,
+      wave: 'sine',
+      overtoneRatio: 2.0,
+      overtoneGain: 0.12,
+      attackSec: 0.018,
+      decaySec: 0.82,
+      gain: 0.07,
+      pan: 0.15,
+      delaySec: 0.045,
       bus: this.sfxGain,
     });
   }
 
   /**
-   * Play triumphant deep sanctuary brass-harp swell when the Acoustic Gate unseals.
+   * Play two-stage mechanical lock disengage + ascending sanctuary brass-harp swell when the Gate unseals.
    * @param {string} [gateTitle='Sanctuary Gate']
    */
   playGateUnlock(gateTitle = 'Sanctuary Gate') {
     if (this._shouldSkipCooldown('gate-unlock', 400)) return;
-    const fanfare = [196.0, 392.0, 523.25, 659.25, 783.99, 1046.5];
+    const fanfare = [196.0, 293.66, 392.0, 523.25, 659.25, 783.99, 1046.5];
     this._recordCue('gate-unlock', { gateTitle, frequencies: fanfare });
     if (!this.unlock() || !this._canPlaySfx()) return;
+
+    // Antique brass tumbler disengage click/thrum
+    this._triggerVoice({
+      frequency: 146.83,
+      wave: 'triangle',
+      overtoneRatio: 1.5,
+      overtoneGain: 0.18,
+      cutoffStartHz: 1200,
+      cutoffEndHz: 380,
+      attackSec: 0.008,
+      decaySec: 0.38,
+      gain: 0.15,
+      pan: 0.45,
+      bus: this.sfxGain,
+    });
 
     fanfare.forEach((freq, i) => {
       this._triggerVoice({
         frequency: freq,
         wave: i < 2 ? 'triangle' : 'sine',
         overtoneRatio: 2.0,
-        overtoneGain: 0.22,
-        attackSec: i < 2 ? 0.06 : 0.02,
-        decaySec: 2.8,
-        gain: i < 2 ? 0.16 : 0.19,
-        pan: 0.45 + (i % 2 === 0 ? 0.12 : -0.12),
-        delaySec: i * 0.09,
+        overtoneGain: 0.24,
+        cutoffStartHz: i < 2 ? 2200 : 5400,
+        cutoffEndHz: i < 2 ? 750 : 2100,
+        attackSec: i < 2 ? 0.05 : 0.02,
+        decaySec: 2.85,
+        gain: i < 2 ? 0.15 : 0.19,
+        pan: 0.4 + (i % 2 === 0 ? 0.15 : -0.15),
+        delaySec: 0.08 + i * 0.085,
+        bus: this.sfxGain,
+      });
+    });
+  }
+
+  /**
+   * Play luminous crystalline shimmer when the unsealed sanctuary portal swings wide open.
+   * @param {string} [gateTitle='Sanctuary Gate']
+   */
+  playGateOpened(gateTitle = 'Sanctuary Gate') {
+    if (this._shouldSkipCooldown('gate-opened', 420)) return;
+    const shimmer = [392.0, 587.33, 783.99, 1174.66];
+    this._recordCue('gate-opened', { gateTitle, frequencies: shimmer });
+    if (!this.unlock() || !this._canPlaySfx()) return;
+
+    shimmer.forEach((freq, i) => {
+      this._triggerVoice({
+        frequency: freq,
+        wave: 'sine',
+        overtoneRatio: 2.0,
+        overtoneGain: 0.2,
+        attackSec: 0.03,
+        decaySec: 1.9,
+        gain: 0.11,
+        pan: clamp((i - 1.5) * 0.25, -0.6, 0.6),
+        delaySec: i * 0.055,
         bus: this.sfxGain,
       });
     });
@@ -774,6 +1024,8 @@ export class AudioEngine {
         wave: 'triangle',
         overtoneRatio: 1.5,
         overtoneGain: 0.12,
+        cutoffStartHz: 1800,
+        cutoffEndHz: 560,
         attackSec: 0.04,
         decaySec: 1.6,
         gain: 0.14,
@@ -909,10 +1161,11 @@ export class AudioEngine {
       return;
     }
 
-    this._startMusicSequencer(this._musicMood);
+    const switchingMoods = this._activePlayingMood !== null && this._activePlayingMood !== this._musicMood;
+    this._startMusicSequencer(this._musicMood, switchingMoods);
   }
 
-  _startMusicSequencer(mood) {
+  _startMusicSequencer(mood, crossfade = false) {
     this._stopMusicSequencer();
     if (!this.ctx || !this.musicGain || this.ctx.state === 'closed') return;
 
@@ -920,8 +1173,14 @@ export class AudioEngine {
     this._activePlayingMood = mood;
     this._musicStepIndex = 0;
 
-    // Gentle conservatory drone harmonic bed
     const now = this.ctx.currentTime;
+    const targetMusicGain = this.settings.musicEnabled ? this.settings.musicVolume / 100 : 0;
+    if (crossfade) {
+      this.musicGain.gain.cancelScheduledValues?.(now);
+      this.musicGain.gain.setValueAtTime(Math.max(0.001, targetMusicGain * 0.22), now);
+      this.musicGain.gain.setTargetAtTime(targetMusicGain, now + 0.08, 0.22);
+    }
+
     for (const freq of theme.padFrequencies) {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -997,6 +1256,12 @@ export class AudioEngine {
     wave = 'sine',
     overtoneRatio = 2,
     overtoneGain = 0.2,
+    shimmerRatio = 0,
+    shimmerGain = 0,
+    shimmerDecaySec = 0.45,
+    cutoffStartHz = 0,
+    cutoffEndHz = 0,
+    detuneCents = 0,
     attackSec = 0.01,
     decaySec = 1.2,
     gain = 0.2,
@@ -1011,6 +1276,7 @@ export class AudioEngine {
         try {
           oldest.osc1.stop(this.ctx.currentTime + 0.02);
           oldest.osc2.stop(this.ctx.currentTime + 0.02);
+          if (oldest.osc3) oldest.osc3.stop(this.ctx.currentTime + 0.02);
         } catch {
           // Ignore already finished oscillators
         }
@@ -1021,6 +1287,7 @@ export class AudioEngine {
     const ctx = this.ctx;
     const start = ctx.currentTime + delaySec;
     const end = start + attackSec + decaySec;
+    const detuneMul = detuneCents !== 0 ? Math.pow(2, detuneCents / 1200) : 1;
 
     const env = ctx.createGain();
     const peakGain = Math.max(0.0005, gain);
@@ -1034,7 +1301,7 @@ export class AudioEngine {
 
     const osc2 = ctx.createOscillator();
     osc2.type = 'sine';
-    osc2.frequency.setValueAtTime(frequency * overtoneRatio, start);
+    osc2.frequency.setValueAtTime(frequency * overtoneRatio * detuneMul, start);
     const overEnv = ctx.createGain();
     overEnv.gain.setValueAtTime(Math.max(0.0005, overtoneGain), start);
     overEnv.gain.exponentialRampToValueAtTime(0.0001, start + decaySec * 0.6);
@@ -1043,18 +1310,43 @@ export class AudioEngine {
     osc2.connect(overEnv);
     overEnv.connect(env);
 
+    let osc3 = null;
+    let shimEnv = null;
+    if (shimmerRatio > 0 && shimmerGain > 0) {
+      osc3 = ctx.createOscillator();
+      osc3.type = 'sine';
+      osc3.frequency.setValueAtTime(frequency * shimmerRatio, start);
+      shimEnv = ctx.createGain();
+      shimEnv.gain.setValueAtTime(Math.max(0.0005, shimmerGain), start);
+      shimEnv.gain.exponentialRampToValueAtTime(0.0001, start + shimmerDecaySec);
+      osc3.connect(shimEnv);
+      shimEnv.connect(env);
+    }
+
     let outputNode = env;
+    let filterNode = null;
+    if (cutoffStartHz > 0 && typeof ctx.createBiquadFilter === 'function') {
+      filterNode = ctx.createBiquadFilter();
+      filterNode.type = 'lowpass';
+      filterNode.frequency.setValueAtTime(cutoffStartHz, start);
+      if (cutoffEndHz > 0) {
+        filterNode.frequency.exponentialRampToValueAtTime(Math.max(80, cutoffEndHz), end);
+      }
+      outputNode.connect(filterNode);
+      outputNode = filterNode;
+    }
+
     let panner = null;
     if (typeof ctx.createStereoPanner === 'function') {
       panner = ctx.createStereoPanner();
       panner.pan.setValueAtTime(clamp(pan, -1, 1), start);
-      env.connect(panner);
+      outputNode.connect(panner);
       outputNode = panner;
     }
 
     outputNode.connect(bus);
 
-    const token = { osc1, osc2 };
+    const token = { osc1, osc2, osc3 };
     this._activeVoices.add(token);
 
     osc1.onended = () => {
@@ -1063,8 +1355,11 @@ export class AudioEngine {
         osc1.disconnect();
         osc2.disconnect();
         overEnv.disconnect();
-        env.disconnect();
+        if (osc3) osc3.disconnect();
+        if (shimEnv) shimEnv.disconnect();
+        if (filterNode) filterNode.disconnect();
         if (panner) panner.disconnect();
+        env.disconnect();
       } catch {
         // Ignore already disconnected audio graph nodes
       }
@@ -1072,8 +1367,10 @@ export class AudioEngine {
 
     osc1.start(start);
     osc2.start(start);
+    if (osc3) osc3.start(start);
     osc1.stop(end + 0.05);
     osc2.stop(end + 0.05);
+    if (osc3) osc3.stop(start + Math.min(decaySec, shimmerDecaySec) + 0.05);
   }
 
   _stopAmbientVoices() {
