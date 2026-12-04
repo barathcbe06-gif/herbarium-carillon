@@ -553,7 +553,11 @@ export class CarillonNodeManager {
       this.railManager.evaluateAllRails(this.slots, this.nodes);
     }
     if (this.chargeSystem) {
+      this.chargeSystem.clearWarning();
       this.chargeSystem.evaluate(this.slots, this.nodes, null);
+    }
+    if (this.collisionSystem) {
+      this.collisionSystem.flashCollisions = [];
     }
     return true;
   }

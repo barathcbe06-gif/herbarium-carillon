@@ -26,6 +26,7 @@ export class ChargeResonanceSystem {
       totalRails: 0,
       resonanceRatio: 0,
       hasConflict: false,
+      hasBoardConflict: false,
       warningText: '',
     };
     this._lastSig = '';
@@ -101,6 +102,14 @@ export class ChargeResonanceSystem {
    */
   setHighlightedCharge(chargeKey) {
     this.highlightedChargeKey = chargeKey || null;
+  }
+
+  /**
+   * Clear transient conflict flash banner immediately (e.g., after a valid placement).
+   */
+  clearWarning() {
+    this.flashWarning = null;
+    this._warningTimer = 0;
   }
 
   /**
@@ -194,6 +203,7 @@ export class ChargeResonanceSystem {
       totalRails,
       resonanceRatio: totalRails > 0 ? alignedCount / totalRails : 0,
       hasConflict: hasConflict || Boolean(this.flashWarning),
+      hasBoardConflict: hasConflict,
       warningText,
     };
 
@@ -215,6 +225,12 @@ export class ChargeResonanceSystem {
       this._warningTimer = Math.max(0, this._warningTimer - dt);
       if (this._warningTimer === 0) {
         this.flashWarning = null;
+        if (this.activeWarnings.length === 0 && !this.metrics.hasBoardConflict) {
+          this.metrics.hasConflict = false;
+          this.metrics.warningText = '';
+          this._lastSig = '';
+          this.eventBus.emit('resonance:update', { ...this.metrics });
+        }
       }
     }
   }

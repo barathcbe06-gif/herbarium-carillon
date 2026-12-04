@@ -11,8 +11,8 @@ export const GAME_CONFIG = deepFreeze({
     title: 'HERBARIUM CARILLON',
     subtitle: 'The Symphony of Forgotten Blooms',
     genre: 'Action-Puzzle',
-    version: '0.14.0',
-    phase: 14,
+    version: '0.15.0',
+    phase: 15,
   },
 
   VIEWPORT: {
@@ -48,6 +48,7 @@ export const GAME_CONFIG = deepFreeze({
     WORLD_MAIN: 40,
     COLLISION_FX: 45,
     SPORE_OVERLAY: 46,
+    LEVEL_GUIDE: 47,
     PARTICLES_FRONT: 50,
     INTERACTION_FX: 55,
     GLASS_OVERLAY: 60,
@@ -325,13 +326,15 @@ export const GAME_CONFIG = deepFreeze({
     {
       id: 'wing-1',
       roman: 'I',
-      title: 'The Emerald Atrium',
-      subtitle: 'Moonlit Glass Sanctuary',
-      difficulty: 'Prelude',
-      chords: '3 Harmonic Triads',
+      title: 'The Forgotten Greenhouse',
+      subtitle: 'Abandoned Glass Conservatory',
+      difficulty: 'Chapter I · Prelude',
+      chords: '3 Harmonic Chords',
       accent: 'cyan',
+      prologue:
+        'Stepping beneath fractured glass arches, you find four ancient musical blooms slumbering in silver mist. Though silenced for decades, their petals still hold the conservatory’s forgotten chords.',
       description:
-        'Awaken forgotten bioluminescent lotus nodes beneath the cathedral skylight. Balance rail polarities to unseal the first acoustic gate.',
+        'Awaken the Forgotten Greenhouse: strike luminous blooms, align split-lane rail polarities without collision, weather the spore breeze, and unseal the first acoustic gate.',
     },
     {
       id: 'wing-2',
@@ -341,10 +344,66 @@ export const GAME_CONFIG = deepFreeze({
       difficulty: 'Nocturne',
       chords: '4 Resonance Gates',
       accent: 'amber',
+      prologue:
+        'Deeper inside the glass labyrinth, drifting amethyst spores swirl around dual resonance circuits. Balance every charge with precision to awaken the Bell-Dome Gate.',
       description:
         'Navigate drifting amethyst spore currents across twin brass carillon rails while weaving complex botanical chords under pressure.',
     },
   ],
+
+  LEVEL_CAMPAIGN: {
+    'wing-1': {
+      introEyebrow: 'Chapter I · Awakening Story',
+      introTitle: 'The Forgotten Greenhouse',
+      introStory:
+        'You push open the ivy-bound doors of an abandoned botanical conservatory. Beneath moonlit glass domes, forgotten carillon flowers still remember ancient melodies waiting to be struck.',
+      completionTitle: 'The Forgotten Greenhouse Restored',
+      completionSubtitle:
+        'Sunlight and golden music pour through the unsealed archway as the conservatory awakens once more.',
+      steps: [
+        {
+          id: 'strike-bloom',
+          title: 'Awaken a Slumbering Bloom',
+          instruction: 'Click Lumina Lotus (or press 1) to strike its C5 crystal chime.',
+          hint: 'Every flower carries an original note (C5, E5, G5, A5) and a magnetic charge.',
+          targetSpeciesId: 'lumina-lotus',
+          targetSlotIndex: null,
+        },
+        {
+          id: 'align-carillon',
+          title: 'Harmonize the Split-Lane Rails',
+          instruction: 'Drag Lumina Lotus (+) or press E to place it on Lower Lane (Lower I) beside Harmonic Camellia (✦).',
+          hint: 'Polarity Rule: Identical (+) blooms cannot share Upper Lane — Harmonic (✦) stabilizes either charge!',
+          targetSpeciesId: 'lumina-lotus',
+          targetSlotIndex: 5,
+        },
+        {
+          id: 'first-chord',
+          title: 'Weave the First Chord Seal (1/3)',
+          instruction: 'Strike Lumina Lotus (C5), then Amber Sunbell (E5) to weave the Sunlit Dyad.',
+          hint: 'Matching the active progression lights Seal 1/3 on the East Acoustic Gate.',
+          targetSpeciesId: null,
+          targetSlotIndex: null,
+        },
+        {
+          id: 'triad-and-spores',
+          title: 'Complete the Emerald Triad & Clear Spores (2/3)',
+          instruction: 'Strike C5 → E5 → G5 (Lotus → Sunbell → Iris). If violet Spore Drift gathers, press B or drag clear!',
+          hint: 'Tip: Spore clouds telegraph in gold before forming so you always have time to react.',
+          targetSpeciesId: null,
+          targetSlotIndex: null,
+        },
+        {
+          id: 'unseal-gate',
+          title: 'Unseal the First Acoustic Gate (3/3)',
+          instruction: 'Perform the final Cathedral Bloom (C5 → E5 → A5) to unlock the Atrium Chord-Gate!',
+          hint: 'Watch the brass tumblers lock and golden sunlight flood the conservatory.',
+          targetSpeciesId: null,
+          targetSlotIndex: null,
+        },
+      ],
+    },
+  },
 
   FLOWERS: {
     defaultRadius: 46,

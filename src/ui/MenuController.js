@@ -29,6 +29,7 @@ export class MenuController {
    * @param {import('../core/HarmonicMusicManager.js').HarmonicMusicManager} [deps.musicManager]
    * @param {import('../core/AcousticGateManager.js').AcousticGateManager} [deps.gateManager]
    * @param {import('../core/SporeStormManager.js').SporeStormManager} [deps.sporeManager]
+   * @param {import('../core/LevelDirector.js').LevelDirector} [deps.levelDirector]
    */
   constructor({
     config,
@@ -53,6 +54,7 @@ export class MenuController {
     musicManager = null,
     gateManager = null,
     sporeManager = null,
+    levelDirector = null,
   }) {
     this.config = config;
     this.eventBus = eventBus;
@@ -76,6 +78,7 @@ export class MenuController {
     this.musicManager = musicManager;
     this.gateManager = gateManager;
     this.sporeManager = sporeManager;
+    this.levelDirector = levelDirector;
 
     this.currentView = 'menu'; // 'menu' | 'chamber'
     this.isPaused = false;
@@ -112,6 +115,11 @@ export class MenuController {
     this.gateStatusBadge = document.querySelector('#gate-status-badge');
     this.sporeStatusBadge = document.querySelector('#spore-status-badge');
     this.chamberMuteBtn = document.querySelector('#btn-mute-chamber');
+    this.tutorialGuideBar = document.querySelector('#tutorial-guide-bar');
+    this.tutorialStepBadge = document.querySelector('#tutorial-step-badge');
+    this.tutorialStepText = document.querySelector('#tutorial-step-text');
+    this.introOverlay = document.querySelector('#level-intro-overlay');
+    this.completeOverlay = document.querySelector('#level-complete-overlay');
     this.levelCardsContainer = requireElement('#level-cards-container');
 
     this._renderLevelCards();
@@ -181,6 +189,17 @@ export class MenuController {
       this.eventBus.on('spore:node-purified', ({ node }) => {
         this._setSpecimenFeedback(`✦ ${node.species.name} Purified & Singing Clearly!`, 'valid');
       }),
+      this.eventBus.on('level:intro', (info) => this._showIntroOverlay(info)),
+      this.eventBus.on('level:started', () => {
+        if (this.interactionManager && this.currentView === 'chamber') {
+          this.interactionManager.setEnabled(true);
+        }
+      }),
+      this.eventBus.on('level:guide-update', (payload) => this._updateTutorialGuideHUD(payload)),
+      this.eventBus.on('level:mechanic-unlocked', (evt) => {
+        if (evt?.message) this._setSpecimenFeedback(evt.message, null);
+      }),
+      this.eventBus.on('level:completed', (payload) => this._showCompletionOverlay(payload)),
       this.eventBus.on('carillon:wing-loaded', ({ nodes }) => {
         if (this.interactionManager && this.currentView === 'chamber') {
           this.interactionManager._cancelActiveDrag();
@@ -376,11 +395,12 @@ export class MenuController {
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', true);
           this.canvasEngine.setLayerEnabled('intelligent-collision-effects', true);
           this.canvasEngine.setLayerEnabled('spore-warning-overlay', true);
+          this.canvasEngine.setLayerEnabled('level-guide-overlay', true);
           this.flowerShowcase.activateWithBloom();
           this.flowerShowcase.setCalmMotion(this.settingsStore.get().calmMotion);
           if (this.interactionManager) {
             this.interactionManager.setTargets(this.flowerShowcase.flowers);
-            this.interactionManager.setEnabled(true);
+            this.interactionManager.setEnabled(!this.levelDirector);
           }
           if (this.chargeSystem) {
             this._updateResonanceHUD(this.chargeSystem.metrics);
@@ -393,6 +413,10 @@ export class MenuController {
           }
           if (this.sporeManager) {
             this._updateSporeHUD(this.sporeManager.metrics);
+          }
+          if (this.levelDirector) {
+            this._hideLevelOverlays();
+            this.levelDirector.startLevel(level.id, { skipIntro: false });
           }
         }
         this.eventBus.emit('chamber:enter', level);
@@ -426,6 +450,10 @@ export class MenuController {
         if (this.sporeManager) {
           this.sporeManager.setEnabled(false);
         }
+        if (this.levelDirector) {
+          this.levelDirector.stopLevel();
+        }
+        this._hideLevelOverlays();
         if (this.audioEngine) {
           this.audioEngine.setChamberAmbient(false);
         }
@@ -439,6 +467,7 @@ export class MenuController {
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', false);
           this.canvasEngine.setLayerEnabled('intelligent-collision-effects', false);
           this.canvasEngine.setLayerEnabled('spore-warning-overlay', false);
+          this.canvasEngine.setLayerEnabled('level-guide-overlay', false);
           this.canvasEngine.setLayerEnabled('menu-floral-sanctuary', true);
         }
         if (this.stageEl.style) {
@@ -638,6 +667,15 @@ export class MenuController {
     bindOptionalClick('#btn-controls-pause', () => this.openModal('modal-how-to-play'));
     bindOptionalClick('#btn-settings-pause', () => this.openModal('modal-settings'));
     bindOptionalClick('#btn-menu-pause', () => this.returnToMainMenu());
+    bindOptionalClick('#btn-start-chapter', () => this._startChapterFromIntro());
+    bindOptionalClick('#btn-toggle-guide', () => {
+      if (this.levelDirector) {
+        this.levelDirector.setGuideVisible(!this.levelDirector.guideVisible);
+      }
+    });
+    bindOptionalClick('#btn-next-wing', () => this._advanceToNextWing());
+    bindOptionalClick('#btn-stay-freeplay', () => this._stayInFreeplay());
+    bindOptionalClick('#btn-replay-level', () => this._replayActiveLevel());
   }
 
   /**
@@ -946,6 +984,9 @@ export class MenuController {
     if (this.sporeManager) {
       this.sporeManager.calmMotion = Boolean(settings.calmMotion);
     }
+    if (this.levelDirector) {
+      this.levelDirector.calmMotion = Boolean(settings.calmMotion);
+    }
     document.documentElement.dataset.calmMotion = String(settings.calmMotion);
 
     this.performanceManager.setTier(settings.qualityTier);
@@ -1103,6 +1144,127 @@ export class MenuController {
     } else {
       this.sporeStatusBadge.textContent = 'Air: Clear';
     }
+  }
+
+  _showIntroOverlay(info) {
+    if (!this.introOverlay || !info) {
+      this.levelDirector?.dismissIntro();
+      return;
+    }
+    const eyebrow = document.querySelector('#intro-eyebrow');
+    const title = document.querySelector('#intro-title');
+    const story = document.querySelector('#intro-story');
+    if (eyebrow) eyebrow.textContent = info.eyebrow;
+    if (title) title.textContent = info.title;
+    if (story) story.textContent = info.story;
+
+    this.introOverlay.hidden = false;
+    this.introOverlay.setAttribute('aria-hidden', 'false');
+    if (this.interactionManager) {
+      this.interactionManager.setEnabled(false);
+    }
+    const startBtn = document.querySelector('#btn-start-chapter');
+    if (startBtn && typeof startBtn.focus === 'function') {
+      startBtn.focus();
+    }
+  }
+
+  _startChapterFromIntro() {
+    if (this.introOverlay) {
+      this.introOverlay.hidden = true;
+      this.introOverlay.setAttribute('aria-hidden', 'true');
+    }
+    if (this.audioEngine) {
+      this.audioEngine.unlock();
+    }
+    this.levelDirector?.dismissIntro();
+  }
+
+  _updateTutorialGuideHUD(payload) {
+    if (!this.tutorialGuideBar) return;
+    if (!payload || !payload.visible || !payload.step) {
+      this.tutorialGuideBar.hidden = true;
+      return;
+    }
+    this.tutorialGuideBar.hidden = false;
+    if (this.tutorialStepBadge) {
+      this.tutorialStepBadge.textContent = `Step ${payload.step.stepNumber}/${payload.step.totalSteps}`;
+    }
+    if (this.tutorialStepText) {
+      this.tutorialStepText.textContent = payload.step.instruction;
+    }
+  }
+
+  _showCompletionOverlay(payload) {
+    if (!this.completeOverlay || !payload) return;
+    const title = document.querySelector('#complete-title');
+    const subtitle = document.querySelector('#complete-subtitle');
+    const chordsEl = document.querySelector('#stat-chords-mastered');
+    const railsEl = document.querySelector('#stat-rails-aligned');
+    const timeEl = document.querySelector('#stat-clear-time');
+
+    if (title) title.textContent = payload.title;
+    if (subtitle) subtitle.textContent = payload.subtitle;
+    if (chordsEl) chordsEl.textContent = payload.stats.chordsText;
+    if (railsEl) railsEl.textContent = payload.stats.railsText;
+    if (timeEl) timeEl.textContent = payload.stats.timeText;
+
+    const nextBtn = document.querySelector('#btn-next-wing');
+    if (nextBtn) {
+      nextBtn.hidden = payload.wingId === 'wing-2';
+    }
+
+    if (this.tutorialGuideBar) {
+      this.tutorialGuideBar.hidden = true;
+    }
+    this.completeOverlay.hidden = false;
+    this.completeOverlay.setAttribute('aria-hidden', 'false');
+  }
+
+  _hideLevelOverlays() {
+    if (this.introOverlay) {
+      this.introOverlay.hidden = true;
+      this.introOverlay.setAttribute('aria-hidden', 'true');
+    }
+    if (this.completeOverlay) {
+      this.completeOverlay.hidden = true;
+      this.completeOverlay.setAttribute('aria-hidden', 'true');
+    }
+    if (this.tutorialGuideBar) {
+      this.tutorialGuideBar.hidden = true;
+    }
+  }
+
+  _stayInFreeplay() {
+    if (this.completeOverlay) {
+      this.completeOverlay.hidden = true;
+      this.completeOverlay.setAttribute('aria-hidden', 'true');
+    }
+    this.levelDirector?.dismissCompletionModal();
+    this.interactionManager?.setEnabled(true);
+    this._setSpecimenFeedback('Sanctuary restored · Explore and harmonize freely!', 'valid');
+  }
+
+  _replayActiveLevel() {
+    this._hideLevelOverlays();
+    const wingId = this.getSelectedLevel().id;
+    this.carillonManager?.loadWing(wingId);
+    this.gateManager?.loadWing(wingId);
+    this.musicManager?.loadWing(wingId);
+    this.sporeManager?.loadWing(wingId);
+    this.flowerShowcase?.activateWithBloom();
+    this.interactionManager?.setTargets(this.carillonManager?.nodes || []);
+    this.interactionManager?.setEnabled(true);
+    this.levelDirector?.startLevel(wingId, { skipIntro: true });
+    if (this.chargeSystem) this._updateResonanceHUD(this.chargeSystem.metrics);
+    if (this.gateManager) this._updateGateHUD(this.gateManager.getStatusSnapshot());
+    if (this.sporeManager) this._updateSporeHUD(this.sporeManager.metrics);
+  }
+
+  _advanceToNextWing() {
+    this._hideLevelOverlays();
+    this.selectLevel('wing-2');
+    this.enterConservatory();
   }
 
   /**

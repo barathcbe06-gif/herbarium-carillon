@@ -53,6 +53,7 @@ HERBARIUM CARILLON/
     │   ├── HarmonicMusicManager.js # Chord detection, progressions & wave/ring triggers
     │   ├── AcousticGateManager.js  # Sanctuary acoustic gate validation & unlock choreography
     │   ├── SporeStormManager.js    # Dynamic drifting spore clouds, timers & purification logic
+    │   ├── LevelDirector.js        # Level 1 story intro, tutorial beats & victory flow
     │   ├── InteractionManager.js  # Pointer/keyboard selection, drag, strikes & valid/invalid FX
     │   ├── InputManager.js     # Unified keyboard/mouse routing, debounce & repeat guard
     │   └── AssetManager.js     # Manifest loader for images, raw audio & procedural textures
@@ -66,6 +67,7 @@ HERBARIUM CARILLON/
     │   ├── ChargeResonanceRenderer.js # Harmonic standing-wave bridges & conflict warning arcs
     │   ├── CollisionRenderer.js    # Rail repulsion barriers, shields & affected node highlights
     │   ├── SporeStormRenderer.js   # Translucent background spore clouds & readable warning overlays
+    │   ├── TutorialOverlayRenderer.js # Level 1 guided cues & golden completion light sweep
     │   ├── ResonanceVisualizerRenderer.js # Animated sound waves & golden resonance rings
     │   ├── FlowerRenderer.js       # Procedural renderer for 4 distinct botanical species
     │   ├── FlowerShowcaseLayer.js  # Chamber specimen showcase with interactive strike/bloom
@@ -133,5 +135,6 @@ Then open `http://localhost:8080` in a modern desktop or mobile browser.
 - [x] **Phase 12 – Harmonic Music & Resonance Visualizer:** Original Web Audio API crystalline bell & celesta synthesis (`AudioEngine`), wing chord progression matching (`HarmonicMusicManager`), animated frequency-modulated sound waves & golden resonance rings (`ResonanceVisualizerRenderer`), synchronized strike/chord particle bursts, chord progression HUD strip, and persisted volume + mute controls.
 - [x] **Phase 13 – Cinematic Acoustic Gates:** Ornate Art-Nouveau stained-glass sanctuary portals (`AcousticGateRenderer`), multi-seal chord progression validation (`AcousticGateManager`), counter-rotating brass locking mandalas, golden volumetric light shafts, shockwave rings, sunburst particle fountains, celebratory Web Audio brass-harp swells, and live Gate status HUD pill.
 - [x] **Phase 14 – Dynamic Spore Storm System:** Fair wing-balanced grace/telegraph timers (`SporeStormManager`), drifting amethyst spore clouds layered cleanly behind rails/flowers (`SporeStormRenderer`), floating spore motes (`ParticleSystem`), strike dampening & cooldown consequences, clean-air/strike/`Bloom All` purification counterplay, and live Spore HUD indicator.
-- [ ] **Phase 15+:** Upcoming scoring, timer, progression loop & end-game HUD phases.
+- [x] **Phase 15 – Level 1: The Forgotten Greenhouse:** Atmospheric chapter prologue overlay, 5-beat gradual tutorial progression (`LevelDirector` & `TutorialOverlayRenderer`: strike -> split-lane alignment -> charge polarity -> chords -> spore drift -> gate unlock), glowing guide hints, synchronized completion lantern aurora, and post-victory progression card (`Enter Wing II` / `Stay & Harmonize` / `Replay`).
+- [ ] **Phase 16+:** Level 2 challenges, scoring, timer & end-game polish phases.
 

@@ -12,6 +12,7 @@ import { AudioEngine } from './audio/AudioEngine.js';
 import { HarmonicMusicManager } from './core/HarmonicMusicManager.js';
 import { AcousticGateManager } from './core/AcousticGateManager.js';
 import { SporeStormManager } from './core/SporeStormManager.js';
+import { LevelDirector } from './core/LevelDirector.js';
 import { CarillonNodeManager } from './core/CarillonNodeManager.js';
 import { InteractionManager } from './core/InteractionManager.js';
 import { InputManager } from './core/InputManager.js';
@@ -24,6 +25,7 @@ import { ChargeResonanceRenderer } from './render/ChargeResonanceRenderer.js';
 import { ResonanceVisualizerRenderer } from './render/ResonanceVisualizerRenderer.js';
 import { CollisionRenderer } from './render/CollisionRenderer.js';
 import { SporeStormRenderer } from './render/SporeStormRenderer.js';
+import { TutorialOverlayRenderer } from './render/TutorialOverlayRenderer.js';
 import { FlowerShowcaseLayer } from './render/FlowerShowcaseLayer.js';
 import { ParticleSystem } from './render/ParticleSystem.js';
 import { TransitionManager } from './render/TransitionManager.js';
@@ -31,7 +33,7 @@ import { MenuController } from './ui/MenuController.js';
 import { requireElement, setText } from './utils/dom.js';
 
 /**
- * Bootstrap Herbarium Carillon Phase 14: Dynamic Spore Storm System.
+ * Bootstrap Herbarium Carillon Phase 15: Level 1 - The Forgotten Greenhouse.
  */
 async function bootstrap() {
   const stageElement = requireElement('#stage-root');
@@ -97,6 +99,16 @@ async function bootstrap() {
     particleSystem,
     sporeManager,
   });
+  const levelDirector = new LevelDirector({
+    config: GAME_CONFIG,
+    eventBus,
+    carillonManager,
+    chargeSystem,
+    musicManager,
+    gateManager,
+    sporeManager,
+    particleSystem,
+  });
   const railRenderer = new RailNetworkRenderer({
     config: GAME_CONFIG,
     railManager,
@@ -124,6 +136,12 @@ async function bootstrap() {
     config: GAME_CONFIG,
     sporeManager,
     carillonManager,
+  });
+  const tutorialRenderer = new TutorialOverlayRenderer({
+    config: GAME_CONFIG,
+    levelDirector,
+    carillonManager,
+    gateManager,
   });
   const flowerShowcase = new FlowerShowcaseLayer({
     config: GAME_CONFIG,
@@ -168,6 +186,7 @@ async function bootstrap() {
     musicManager,
     gateManager,
     sporeManager,
+    levelDirector,
   });
 
   eventBus.on('performance:metrics', (snap) => {
@@ -196,6 +215,7 @@ async function bootstrap() {
   canvasEngine.registerLayer(visualizerRenderer.getLayer());
   canvasEngine.registerLayer(flowerShowcase.getLayer());
   canvasEngine.registerLayer(collisionRenderer.getLayer());
+  canvasEngine.registerLayer(tutorialRenderer.getLayer());
   for (const layer of particleSystem.getLayers()) {
     canvasEngine.registerLayer(layer);
   }
@@ -229,9 +249,11 @@ async function bootstrap() {
       musicManager,
       gateManager,
       sporeManager,
+      levelDirector,
       chargeRenderer,
       gateRenderer,
       sporeRenderer,
+      tutorialRenderer,
       visualizerRenderer,
       collisionRenderer,
       railRenderer,

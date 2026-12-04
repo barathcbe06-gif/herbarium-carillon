@@ -1,0 +1,134 @@
+import { clamp, easeOutQuart } from '../utils/math.js';
+import { LEVEL_PHASES } from '../core/LevelDirector.js';
+
+/**
+ * Renders subtle Canvas tutorial spotlights & trajectory cues during Level 1 beats,
+ * and paints a radiant golden aurora sweep across the conservatory during victory completion.
+ */
+export class TutorialOverlayRenderer {
+  /**
+   * @param {Object} deps
+   * @param {import('../config/gameConfig.js').GAME_CONFIG} deps.config
+   * @param {import('../core/LevelDirector.js').LevelDirector} deps.levelDirector
+   * @param {import('../core/CarillonNodeManager.js').CarillonNodeManager} deps.carillonManager
+   * @param {import('../core/AcousticGateManager.js').AcousticGateManager} deps.gateManager
+   */
+  constructor({ config, levelDirector, carillonManager, gateManager }) {
+    this.config = config;
+    this.levelDirector = levelDirector;
+    this.carillonManager = carillonManager;
+    this.gateManager = gateManager;
+    this.enabled = false;
+  }
+
+  /**
+   * Return CanvasEngine layer configuration (order 47 above WORLD_MAIN).
+   * @returns {Object}
+   */
+  getLayer() {
+    return {
+      id: 'level-guide-overlay',
+      order: this.config.LAYERS.LEVEL_GUIDE ?? 47,
+      enabled: this.enabled,
+      update: (dt) => this.levelDirector.update(dt),
+      render: (_ctx, _metrics, elapsed, engine) => this.render(elapsed, engine),
+    };
+  }
+
+  /**
+   * Render guided step highlights or Level Completion victory light sweep.
+   * @param {number} elapsed
+   * @param {import('../core/CanvasEngine.js').CanvasEngine} engine
+   */
+  render(elapsed, engine) {
+    const phase = this.levelDirector.phase;
+
+    engine.withLogicalSpace((ctx) => {
+      if (phase === LEVEL_PHASES.COMPLETING || phase === LEVEL_PHASES.COMPLETED) {
+        this._drawVictoryAurora(ctx, elapsed);
+      }
+
+      if (phase === LEVEL_PHASES.PLAYING && this.levelDirector.guideVisible) {
+        const step = this.levelDirector.getCurrentStep();
+        if (step) {
+          this._drawStepCue(ctx, step, elapsed);
+        }
+      }
+    });
+  }
+
+  _drawStepCue(ctx, step, elapsed) {
+    const pulse = 0.5 + 0.5 * Math.sin(elapsed * 4.5);
+    const { gold, lumina } = this.config.PALETTE;
+
+    const targetFlower = step.targetSpeciesId
+      ? this.carillonManager.nodes.find((n) => n.speciesId === step.targetSpeciesId) || null
+      : null;
+    const targetSlot =
+      Number.isInteger(step.targetSlotIndex)
+        ? this.carillonManager.slots.find((s) => s.index === step.targetSlotIndex) || null
+        : null;
+
+    if (targetFlower) {
+      ctx.save();
+      ctx.strokeStyle = gold.pale;
+      ctx.globalAlpha = 0.52 + pulse * 0.38;
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([7, 7]);
+      ctx.lineDashOffset = -elapsed * 18;
+      ctx.beginPath();
+      ctx.arc(targetFlower.x, targetFlower.y, targetFlower.radius * (1.64 + pulse * 0.08), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    if (targetFlower && targetSlot && !targetSlot.sealed) {
+      const midX = (targetFlower.x + targetSlot.x) * 0.5;
+      const midY = (targetFlower.y + targetSlot.y) * 0.5 + 48;
+
+      ctx.save();
+      // Guided dotted path trajectory to open target socket
+      ctx.strokeStyle = lumina.cyan;
+      ctx.globalAlpha = 0.55 + pulse * 0.3;
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([6, 8]);
+      ctx.lineDashOffset = -elapsed * 26;
+      ctx.beginPath();
+      ctx.moveTo(targetFlower.x, targetFlower.y);
+      ctx.quadraticCurveTo(midX, midY, targetSlot.x, targetSlot.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Target socket beacon ring
+      ctx.strokeStyle = lumina.jade;
+      ctx.globalAlpha = 0.72 + pulse * 0.25;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(targetSlot.x, targetSlot.y, 48 + pulse * 6, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  _drawVictoryAurora(ctx, elapsed) {
+    const progress = clamp(this.levelDirector.celebrationProgress, 0, 1);
+    const eased = easeOutQuart(progress);
+    const gate = this.gateManager.gate;
+    if (!gate) return;
+
+    const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.4);
+    const sweepRadius = 260 + eased * 820;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const grad = ctx.createRadialGradient(gate.x, gate.y, 18, gate.x - 160, gate.y, sweepRadius);
+    grad.addColorStop(0, `rgba(247, 233, 198, ${0.26 * eased})`);
+    grad.addColorStop(0.45, `rgba(235, 208, 139, ${0.14 * eased + pulse * 0.04})`);
+    grad.addColorStop(1, 'rgba(110, 242, 214, 0)');
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1280, 720);
+    ctx.restore();
+  }
+}
