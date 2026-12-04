@@ -366,3 +366,4 @@ export class MenuArtworkRenderer {
     ctx.restore();
   }
 }
+

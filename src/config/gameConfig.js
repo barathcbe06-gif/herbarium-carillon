@@ -11,8 +11,8 @@ export const GAME_CONFIG = deepFreeze({
     title: 'HERBARIUM CARILLON',
     subtitle: 'The Symphony of Forgotten Blooms',
     genre: 'Action-Puzzle',
-    version: '0.3.0',
-    phase: 3,
+    version: '0.4.0',
+    phase: 4,
   },
 
   VIEWPORT: {
@@ -37,6 +37,7 @@ export const GAME_CONFIG = deepFreeze({
   LAYERS: {
     DEEP_BACKGROUND: 0,
     CONSERVATORY_DEPTH: 10,
+    CONSERVATORY_SCENERY: 15,
     ATMOSPHERE_RAYS: 20,
     PARTICLES_BACK: 30,
     WORLD_MAIN: 40,
@@ -46,9 +47,17 @@ export const GAME_CONFIG = deepFreeze({
   },
 
   PARTICLES: {
-    poolSize: 160,
-    ambientPollenTarget: 48,
-    ambientMistTarget: 14,
+    poolSize: 200,
+    ambientPollenTarget: 50,
+    ambientMistTarget: 16,
+    ambientDustTarget: 26,
+  },
+
+  CONSERVATORY: {
+    parallaxBack: 6,
+    parallaxMid: 13,
+    parallaxFore: 22,
+    glassReflectionAlpha: 0.09,
   },
 
   TRANSITIONS: {
@@ -70,18 +79,21 @@ export const GAME_CONFIG = deepFreeze({
         maxDpr: 2,
         particleScale: 1.0,
         volumetricRays: true,
+        glassReflections: true,
       },
       balanced: {
         label: 'Balanced',
         maxDpr: 1.5,
         particleScale: 0.7,
         volumetricRays: true,
+        glassReflections: true,
       },
       eco: {
         label: 'Eco',
         maxDpr: 1,
         particleScale: 0.45,
         volumetricRays: false,
+        glassReflections: false,
       },
     },
   },

@@ -4,10 +4,10 @@ const PRESET_DEFINITIONS = Object.freeze({
   mist: {
     plane: 'back',
     colors: ['mist', 'jade'],
-    minSize: 18,
-    maxSize: 42,
+    minSize: 20,
+    maxSize: 46,
     minLife: 7.5,
-    maxLife: 13.0,
+    maxLife: 13.5,
     vxRange: [-8, 8],
     vyRange: [-10, -4],
     swayAmp: 12,
@@ -15,18 +15,32 @@ const PRESET_DEFINITIONS = Object.freeze({
     alpha: 0.16,
     additive: false,
   },
+  dust: {
+    plane: 'back',
+    colors: ['dust', 'gold'],
+    minSize: 2.5,
+    maxSize: 6.5,
+    minLife: 6.5,
+    maxLife: 12.0,
+    vxRange: [-14, 14],
+    vyRange: [-7, 4],
+    swayAmp: 9,
+    swayFreq: 0.65,
+    alpha: 0.45,
+    additive: true,
+  },
   pollen: {
     plane: 'front',
     colors: ['gold', 'cyan', 'jade', 'amber'],
     minSize: 4.5,
-    maxSize: 12,
+    maxSize: 12.5,
     minLife: 5.5,
     maxLife: 10.5,
     vxRange: [-10, 10],
     vyRange: [-22, -9],
     swayAmp: 18,
     swayFreq: 1.15,
-    alpha: 0.72,
+    alpha: 0.74,
     additive: true,
   },
   spark: {
@@ -47,7 +61,7 @@ const PRESET_DEFINITIONS = Object.freeze({
 
 /**
  * Object-pooled particle engine using pre-baked radial glow sprites for
- * lightweight 60fps bioluminescent pollen, atmospheric bokeh mist, and bursts.
+ * lightweight 60fps bioluminescent pollen, sunlit dust motes, mist, and bursts.
  */
 export class ParticleSystem {
   /**
@@ -85,7 +99,7 @@ export class ParticleSystem {
   }
 
   /**
-   * Return depth-separated back and front particle render layers.
+   * Return depth-separated back (mist + sunlit dust) and front (pollen + sparks) layers.
    * @returns {Array<Object>}
    */
   getLayers() {
@@ -112,7 +126,7 @@ export class ParticleSystem {
   }
 
   /**
-   * Pre-populate conservatory air with natural mid-life ambient pollen and mist.
+   * Pre-populate conservatory air with natural mid-life mist, dust motes, and pollen.
    */
   seedAmbient() {
     if (this._seeded) return;
@@ -120,29 +134,26 @@ export class ParticleSystem {
 
     const { logicalWidth: w, logicalHeight: h } = this.config.VIEWPORT;
     const scale = this.performanceManager.tier.particleScale;
-    const mistGoal = Math.round(this.config.PARTICLES.ambientMistTarget * scale);
-    const pollenGoal = Math.round(this.config.PARTICLES.ambientPollenTarget * scale);
+    const goals = [
+      { preset: 'mist', count: Math.round(this.config.PARTICLES.ambientMistTarget * scale) },
+      { preset: 'dust', count: Math.round((this.config.PARTICLES.ambientDustTarget || 24) * scale) },
+      { preset: 'pollen', count: Math.round(this.config.PARTICLES.ambientPollenTarget * scale) },
+    ];
 
-    for (let i = 0; i < mistGoal; i += 1) {
-      const p = this.spawn('mist', {
-        x: randomRange(40, w - 40),
-        y: randomRange(40, h - 40),
-      });
-      if (p) p.life = randomRange(0.2, p.maxLife * 0.85);
-    }
-
-    for (let i = 0; i < pollenGoal; i += 1) {
-      const p = this.spawn('pollen', {
-        x: randomRange(40, w - 40),
-        y: randomRange(40, h - 40),
-      });
-      if (p) p.life = randomRange(0.2, p.maxLife * 0.85);
+    for (const { preset, count } of goals) {
+      for (let i = 0; i < count; i += 1) {
+        const p = this.spawn(preset, {
+          x: randomRange(32, w - 32),
+          y: randomRange(32, h - 32),
+        });
+        if (p) p.life = randomRange(0.2, p.maxLife * 0.85);
+      }
     }
   }
 
   /**
    * Spawn a single pooled particle using a named preset.
-   * @param {'mist' | 'pollen' | 'spark'} presetKey
+   * @param {'mist' | 'dust' | 'pollen' | 'spark'} presetKey
    * @param {Object} [overrides]
    * @returns {Object | null}
    */
@@ -181,7 +192,7 @@ export class ParticleSystem {
    * @param {number} x
    * @param {number} y
    * @param {number} count
-   * @param {'spark' | 'pollen' | 'mist'} [presetKey='spark']
+   * @param {'spark' | 'pollen' | 'dust' | 'mist'} [presetKey='spark']
    */
   burst(x, y, count = 16, presetKey = 'spark') {
     const scaledCount = Math.max(1, Math.round(count * this.performanceManager.tier.particleScale));
@@ -210,13 +221,14 @@ export class ParticleSystem {
     const { logicalWidth: w, logicalHeight: h } = this.config.VIEWPORT;
     let active = 0;
     let mistCount = 0;
+    let dustCount = 0;
     let pollenCount = 0;
 
     for (const p of this.pool) {
       if (!p.active) continue;
 
       p.life += dt;
-      if (p.life >= p.maxLife || p.y < -60 || p.x < -80 || p.x > w + 80) {
+      if (p.life >= p.maxLife || p.y < -60 || p.y > h + 70 || p.x < -80 || p.x > w + 80) {
         p.active = false;
         continue;
       }
@@ -232,7 +244,8 @@ export class ParticleSystem {
 
       active += 1;
       if (p.preset === 'mist') mistCount += 1;
-      if (p.preset === 'pollen') pollenCount += 1;
+      else if (p.preset === 'dust') dustCount += 1;
+      else if (p.preset === 'pollen') pollenCount += 1;
     }
 
     this.activeCount = active;
@@ -240,10 +253,14 @@ export class ParticleSystem {
     // Replenish ambient conservatory atmosphere smoothly according to quality tier
     const tierScale = this.performanceManager.tier.particleScale;
     const targetMist = Math.round(this.config.PARTICLES.ambientMistTarget * tierScale);
+    const targetDust = Math.round((this.config.PARTICLES.ambientDustTarget || 24) * tierScale);
     const targetPollen = Math.round(this.config.PARTICLES.ambientPollenTarget * tierScale);
 
     if (mistCount < targetMist && Math.random() < dt * 3.5) {
       this.spawn('mist', { x: randomRange(32, w - 32), y: h + 24 });
+    }
+    if (dustCount < targetDust && Math.random() < dt * 5.0) {
+      this.spawn('dust', { x: randomRange(32, w - 32), y: randomRange(40, h - 60) });
     }
     if (pollenCount < targetPollen && Math.random() < dt * 9) {
       this.spawn('pollen', { x: randomRange(32, w - 32), y: h + 16 });
@@ -296,6 +313,7 @@ export class ParticleSystem {
     const { gold, lumina } = this.config.PALETTE;
     const colorMap = {
       gold: { core: gold.pale, mid: gold.bright, edge: 'rgba(201, 164, 92, 0)' },
+      dust: { core: 'rgba(247, 233, 198, 0.9)', mid: 'rgba(235, 208, 139, 0.28)', edge: 'rgba(235, 208, 139, 0)' },
       cyan: { core: '#e9fff9', mid: lumina.cyan, edge: 'rgba(110, 242, 214, 0)' },
       jade: { core: '#e4fff2', mid: lumina.jade, edge: 'rgba(63, 224, 156, 0)' },
       amber: { core: '#fff4de', mid: lumina.amber, edge: 'rgba(255, 190, 92, 0)' },
@@ -324,4 +342,3 @@ export class ParticleSystem {
     return sprites;
   }
 }
-

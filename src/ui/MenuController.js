@@ -15,6 +15,8 @@ export class MenuController {
    * @param {import('../render/TransitionManager.js').TransitionManager} deps.transitionManager
    * @param {import('../render/ParticleSystem.js').ParticleSystem} deps.particleSystem
    * @param {import('../render/MenuArtworkRenderer.js').MenuArtworkRenderer} deps.menuArtwork
+   * @param {import('../render/BackgroundRenderer.js').BackgroundRenderer} [deps.backgroundRenderer]
+   * @param {import('../render/ConservatoryRenderer.js').ConservatoryRenderer} [deps.conservatoryRenderer]
    */
   constructor({
     config,
@@ -25,6 +27,8 @@ export class MenuController {
     transitionManager,
     particleSystem,
     menuArtwork,
+    backgroundRenderer = null,
+    conservatoryRenderer = null,
   }) {
     this.config = config;
     this.eventBus = eventBus;
@@ -34,6 +38,8 @@ export class MenuController {
     this.transitionManager = transitionManager;
     this.particleSystem = particleSystem;
     this.menuArtwork = menuArtwork;
+    this.backgroundRenderer = backgroundRenderer;
+    this.conservatoryRenderer = conservatoryRenderer;
 
     this.currentView = 'menu'; // 'menu' | 'chamber'
     this.activeModalId = null;
@@ -268,6 +274,9 @@ export class MenuController {
     this.chamberTitle.textContent = level.title;
     this.chamberDesc.textContent = level.description;
     this.menuArtwork.setAccent(level.accent);
+    if (this.conservatoryRenderer) {
+      this.conservatoryRenderer.setAccent(level.accent);
+    }
 
     const cards = this.levelCardsContainer.querySelectorAll('.level-card');
     for (const card of cards) {
@@ -383,6 +392,9 @@ export class MenuController {
       const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
       const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
       this.menuArtwork.setPointerParallax(nx, ny);
+      if (this.conservatoryRenderer) {
+        this.conservatoryRenderer.setPointerParallax(nx, ny);
+      }
     });
 
     this._on(this.stageEl, 'pointerdown', (event) => {
@@ -419,6 +431,12 @@ export class MenuController {
 
     this.performanceManager.setTier(settings.qualityTier);
     this.menuArtwork.setCalmMotion(settings.calmMotion);
+    if (this.backgroundRenderer) {
+      this.backgroundRenderer.setCalmMotion(settings.calmMotion);
+    }
+    if (this.conservatoryRenderer) {
+      this.conservatoryRenderer.setCalmMotion(settings.calmMotion);
+    }
   }
 
   /**
@@ -455,3 +473,4 @@ export class MenuController {
     this._cleanups = [];
   }
 }
+
