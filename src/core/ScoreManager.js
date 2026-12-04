@@ -123,8 +123,9 @@ export class ScoreManager {
   }
 
   formatTime(sec) {
+    if (sec === null || sec === undefined || sec === '') return '\u2014';
     const n = Number(sec);
-    if (!Number.isFinite(n) || n < 0) return '—';
+    if (!Number.isFinite(n) || n < 0) return '\u2014';
     const total = Math.max(0, Math.round(n));
     const mins = Math.floor(total / 60);
     const rem = total % 60;
@@ -324,6 +325,20 @@ export class ScoreManager {
     return detail;
   }
 
+  /**
+   * Clear all persisted level completion records, best times, and high scores safely.
+   * @returns {Object} Clean empty progress snapshot
+   */
+  resetProgress() {
+    this._progress = this._defaultProgress();
+    this._bestScores = this._projectLegacyBestScores(this._progress);
+    this._saveProgress();
+    const snapshot = this.getProgressSnapshot();
+    this.eventBus.emit('progress:update', { wingId: this.activeWingId, record: this.getWingRecord(this.activeWingId), progress: snapshot });
+    this._emitUpdate('progress-reset');
+    return snapshot;
+  }
+
   _normalizeWingId(wingId) {
     const fallback = this.config.LEVELS?.[0]?.id || 'wing-1';
     const id = typeof wingId === 'string' ? wingId : fallback;
@@ -360,7 +375,7 @@ export class ScoreManager {
       bestTimeSec: this._safeTime(src.bestTimeSec),
       bestCombo: this._safeInt(src.bestCombo, base.bestCombo || 0),
       completions,
-      completed: Boolean(src.completed) || completions > 0,
+      completed: src.completed === true || completions > 0,
       lastScore: this._safeInt(src.lastScore, base.lastScore || 0),
       lastTimeSec: this._safeTime(src.lastTimeSec),
       lastCompletedAt: this._safeInt(src.lastCompletedAt, base.lastCompletedAt || 0),
@@ -415,7 +430,15 @@ export class ScoreManager {
       }
       let parsed = null;
       let invalid = false;
-      try { parsed = JSON.parse(raw); } catch { invalid = true; parsed = {}; }
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        invalid = true;
+        parsed = {};
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !parsed.wings || typeof parsed.wings !== 'object') {
+        invalid = true;
+      }
       const sanitized = this._sanitizeProgress(parsed);
       const legacy = this._migrateLegacyHighScores();
       for (const [id, rec] of Object.entries(legacy.wings || {})) {

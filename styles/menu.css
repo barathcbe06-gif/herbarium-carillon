@@ -2549,7 +2549,7 @@
 
 
 /* ==========================================================================
-   EXTRA 26 ? CINEMATIC LEVEL TRANSITIONS
+   EXTRA 26 · CINEMATIC LEVEL TRANSITIONS
    Elegant overlay/screen reveals between menu, intro, gameplay, victory, defeat.
    Preserves existing game states and DOM hooks.
    ========================================================================== */
@@ -2653,7 +2653,7 @@
   color: rgba(247, 233, 198, 0.92);
 }
 .level-card.is-completed::after {
-  content: "?";
+  content: "\2726";
   position: absolute;
   top: 0.75rem;
   right: 0.85rem;
