@@ -27,6 +27,7 @@ export class MenuController {
    * @param {import('../core/CollisionSystem.js').CollisionSystem} [deps.collisionSystem]
    * @param {import('../audio/AudioEngine.js').AudioEngine} [deps.audioEngine]
    * @param {import('../core/HarmonicMusicManager.js').HarmonicMusicManager} [deps.musicManager]
+   * @param {import('../core/AcousticGateManager.js').AcousticGateManager} [deps.gateManager]
    */
   constructor({
     config,
@@ -49,6 +50,7 @@ export class MenuController {
     collisionSystem = null,
     audioEngine = null,
     musicManager = null,
+    gateManager = null,
   }) {
     this.config = config;
     this.eventBus = eventBus;
@@ -70,6 +72,7 @@ export class MenuController {
     this.collisionSystem = collisionSystem;
     this.audioEngine = audioEngine;
     this.musicManager = musicManager;
+    this.gateManager = gateManager;
 
     this.currentView = 'menu'; // 'menu' | 'chamber'
     this.isPaused = false;
@@ -103,6 +106,7 @@ export class MenuController {
     this.chargeLegendGroup = document.querySelector('#charge-legend-group');
     this.chordStepLabel = document.querySelector('#chord-step-label');
     this.chordNotesTrack = document.querySelector('#chord-notes-track');
+    this.gateStatusBadge = document.querySelector('#gate-status-badge');
     this.chamberMuteBtn = document.querySelector('#btn-mute-chamber');
     this.levelCardsContainer = requireElement('#level-cards-container');
 
@@ -124,14 +128,41 @@ export class MenuController {
       this.eventBus.on('resonance:update', (metrics) => this._updateResonanceHUD(metrics)),
       this.eventBus.on('charge:warning', (w) => this._updateWarningHUD(w)),
       this.eventBus.on('collision:detected', (evt) => this._handleCollisionDetected(evt)),
-      this.eventBus.on('music:progression-update', (state) => this._updateChordProgressionHUD(state)),
+      this.eventBus.on('music:progression-update', (state) => {
+        this._updateChordProgressionHUD(state);
+        if (state.reason === 'wing-loaded' && this.gateManager && state.completedCount === 0) {
+          this.gateManager.loadWing(state.wingId);
+        }
+      }),
       this.eventBus.on('music:chord-resolved', (chord) => {
-        if (chord?.name) {
+        if (this.gateManager) {
+          this.gateManager.validateChord(chord);
+        }
+        if (chord?.name && (!this.gateManager || this.gateManager.state === 'locked')) {
           this._setSpecimenFeedback(
             `✦ Harmonic Chord Resonated: ${chord.name} (${chord.notes.join('–')})`,
             'valid'
           );
         }
+      }),
+      this.eventBus.on('gate:reset', (snap) => this._updateGateHUD(snap)),
+      this.eventBus.on('gate:seal-lit', (snap) => {
+        this._updateGateHUD(snap);
+        this._setSpecimenFeedback(
+          `✦ Seal ${snap.unlockedSeals}/${snap.requiredSeals} Ignited on ${snap.title}`,
+          'valid'
+        );
+      }),
+      this.eventBus.on('gate:unlocking', (snap) => {
+        this._updateGateHUD(snap);
+        this._setSpecimenFeedback(`✦ ${snap.title} Tumblers Aligned · Unlocking Portal…`, 'valid');
+      }),
+      this.eventBus.on('gate:opened', (snap) => {
+        this._updateGateHUD(snap);
+        this._setSpecimenFeedback(
+          `✦ ${snap.title} Unsealed! Golden Conservatory Resonance Awoken`,
+          'valid'
+        );
       }),
       this.eventBus.on('carillon:wing-loaded', ({ nodes }) => {
         if (this.interactionManager && this.currentView === 'chamber') {
@@ -304,6 +335,9 @@ export class MenuController {
         if (this.carillonManager) {
           this.carillonManager.loadWing(level.id);
         }
+        if (this.gateManager) {
+          this.gateManager.loadWing(level.id);
+        }
         if (this.musicManager) {
           this.musicManager.loadWing(level.id);
         }
@@ -314,6 +348,7 @@ export class MenuController {
         if (this.canvasEngine && this.flowerShowcase) {
           this.canvasEngine.setLayerEnabled('menu-floral-sanctuary', false);
           this.canvasEngine.setLayerEnabled('living-musical-rail-network', true);
+          this.canvasEngine.setLayerEnabled('acoustic-sanctuary-gate', true);
           this.canvasEngine.setLayerEnabled('charge-resonance-effects', true);
           this.canvasEngine.setLayerEnabled('harmonic-resonance-visualizer', true);
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', true);
@@ -329,6 +364,9 @@ export class MenuController {
           }
           if (this.musicManager) {
             this._updateChordProgressionHUD(this.musicManager.getProgressionState());
+          }
+          if (this.gateManager) {
+            this._updateGateHUD(this.gateManager.getStatusSnapshot());
           }
         }
         this.eventBus.emit('chamber:enter', level);
@@ -365,6 +403,7 @@ export class MenuController {
         if (this.canvasEngine && this.flowerShowcase) {
           this.flowerShowcase.deactivate();
           this.canvasEngine.setLayerEnabled('living-musical-rail-network', false);
+          this.canvasEngine.setLayerEnabled('acoustic-sanctuary-gate', false);
           this.canvasEngine.setLayerEnabled('charge-resonance-effects', false);
           this.canvasEngine.setLayerEnabled('harmonic-resonance-visualizer', false);
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', false);
@@ -867,6 +906,9 @@ export class MenuController {
     if (this.musicManager) {
       this.musicManager.calmMotion = Boolean(settings.calmMotion);
     }
+    if (this.gateManager) {
+      this.gateManager.calmMotion = Boolean(settings.calmMotion);
+    }
     document.documentElement.dataset.calmMotion = String(settings.calmMotion);
 
     this.performanceManager.setTier(settings.qualityTier);
@@ -993,6 +1035,20 @@ export class MenuController {
       }
       this.chordNotesTrack.appendChild(pip);
     });
+  }
+
+  _updateGateHUD(snap) {
+    if (!this.gateStatusBadge || !snap) return;
+    this.gateStatusBadge.classList.toggle('is-unlocking', snap.state === 'unlocking');
+    this.gateStatusBadge.classList.toggle('is-open', snap.state === 'open');
+
+    if (snap.state === 'open') {
+      this.gateStatusBadge.textContent = `✦ ${snap.title} Open`;
+    } else if (snap.state === 'unlocking') {
+      this.gateStatusBadge.textContent = `✦ Unlocking ${snap.title}…`;
+    } else {
+      this.gateStatusBadge.textContent = `Gate: Sealed (${snap.unlockedSeals}/${snap.requiredSeals})`;
+    }
   }
 
   /**

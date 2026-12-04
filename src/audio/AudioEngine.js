@@ -294,6 +294,54 @@ export class AudioEngine {
   }
 
   /**
+   * Play rising rune bell chime as an acoustic gate seal ignites.
+   * @param {number} sealIndex 1-based lit seal number
+   * @param {number} totalSeals
+   */
+  playSealLit(sealIndex = 1, totalSeals = 3) {
+    const base = 523.25 * Math.pow(1.12246, sealIndex);
+    this._recordCue('gate-seal', { sealIndex, totalSeals, frequencyHz: base });
+    if (!this.unlock() || this.settings.muted || this.settings.masterVolume <= 0) return;
+
+    this._triggerVoice({
+      frequency: base,
+      wave: 'sine',
+      overtoneRatio: 2.0,
+      overtoneGain: 0.24,
+      attackSec: 0.015,
+      decaySec: 1.35,
+      gain: 0.18,
+      pan: 0.65,
+      bus: this.sfxGain,
+    });
+  }
+
+  /**
+   * Play triumphant deep sanctuary brass-harp swell when the Acoustic Gate unseals.
+   * @param {string} [gateTitle='Sanctuary Gate']
+   */
+  playGateUnlock(gateTitle = 'Sanctuary Gate') {
+    const fanfare = [196.0, 392.0, 523.25, 659.25, 783.99, 1046.5];
+    this._recordCue('gate-unlock', { gateTitle, frequencies: fanfare });
+    if (!this.unlock() || this.settings.muted || this.settings.masterVolume <= 0) return;
+
+    fanfare.forEach((freq, i) => {
+      this._triggerVoice({
+        frequency: freq,
+        wave: i < 2 ? 'triangle' : 'sine',
+        overtoneRatio: 2.0,
+        overtoneGain: 0.22,
+        attackSec: i < 2 ? 0.06 : 0.02,
+        decaySec: 2.8,
+        gain: i < 2 ? 0.16 : 0.19,
+        pan: 0.45 + (i % 2 === 0 ? 0.12 : -0.12),
+        delaySec: i * 0.09,
+        bus: this.musicGain,
+      });
+    });
+  }
+
+  /**
    * Start or gently release the subtle glass conservatory ambient pad.
    * @param {boolean} active
    */
@@ -450,3 +498,4 @@ export class AudioEngine {
     this.eventBus.emit('audio:cue', this.lastPlayedCue);
   }
 }
+

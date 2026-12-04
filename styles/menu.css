@@ -367,7 +367,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
-  width: min(920px, 100%);
+  width: min(1040px, 100%);
   padding: 0.42rem 1rem;
   border-radius: var(--radius-pill);
   font-size: 0.72rem;
@@ -490,6 +490,29 @@
   border-color: rgba(232, 107, 122, 0.65);
   background: rgba(232, 107, 122, 0.16);
   color: #ffb8c0;
+}
+
+.gate-badge {
+  padding: 0.16rem 0.68rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(201, 164, 92, 0.36);
+  background: rgba(7, 29, 21, 0.72);
+  color: var(--color-gold-bright);
+  transition: border-color var(--duration-fast), background var(--duration-fast), color var(--duration-fast), box-shadow var(--duration-fast);
+}
+
+.gate-badge.is-unlocking {
+  border-color: rgba(247, 233, 198, 0.8);
+  background: rgba(235, 208, 139, 0.24);
+  color: var(--color-gold-pale);
+  box-shadow: 0 0 12px rgba(235, 208, 139, 0.32);
+}
+
+.gate-badge.is-open {
+  border-color: rgba(92, 232, 181, 0.72);
+  background: linear-gradient(135deg, rgba(235, 208, 139, 0.24), rgba(92, 232, 181, 0.2));
+  color: var(--color-gold-pale);
+  box-shadow: 0 0 14px rgba(110, 242, 214, 0.28);
 }
 
 .chamber-header__info {

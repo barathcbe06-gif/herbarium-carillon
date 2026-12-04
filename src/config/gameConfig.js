@@ -11,8 +11,8 @@ export const GAME_CONFIG = deepFreeze({
     title: 'HERBARIUM CARILLON',
     subtitle: 'The Symphony of Forgotten Blooms',
     genre: 'Action-Puzzle',
-    version: '0.12.0',
-    phase: 12,
+    version: '0.13.0',
+    phase: 13,
   },
 
   VIEWPORT: {
@@ -41,6 +41,7 @@ export const GAME_CONFIG = deepFreeze({
     ATMOSPHERE_RAYS: 20,
     PARTICLES_BACK: 30,
     RAIL_NETWORK: 36,
+    ACOUSTIC_GATE: 37,
     RESONANCE_FX: 38,
     MUSIC_VISUALIZER: 39,
     WORLD_MAIN: 40,
@@ -486,6 +487,34 @@ export const GAME_CONFIG = deepFreeze({
           { id: 'w2-step-3', name: 'Dusk Cadence', notes: ['E5', 'G5', 'A5'] },
           { id: 'w2-step-4', name: 'Grand Carillon', notes: ['C5', 'E5', 'G5', 'A5'] },
         ],
+      },
+    },
+  },
+
+  GATES: {
+    unlockDurationSec: 1.3,
+    openDurationSec: 1.15,
+    waveLifetimeSec: 1.4,
+    wings: {
+      'wing-1': {
+        id: 'gate-emerald-arch',
+        title: 'Atrium Chord-Gate',
+        x: 1202,
+        y: 352,
+        width: 102,
+        height: 266,
+        requiredSeals: 3,
+        accent: '#5ce8b5',
+      },
+      'wing-2': {
+        id: 'gate-nocturne-sanctum',
+        title: 'Bell-Dome Sanctum Gate',
+        x: 1202,
+        y: 352,
+        width: 102,
+        height: 266,
+        requiredSeals: 4,
+        accent: '#ffbe5c',
       },
     },
   },

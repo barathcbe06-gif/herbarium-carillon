@@ -51,6 +51,7 @@ HERBARIUM CARILLON/
     │   ├── ChargeResonanceSystem.js # Dynamic charge conflict, resonance & warning engine
     │   ├── CollisionSystem.js  # Spatial rail barrier detection, repulsion & anti-exploit engine
     │   ├── HarmonicMusicManager.js # Chord detection, progressions & wave/ring triggers
+    │   ├── AcousticGateManager.js  # Sanctuary acoustic gate validation & unlock choreography
     │   ├── InteractionManager.js  # Pointer/keyboard selection, drag, strikes & valid/invalid FX
     │   ├── InputManager.js     # Unified keyboard/mouse routing, debounce & repeat guard
     │   └── AssetManager.js     # Manifest loader for images, raw audio & procedural textures
@@ -60,6 +61,7 @@ HERBARIUM CARILLON/
     │   ├── BackgroundRenderer.js   # Nocturnal emerald sky, horizon & volumetric rays
     │   ├── ConservatoryRenderer.js # Multi-layer glasshouse, vines, glowing flora & reflections
     │   ├── RailNetworkRenderer.js  # Botanical circuit rails, splitter prism & alignment badges
+    │   ├── AcousticGateRenderer.js # Arched sanctuary glass doors, rune seals & golden light rays
     │   ├── ChargeResonanceRenderer.js # Harmonic standing-wave bridges & conflict warning arcs
     │   ├── CollisionRenderer.js    # Rail repulsion barriers, shields & affected node highlights
     │   ├── ResonanceVisualizerRenderer.js # Animated sound waves & golden resonance rings
@@ -127,5 +129,6 @@ Then open `http://localhost:8080` in a modern desktop or mobile browser.
 - [x] **Phase 10 – Charge and Resonance Detection:** Distinct animated charge rings (`Solar +`, `Lunar −`, `Harmonic ✦`), `ChargeResonanceSystem` dynamic compatibility & identical-charge detection, shimmering harmonic standing-wave bridges, live crimson warning lightning & clash beacons, interactive polarity legend strip, and live Resonance HUD counter.
 - [x] **Phase 11 – Intelligent Collision System:** Spatial point-to-rail Quadratic Bezier collision detection (`CollisionSystem`), magnetic barrier deflection keeping identically charged nodes off shared rails, affected-node hazard reticles & repulsion shields (`CollisionRenderer`), board invariant audit, and anti-exploit drag/keyboard concurrency locks.
 - [x] **Phase 12 – Harmonic Music & Resonance Visualizer:** Original Web Audio API crystalline bell & celesta synthesis (`AudioEngine`), wing chord progression matching (`HarmonicMusicManager`), animated frequency-modulated sound waves & golden resonance rings (`ResonanceVisualizerRenderer`), synchronized strike/chord particle bursts, chord progression HUD strip, and persisted volume + mute controls.
-- [ ] **Phase 13+:** Upcoming acoustic gate unlocking, spore pressure, and scoring HUD phases.
+- [x] **Phase 13 – Cinematic Acoustic Gates:** Ornate Art-Nouveau stained-glass sanctuary portals (`AcousticGateRenderer`), multi-seal chord progression validation (`AcousticGateManager`), counter-rotating brass locking mandalas, golden volumetric light shafts, shockwave rings, sunburst particle fountains, celebratory Web Audio brass-harp swells, and live Gate status HUD pill.
+- [ ] **Phase 14+:** Upcoming drifting spore hazards, scoring, timer, and end-game telemetry phases.
 

@@ -10,6 +10,7 @@ import { ChargeResonanceSystem } from './core/ChargeResonanceSystem.js';
 import { CollisionSystem } from './core/CollisionSystem.js';
 import { AudioEngine } from './audio/AudioEngine.js';
 import { HarmonicMusicManager } from './core/HarmonicMusicManager.js';
+import { AcousticGateManager } from './core/AcousticGateManager.js';
 import { CarillonNodeManager } from './core/CarillonNodeManager.js';
 import { InteractionManager } from './core/InteractionManager.js';
 import { InputManager } from './core/InputManager.js';
@@ -17,6 +18,7 @@ import { BackgroundRenderer } from './render/BackgroundRenderer.js';
 import { ConservatoryRenderer } from './render/ConservatoryRenderer.js';
 import { MenuArtworkRenderer } from './render/MenuArtworkRenderer.js';
 import { RailNetworkRenderer } from './render/RailNetworkRenderer.js';
+import { AcousticGateRenderer } from './render/AcousticGateRenderer.js';
 import { ChargeResonanceRenderer } from './render/ChargeResonanceRenderer.js';
 import { ResonanceVisualizerRenderer } from './render/ResonanceVisualizerRenderer.js';
 import { CollisionRenderer } from './render/CollisionRenderer.js';
@@ -27,7 +29,7 @@ import { MenuController } from './ui/MenuController.js';
 import { requireElement, setText } from './utils/dom.js';
 
 /**
- * Bootstrap Herbarium Carillon Phase 12: Harmonic Music & Resonance Visualizer.
+ * Bootstrap Herbarium Carillon Phase 13: Cinematic Acoustic Gates.
  */
 async function bootstrap() {
   const stageElement = requireElement('#stage-root');
@@ -70,6 +72,13 @@ async function bootstrap() {
     railManager,
     collisionSystem,
   });
+  const gateManager = new AcousticGateManager({
+    config: GAME_CONFIG,
+    eventBus,
+    audioEngine,
+    particleSystem,
+    chargeSystem,
+  });
   const carillonManager = new CarillonNodeManager({
     config: GAME_CONFIG,
     eventBus,
@@ -82,6 +91,10 @@ async function bootstrap() {
     config: GAME_CONFIG,
     railManager,
     carillonManager,
+  });
+  const gateRenderer = new AcousticGateRenderer({
+    config: GAME_CONFIG,
+    gateManager,
   });
   const chargeRenderer = new ChargeResonanceRenderer({
     config: GAME_CONFIG,
@@ -138,6 +151,7 @@ async function bootstrap() {
     collisionSystem,
     audioEngine,
     musicManager,
+    gateManager,
   });
 
   eventBus.on('performance:metrics', (snap) => {
@@ -158,6 +172,7 @@ async function bootstrap() {
   }
   canvasEngine.registerLayer(menuArtwork.getLayer());
   canvasEngine.registerLayer(railRenderer.getLayer());
+  canvasEngine.registerLayer(gateRenderer.getLayer());
   canvasEngine.registerLayer(chargeRenderer.getLayer());
   canvasEngine.registerLayer(visualizerRenderer.getLayer());
   canvasEngine.registerLayer(flowerShowcase.getLayer());
@@ -193,7 +208,9 @@ async function bootstrap() {
       collisionSystem,
       audioEngine,
       musicManager,
+      gateManager,
       chargeRenderer,
+      gateRenderer,
       visualizerRenderer,
       collisionRenderer,
       railRenderer,
