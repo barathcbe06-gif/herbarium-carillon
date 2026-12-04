@@ -255,7 +255,7 @@ export class AudioEngine {
       this.playDissonance();
       return;
     }
-    this._recordCue('snap-valid', { frequencyHz: 698.46 });
+    this._recordCue('snap-valid', { frequencyHz: 698.46, harmonyHz: 1046.5 });
     if (!this.unlock() || this.settings.muted || this.settings.masterVolume <= 0) return;
 
     this._triggerVoice({
@@ -264,9 +264,21 @@ export class AudioEngine {
       overtoneRatio: 2.0,
       overtoneGain: 0.16,
       attackSec: 0.005,
-      decaySec: 0.38,
-      gain: 0.12,
+      decaySec: 0.36,
+      gain: 0.11,
       pan: 0,
+      bus: this.sfxGain,
+    });
+    this._triggerVoice({
+      frequency: 1046.5,
+      wave: 'sine',
+      overtoneRatio: 2.0,
+      overtoneGain: 0.1,
+      attackSec: 0.006,
+      decaySec: 0.28,
+      gain: 0.065,
+      pan: 0.12,
+      delaySec: 0.032,
       bus: this.sfxGain,
     });
   }

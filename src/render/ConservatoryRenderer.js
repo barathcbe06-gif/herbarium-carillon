@@ -202,7 +202,7 @@ export class ConservatoryRenderer {
         ctx.closePath();
         ctx.fill();
 
-        // Subtle curved glass skylight highlight arcs
+        // Subtle curved glass skylight highlight arcs & counter-reflection prism
         ctx.strokeStyle = `rgba(247, 233, 198, ${0.06 + breath * 0.04})`;
         ctx.lineWidth = 2.2;
         ctx.beginPath();
@@ -211,6 +211,12 @@ export class ConservatoryRenderer {
 
         ctx.beginPath();
         ctx.ellipse(w * 0.5 + px * 0.2, h * 0.48, w * 0.42, h * 0.39, 0, Math.PI * 1.62, Math.PI * 1.86);
+        ctx.stroke();
+
+        ctx.strokeStyle = isAmber ? `rgba(168, 139, 255, ${0.05 + breath * 0.03})` : `rgba(110, 242, 214, ${0.05 + breath * 0.03})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(w * 0.5 - px * 0.15, h * 0.5, w * 0.44, h * 0.41, 0, Math.PI * 1.24, Math.PI * 1.38);
         ctx.stroke();
 
         ctx.restore();

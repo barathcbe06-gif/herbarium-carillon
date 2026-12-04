@@ -729,12 +729,21 @@ export class FlowerRenderer {
       ctx.fill();
     }
 
-    // Precision antique-gold heart seal
+    // Precision antique-gold heart seal & luminous dew-spark catchlight
     ctx.strokeStyle = palette.rim;
     ctx.lineWidth = 1.25;
     ctx.beginPath();
     ctx.arc(0, 0, coreR * 0.72, 0, Math.PI * 2);
     ctx.stroke();
+
+    if (flower.strikeIntensity > 0.04 || flower.hoverLevel > 0.15) {
+      ctx.strokeStyle = '#fff9e6';
+      ctx.globalAlpha = clamp(flower.strikeIntensity * 0.75 + flower.hoverLevel * 0.25, 0, 0.85);
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(0, 0, coreR * 1.18, -Math.PI * 0.8, -Math.PI * 0.15);
+      ctx.stroke();
+    }
 
     ctx.restore();
   }

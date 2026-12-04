@@ -453,11 +453,12 @@ export class FlowerNode {
     this._recoilVelocity += accel * dt;
     this.recoilScale = clamp(this.recoilScale + this._recoilVelocity * dt, 0.72, 1.32);
 
-    // 4. Idle breathing & charge orbital rotation
+    // 4. Idle breathing, strike shimmer & charge orbital rotation
     const breathWave = Math.sin(elapsed * 2.1 * motion + this.phaseOffset);
     this.breathScale = 1 + breathWave * (0.032 + this.resonanceLevel * 0.02);
-    this.petalFlutter = Math.sin(elapsed * 1.45 * motion + this.phaseOffset * 1.3) * 0.045;
-    this.ringAngle += dt * (0.35 + this.hoverLevel * 0.45 + this.resonanceLevel * 0.65) * motion;
+    const strikeVibrato = Math.sin(elapsed * 18.5 * motion + this.phaseOffset) * this.strikeIntensity * 0.065;
+    this.petalFlutter = Math.sin(elapsed * 1.45 * motion + this.phaseOffset * 1.3) * 0.045 + strikeVibrato;
+    this.ringAngle += dt * (0.35 + this.hoverLevel * 0.45 + this.resonanceLevel * 0.65 + this.strikeIntensity * 0.75) * motion;
 
     // 5. Periodic gentle aura ripple while resonating
     if (this.state === FLOWER_STATES.RESONATING && Math.random() < dt * 1.5) {

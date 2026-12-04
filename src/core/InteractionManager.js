@@ -70,6 +70,15 @@ export class InteractionManager {
   }
 
   /**
+   * Clear transient tap ripples, connection arcs, and floating status text on scene reset.
+   */
+  clearEffects() {
+    this.tapRipples = [];
+    this.connectionArcs = [];
+    this.floatingLabels = [];
+  }
+
+  /**
    * Switch interaction mode ('free' | 'polarity-pair').
    * @param {'free' | 'polarity-pair'} mode
    */
@@ -502,7 +511,10 @@ export class InteractionManager {
    * @returns {Object}
    */
   selectSlot(slotIndex) {
-    if (!this.enabled || slotIndex < 0 || slotIndex >= this.targets.length) {
+    if (!this.enabled) {
+      return { action: 'ignored', valid: false, flower: null, message: '' };
+    }
+    if (slotIndex < 0 || slotIndex >= this.targets.length) {
       return { action: 'invalid-slot', valid: false, flower: null, message: 'No bloom in slot' };
     }
     if (this._dragState?.active) {

@@ -15,6 +15,7 @@ export class TransitionManager {
 
     this.phase = 'idle'; // 'idle' | 'out' | 'in'
     this.style = config.TRANSITIONS.defaultStyle;
+    this.accentKey = 'emerald';
     this.progress = 0; // 0 = completely open/clear, 1 = completely veiled
     this._timer = 0;
     this._durationOut = config.TRANSITIONS.durationOutSec;
@@ -42,6 +43,14 @@ export class TransitionManager {
    */
   get isActive() {
     return this.phase !== 'idle';
+  }
+
+  /**
+   * Align screen transition curtain palette with active conservatory wing ('emerald' | 'amber').
+   * @param {string} accentKey
+   */
+  setAccent(accentKey = 'emerald') {
+    this.accentKey = accentKey === 'amber' ? 'amber' : 'emerald';
   }
 
   /**
@@ -157,33 +166,46 @@ export class TransitionManager {
   _renderIrisBloom(ctx, metrics) {
     const { cssWidth: w, cssHeight: h } = metrics;
     const { emerald, gold } = this.config.PALETTE;
+    const isAmber = this.accentKey === 'amber';
+    const outerStop = isAmber ? 'rgba(19, 12, 41, ' : 'rgba(7, 29, 21, ';
+    const abyssColor = isAmber ? '#060312' : emerald.abyss;
+    const clearStop = isAmber ? 'rgba(6, 3, 18, 0)' : 'rgba(3, 13, 9, 0)';
     const cx = w * 0.5;
     const cy = h * 0.5;
     const maxRadius = Math.hypot(w, h) * 0.62;
     const openRadius = Math.max(0, maxRadius * (1 - this.progress));
 
-    // Outer deep emerald eclipse mask via radial fill around open aperture
+    // Radial sanctuary iris veil tuned to active wing twilight/emerald atmosphere
     const irisGrad = ctx.createRadialGradient(cx, cy, openRadius * 0.72, cx, cy, Math.max(2, openRadius + 95));
-    irisGrad.addColorStop(0, 'rgba(3, 13, 9, 0)');
-    irisGrad.addColorStop(0.65, `rgba(7, 29, 21, ${0.86 * this.progress})`);
-    irisGrad.addColorStop(1, emerald.abyss);
+    irisGrad.addColorStop(0, clearStop);
+    irisGrad.addColorStop(0.65, `${outerStop}${0.88 * this.progress})`);
+    irisGrad.addColorStop(1, abyssColor);
 
     ctx.fillStyle = irisGrad;
     ctx.fillRect(0, 0, w, h);
 
     // Subtle global darken at full peak
     if (this.progress > 0.75) {
-      ctx.fillStyle = `rgba(3, 13, 9, ${(this.progress - 0.75) * 4 * 0.85})`;
+      ctx.fillStyle = isAmber
+        ? `rgba(6, 3, 18, ${(this.progress - 0.75) * 4 * 0.85})`
+        : `rgba(3, 13, 9, ${(this.progress - 0.75) * 4 * 0.85})`;
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Antique gold harmonic aperture ring
+    // Double filigree antique-gold aperture ring
     if (openRadius > 4 && openRadius < maxRadius * 0.96) {
       ctx.strokeStyle = gold.bright;
-      ctx.globalAlpha = Math.sin(this.progress * Math.PI) * 0.65;
+      ctx.globalAlpha = Math.sin(this.progress * Math.PI) * 0.68;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.arc(cx, cy, openRadius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = isAmber ? 'rgba(168, 139, 255, 0.55)' : gold.pale;
+      ctx.globalAlpha = Math.sin(this.progress * Math.PI) * 0.36;
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.arc(cx, cy, openRadius + 8, 0, Math.PI * 2);
       ctx.stroke();
     }
   }
@@ -194,23 +216,24 @@ export class TransitionManager {
   _renderEmeraldCurtain(ctx, metrics) {
     const { cssWidth: w, cssHeight: h } = metrics;
     const { emerald, gold } = this.config.PALETTE;
+    const isAmber = this.accentKey === 'amber';
     const halfPanel = (w * 0.52) * this.progress;
 
     const leftGrad = ctx.createLinearGradient(0, 0, halfPanel, 0);
-    leftGrad.addColorStop(0, emerald.abyss);
-    leftGrad.addColorStop(1, emerald.deep);
+    leftGrad.addColorStop(0, isAmber ? '#060312' : emerald.abyss);
+    leftGrad.addColorStop(1, isAmber ? '#1a0f33' : emerald.deep);
     ctx.fillStyle = leftGrad;
     ctx.fillRect(0, 0, halfPanel, h);
 
     const rightGrad = ctx.createLinearGradient(w, 0, w - halfPanel, 0);
-    rightGrad.addColorStop(0, emerald.abyss);
-    rightGrad.addColorStop(1, emerald.deep);
+    rightGrad.addColorStop(0, isAmber ? '#060312' : emerald.abyss);
+    rightGrad.addColorStop(1, isAmber ? '#1a0f33' : emerald.deep);
     ctx.fillStyle = rightGrad;
     ctx.fillRect(w - halfPanel, 0, halfPanel, h);
 
     ctx.strokeStyle = gold.bright;
-    ctx.globalAlpha = clamp(this.progress * 1.4, 0, 0.75);
-    ctx.lineWidth = 1.5;
+    ctx.globalAlpha = clamp(this.progress * 1.4, 0, 0.78);
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(halfPanel, 0);
     ctx.lineTo(halfPanel, h);

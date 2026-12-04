@@ -352,6 +352,20 @@ export class AcousticGateRenderer {
     ctx.fillRect(x - width * 0.56, y + height * 0.5 - 6, width * 1.12, 10);
     ctx.strokeRect(x - width * 0.56, y + height * 0.5 - 6, width * 1.12, 10);
 
+    // Ornate zenith keystone medallion pulsing gently once seals awaken
+    const litCount = seals.filter((s) => s.glow > 0.25).length;
+    if (litCount > 0 || this.gateManager.state !== GATE_STATES.LOCKED) {
+      const kPulse = 0.55 + 0.45 * Math.sin(elapsed * 4.2);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = this.gateManager.state === GATE_STATES.OPEN ? gold.pale : gold.bright;
+      ctx.globalAlpha = clamp(0.18 + litCount * 0.1 + kPulse * 0.14, 0, 0.72);
+      ctx.beginPath();
+      ctx.arc(x, y - height * 0.5 + 3, 10 + kPulse * 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Connecting golden arc across ignited seals
     if (seals.some((s) => s.glow > 0.1)) {
       ctx.strokeStyle = gold.bright;

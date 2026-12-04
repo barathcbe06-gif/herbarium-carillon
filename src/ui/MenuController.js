@@ -492,6 +492,7 @@ export class MenuController {
         this._switchScreen('menu');
         this.menuArtwork.setFocalPoint(0.69, 0.5);
         if (this.interactionManager) {
+          this.interactionManager.clearEffects();
           this.interactionManager.setEnabled(false);
         }
         if (this.chargeSystem) {
@@ -667,6 +668,9 @@ export class MenuController {
       this.pauseWingLabel.textContent = `Conservatory ${level.roman} · Paused`;
     }
     this.menuArtwork.setAccent(level.accent);
+    if (this.transitionManager?.setAccent) {
+      this.transitionManager.setAccent(level.accent);
+    }
     if (this.backgroundRenderer) {
       this.backgroundRenderer.setAccent(level.accent);
     }
@@ -968,6 +972,7 @@ export class MenuController {
 
   _toggleInteractionMode() {
     if (!this.interactionManager) return;
+    if (this.gameStateManager && !this.gameStateManager.isPlayable()) return;
     const nextMode = this.interactionManager.mode === 'free' ? 'polarity-pair' : 'free';
     this.interactionManager.setMode(nextMode);
     const modeBtn = document.querySelector('#btn-interaction-mode');
@@ -984,6 +989,7 @@ export class MenuController {
 
   _triggerBloomAll() {
     if (!this.flowerShowcase) return;
+    if (this.gameStateManager && !this.gameStateManager.isPlayable()) return;
     this.flowerShowcase.activateWithBloom();
     if (this.sporeManager) {
       this.sporeManager.disperseActiveClouds();
@@ -993,10 +999,11 @@ export class MenuController {
 
   _toggleResonanceAll() {
     if (!this.flowerShowcase) return;
+    if (this.gameStateManager && !this.gameStateManager.isPlayable()) return;
     const active = this.flowerShowcase.toggleResonance();
     const resonateBtn = document.querySelector('#btn-resonate-all');
     if (resonateBtn) {
-      resonateBtn.textContent = active ? 'Stop Resonance' : 'Resonate';
+      resonateBtn.textContent = active ? 'Stop Resonance' : 'Resonate (R)';
     }
     this._setSpecimenFeedback(
       active
@@ -1588,8 +1595,11 @@ export class MenuController {
     this.musicManager?.loadWing(wingId);
     this.sporeManager?.loadWing(wingId);
     this.flowerShowcase?.activateWithBloom();
+    this.interactionManager?.clearEffects?.();
     this.interactionManager?.setTargets(this.carillonManager?.nodes || []);
     this.interactionManager?.setEnabled(!showIntro);
+    const resonateBtn = document.querySelector('#btn-resonate-all');
+    if (resonateBtn) resonateBtn.textContent = 'Resonate (R)';
     this.scoreManager?.resetForWing(wingId);
     this.levelDirector?.startLevel(wingId, { skipIntro: !showIntro });
     if (this.chargeSystem) this._updateResonanceHUD(this.chargeSystem.metrics);
