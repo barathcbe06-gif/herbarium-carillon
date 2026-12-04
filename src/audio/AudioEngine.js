@@ -57,48 +57,75 @@ const SPECIES_TIMBRES = Object.freeze({
 
 const BOTANICAL_MUSIC_THEMES = Object.freeze({
   menu: {
-    stepMs: 920,
+    stepMs: 840,
     padFrequencies: [196.0, 293.66],
-    padGain: 0.018,
+    padGain: 0.017,
+    // 16-beat Glasshouse Nocturne in C Lydian with gentle breathing rests (null)
     arpeggio: [
-      { freq: 523.25, wave: 'sine', gain: 0.032, decaySec: 2.1, pan: -0.25 },
-      { freq: 659.25, wave: 'sine', gain: 0.026, decaySec: 1.8, pan: 0.18 },
-      { freq: 783.99, wave: 'sine', gain: 0.028, decaySec: 2.0, pan: -0.1 },
-      { freq: 987.77, wave: 'sine', gain: 0.022, decaySec: 2.2, pan: 0.28 },
-      { freq: 587.33, wave: 'sine', gain: 0.026, decaySec: 1.9, pan: -0.22 },
-      { freq: 783.99, wave: 'sine', gain: 0.028, decaySec: 2.0, pan: 0.14 },
-      { freq: 659.25, wave: 'sine', gain: 0.024, decaySec: 1.8, pan: -0.15 },
-      { freq: 523.25, wave: 'triangle', gain: 0.02, decaySec: 2.2, pan: 0.08 },
+      { freq: 392.0, wave: 'sine', gain: 0.026, decaySec: 2.2, pan: -0.24 },
+      { freq: 493.88, wave: 'sine', gain: 0.024, decaySec: 1.9, pan: 0.18 },
+      { freq: 659.25, wave: 'sine', gain: 0.026, decaySec: 2.1, pan: -0.1 },
+      null,
+      { freq: 587.33, wave: 'sine', gain: 0.024, decaySec: 1.9, pan: 0.25 },
+      { freq: 739.99, wave: 'sine', gain: 0.02, decaySec: 2.3, pan: -0.18 },
+      { freq: 659.25, wave: 'sine', gain: 0.024, decaySec: 2.0, pan: 0.14 },
+      null,
+      { freq: 349.23, wave: 'triangle', gain: 0.02, decaySec: 2.2, pan: -0.22 },
+      { freq: 523.25, wave: 'sine', gain: 0.026, decaySec: 2.0, pan: 0.16 },
+      { freq: 659.25, wave: 'sine', gain: 0.024, decaySec: 2.1, pan: -0.12 },
+      { freq: 880.0, wave: 'sine', gain: 0.018, decaySec: 2.3, pan: 0.28 },
+      { freq: 783.99, wave: 'sine', gain: 0.024, decaySec: 2.1, pan: -0.15 },
+      { freq: 587.33, wave: 'sine', gain: 0.022, decaySec: 1.9, pan: 0.12 },
+      { freq: 493.88, wave: 'triangle', gain: 0.018, decaySec: 2.2, pan: -0.08 },
+      null,
     ],
   },
   'wing-1': {
-    stepMs: 760,
+    stepMs: 740,
     padFrequencies: [261.63, 392.0],
-    padGain: 0.02,
+    padGain: 0.018,
+    // 16-beat Forgotten Greenhouse Pastorale sitting softly around foreground chimes
     arpeggio: [
-      { freq: 523.25, wave: 'sine', gain: 0.034, decaySec: 1.8, pan: -0.28 },
-      { freq: 659.25, wave: 'sine', gain: 0.03, decaySec: 1.7, pan: 0.22 },
-      { freq: 783.99, wave: 'sine', gain: 0.032, decaySec: 1.9, pan: -0.08 },
-      { freq: 1046.5, wave: 'sine', gain: 0.022, decaySec: 2.1, pan: 0.32 },
-      { freq: 880.0, wave: 'sine', gain: 0.028, decaySec: 1.8, pan: -0.18 },
-      { freq: 659.25, wave: 'sine', gain: 0.028, decaySec: 1.7, pan: 0.15 },
-      { freq: 587.33, wave: 'triangle', gain: 0.024, decaySec: 1.9, pan: -0.2 },
-      { freq: 783.99, wave: 'sine', gain: 0.03, decaySec: 2.0, pan: 0.2 },
+      { freq: 329.63, wave: 'sine', gain: 0.025, decaySec: 1.9, pan: -0.28 },
+      { freq: 392.0, wave: 'sine', gain: 0.026, decaySec: 1.8, pan: 0.2 },
+      { freq: 493.88, wave: 'sine', gain: 0.024, decaySec: 2.0, pan: -0.1 },
+      { freq: 659.25, wave: 'sine', gain: 0.022, decaySec: 2.1, pan: 0.26 },
+      { freq: 587.33, wave: 'triangle', gain: 0.02, decaySec: 1.9, pan: -0.18 },
+      null,
+      { freq: 440.0, wave: 'sine', gain: 0.024, decaySec: 1.8, pan: 0.16 },
+      { freq: 392.0, wave: 'sine', gain: 0.022, decaySec: 2.0, pan: -0.22 },
+      { freq: 293.66, wave: 'triangle', gain: 0.02, decaySec: 2.1, pan: 0.14 },
+      { freq: 440.0, wave: 'sine', gain: 0.024, decaySec: 1.9, pan: -0.16 },
+      { freq: 523.25, wave: 'sine', gain: 0.024, decaySec: 2.0, pan: 0.22 },
+      null,
+      { freq: 659.25, wave: 'sine', gain: 0.022, decaySec: 2.1, pan: -0.12 },
+      { freq: 587.33, wave: 'sine', gain: 0.02, decaySec: 1.9, pan: 0.18 },
+      { freq: 493.88, wave: 'sine', gain: 0.022, decaySec: 2.0, pan: -0.2 },
+      { freq: 392.0, wave: 'triangle', gain: 0.018, decaySec: 2.2, pan: 0.1 },
     ],
   },
   'wing-2': {
-    stepMs: 680,
+    stepMs: 660,
     padFrequencies: [220.0, 329.63],
-    padGain: 0.021,
+    padGain: 0.019,
+    // 16-beat Twilight Sanctuary nocturnal motif with complementary phrasing
     arpeggio: [
-      { freq: 440.0, wave: 'sine', gain: 0.032, decaySec: 1.75, pan: -0.3 },
-      { freq: 587.33, wave: 'sine', gain: 0.028, decaySec: 1.7, pan: 0.26 },
-      { freq: 739.99, wave: 'sine', gain: 0.03, decaySec: 1.9, pan: -0.12 },
-      { freq: 987.77, wave: 'sine', gain: 0.024, decaySec: 2.0, pan: 0.34 },
-      { freq: 659.25, wave: 'triangle', gain: 0.024, decaySec: 1.65, pan: -0.22 },
-      { freq: 880.0, wave: 'sine', gain: 0.028, decaySec: 1.85, pan: 0.18 },
-      { freq: 739.99, wave: 'sine', gain: 0.026, decaySec: 1.8, pan: -0.1 },
-      { freq: 523.25, wave: 'sine', gain: 0.026, decaySec: 1.95, pan: 0.14 },
+      { freq: 293.66, wave: 'triangle', gain: 0.022, decaySec: 1.9, pan: -0.3 },
+      { freq: 440.0, wave: 'sine', gain: 0.025, decaySec: 1.8, pan: 0.26 },
+      { freq: 587.33, wave: 'sine', gain: 0.024, decaySec: 1.95, pan: -0.12 },
+      { freq: 739.99, wave: 'sine', gain: 0.021, decaySec: 2.1, pan: 0.32 },
+      { freq: 659.25, wave: 'sine', gain: 0.022, decaySec: 1.8, pan: -0.22 },
+      null,
+      { freq: 493.88, wave: 'sine', gain: 0.024, decaySec: 1.85, pan: 0.18 },
+      { freq: 440.0, wave: 'triangle', gain: 0.02, decaySec: 1.9, pan: -0.14 },
+      { freq: 261.63, wave: 'triangle', gain: 0.02, decaySec: 2.0, pan: 0.2 },
+      { freq: 392.0, wave: 'sine', gain: 0.024, decaySec: 1.9, pan: -0.24 },
+      { freq: 523.25, wave: 'sine', gain: 0.023, decaySec: 2.0, pan: 0.16 },
+      null,
+      { freq: 659.25, wave: 'sine', gain: 0.022, decaySec: 1.95, pan: -0.1 },
+      { freq: 587.33, wave: 'sine', gain: 0.021, decaySec: 1.85, pan: 0.24 },
+      { freq: 440.0, wave: 'sine', gain: 0.022, decaySec: 2.0, pan: -0.18 },
+      { freq: 329.63, wave: 'triangle', gain: 0.018, decaySec: 2.15, pan: 0.12 },
     ],
   },
 });
@@ -133,6 +160,8 @@ export class AudioEngine {
     this.ctx = null;
     this.masterGain = null;
     this.musicGain = null;
+    this._musicDuckGain = null;
+    this._musicBedFilter = null;
     this.sfxGain = null;
     this.preMasterMix = null;
     this.reverbSend = null;
@@ -143,6 +172,7 @@ export class AudioEngine {
     this._musicMood = 'menu';
     this._activePlayingMood = null;
     this._musicTimerId = null;
+    this._duckTimerId = null;
     this._musicStepIndex = 0;
 
     this._activeVoices = new Set();
@@ -471,6 +501,7 @@ export class AudioEngine {
 
     if (!this.unlock() || !this._canPlaySfx()) return;
 
+    this._duckMusic(options.stepMatch ? 0.48 : 0.62, 0.72);
     const gainMul = options.stepMatch ? 0.34 : 0.28;
     this._triggerVoice({
       frequency: freq,
@@ -566,6 +597,7 @@ export class AudioEngine {
 
     if (!this.unlock() || !this._canPlaySfx()) return;
 
+    this._duckMusic(0.36, 1.45);
     const list = notes.length > 0 ? notes : [{ x: 640, frequencyHz: 523.25 }];
 
     // Warm grounding octave-below bass bed beneath the resolved harmony
@@ -646,6 +678,7 @@ export class AudioEngine {
 
     if (!this.unlock() || !this._canPlaySfx()) return;
 
+    this._duckMusic(0.32, 1.8);
     this._triggerVoice({
       frequency: 261.63,
       wave: 'triangle',
@@ -752,6 +785,7 @@ export class AudioEngine {
     this._recordCue('gate-seal', { sealIndex, totalSeals, frequencyHz: base });
     if (!this.unlock() || !this._canPlaySfx()) return;
 
+    this._duckMusic(0.55, 0.85);
     this._triggerVoice({
       frequency: base * 0.5,
       wave: 'triangle',
@@ -899,6 +933,7 @@ export class AudioEngine {
     this._recordCue('gate-unlock', { gateTitle, frequencies: fanfare });
     if (!this.unlock() || !this._canPlaySfx()) return;
 
+    this._duckMusic(0.34, 1.75);
     // Antique brass tumbler disengage click/thrum
     this._triggerVoice({
       frequency: 146.83,
@@ -968,6 +1003,7 @@ export class AudioEngine {
     this._recordCue('level-complete', { wingTitle, frequencies: cadence });
     if (!this.unlock() || !this._canPlaySfx()) return;
 
+    this._duckMusic(0.3, 1.9);
     cadence.forEach((freq, i) => {
       this._triggerVoice({
         frequency: freq,
@@ -993,6 +1029,7 @@ export class AudioEngine {
     this._recordCue('grand-victory', { frequencies: arpeggio });
     if (!this.unlock() || !this._canPlaySfx()) return;
 
+    this._duckMusic(0.28, 2.2);
     arpeggio.forEach((freq, i) => {
       this._triggerVoice({
         frequency: freq,
@@ -1018,6 +1055,7 @@ export class AudioEngine {
     this._recordCue('game-over', { frequencies: cadence });
     if (!this.unlock() || !this._canPlaySfx()) return;
 
+    this._duckMusic(0.3, 1.9);
     cadence.forEach((freq, i) => {
       this._triggerVoice({
         frequency: freq,
@@ -1065,9 +1103,40 @@ export class AudioEngine {
     this.ctx = null;
     this.masterGain = null;
     this.musicGain = null;
+    this._musicDuckGain = null;
+    this._musicBedFilter = null;
     this.sfxGain = null;
     this.preMasterMix = null;
     this.reverbSend = null;
+  }
+
+  /**
+   * Smoothly dip background music bed briefly while foreground chords, strikes,
+   * or gate fanfares ring out so music never interferes with gameplay SFX.
+   * @param {number} [targetLevel=0.5]
+   * @param {number} [holdSec=0.9]
+   */
+  _duckMusic(targetLevel = 0.5, holdSec = 0.9) {
+    if (!this.ctx || !this._musicDuckGain || this.ctx.state === 'closed') return;
+    const now = this.ctx.currentTime;
+    const duckGain = clamp(targetLevel, 0.2, 1);
+
+    this._musicDuckGain.gain.cancelScheduledValues?.(now);
+    this._musicDuckGain.gain.setTargetAtTime(duckGain, now, 0.045);
+
+    if (this._duckTimerId !== null) {
+      clearTimeout(this._duckTimerId);
+    }
+    this._duckTimerId = setTimeout(() => {
+      this._duckTimerId = null;
+      if (this.ctx && this._musicDuckGain && this.ctx.state !== 'closed') {
+        this._musicDuckGain.gain.setTargetAtTime(1.0, this.ctx.currentTime, 0.32);
+      }
+    }, Math.max(120, Math.round(holdSec * 1000)));
+
+    if (typeof this._duckTimerId?.unref === 'function') {
+      this._duckTimerId.unref();
+    }
   }
 
   _canPlayMusic() {
@@ -1105,6 +1174,13 @@ export class AudioEngine {
 
     this.masterGain = ctx.createGain();
     this.musicGain = ctx.createGain();
+    this._musicDuckGain = ctx.createGain();
+    this._musicBedFilter =
+      typeof ctx.createBiquadFilter === 'function' ? ctx.createBiquadFilter() : null;
+    if (this._musicBedFilter) {
+      this._musicBedFilter.type = 'lowpass';
+      this._musicBedFilter.frequency.value = 2150;
+    }
     this.sfxGain = ctx.createGain();
     this.preMasterMix = ctx.createGain();
 
@@ -1120,6 +1196,12 @@ export class AudioEngine {
     this.reverbSend = ctx.createGain();
     this.reverbSend.gain.value = 0.28;
 
+    if (this._musicBedFilter) {
+      this._musicDuckGain.connect(this._musicBedFilter);
+      this._musicBedFilter.connect(this.musicGain);
+    } else {
+      this._musicDuckGain.connect(this.musicGain);
+    }
     this.musicGain.connect(this.preMasterMix);
     this.sfxGain.connect(this.preMasterMix);
 
@@ -1135,6 +1217,8 @@ export class AudioEngine {
     compressor.connect(ctx.destination);
 
     this._graphNodes = [
+      this._musicDuckGain,
+      ...(this._musicBedFilter ? [this._musicBedFilter] : []),
       this.musicGain,
       this.sfxGain,
       this.preMasterMix,
@@ -1181,6 +1265,7 @@ export class AudioEngine {
       this.musicGain.gain.setTargetAtTime(targetMusicGain, now + 0.08, 0.22);
     }
 
+    const padBus = this._musicDuckGain || this.musicGain;
     for (const freq of theme.padFrequencies) {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -1189,9 +1274,9 @@ export class AudioEngine {
       gain.gain.setValueAtTime(0.0001, now);
       gain.gain.exponentialRampToValueAtTime(theme.padGain, now + 1.4);
       osc.connect(gain);
-      gain.connect(this.musicGain);
+      gain.connect(padBus);
 
-      const voice = { osc, gain, disconnected: false };
+      const voice = { osc, gain, baseGain: theme.padGain, disconnected: false };
       osc.onended = () => {
         if (voice.disconnected) return;
         voice.disconnected = true;
@@ -1207,7 +1292,7 @@ export class AudioEngine {
       this._ambientVoices.push(voice);
     }
 
-    // Play opening celesta bloom immediately, then tick cleanly on single interval
+    // Play opening celesta bloom immediately, then tick smoothly on single interval
     this._scheduleMusicStep(theme);
     this._musicTimerId = setInterval(() => {
       if (!this._ambientActive || !this._canPlayMusic() || !this.ctx || this.ctx.state === 'closed') {
@@ -1224,21 +1309,39 @@ export class AudioEngine {
   }
 
   _scheduleMusicStep(theme) {
-    if (!this.ctx || !this.musicGain || this.ctx.state === 'closed') return;
+    const targetBus = this._musicDuckGain || this.musicGain;
+    if (!this.ctx || !targetBus || this.ctx.state === 'closed') return;
+
+    // Gentle organic pad breath every half-phrase (8 beats)
+    if (this._musicStepIndex % 8 === 0 && this._ambientVoices.length > 0) {
+      const now = this.ctx.currentTime;
+      const swell = (this._musicStepIndex % 16 === 0) ? 1.12 : 0.88;
+      for (const v of this._ambientVoices) {
+        try {
+          v.gain.gain.setTargetAtTime(v.baseGain * swell, now, 0.8);
+        } catch {
+          // Ignore gain automation failure on closed nodes
+        }
+      }
+    }
+
     const notes = theme.arpeggio;
     const note = notes[this._musicStepIndex % notes.length];
     this._musicStepIndex = (this._musicStepIndex + 1) % notes.length;
+    if (!note) return;
 
     this._triggerVoice({
       frequency: note.freq,
       wave: note.wave,
       overtoneRatio: 2.0,
-      overtoneGain: 0.14,
-      attackSec: 0.06,
+      overtoneGain: 0.13,
+      cutoffStartHz: 1850,
+      cutoffEndHz: 1050,
+      attackSec: 0.065,
       decaySec: note.decaySec,
       gain: note.gain,
       pan: note.pan,
-      bus: this.musicGain,
+      bus: targetBus,
     });
   }
 
@@ -1246,6 +1349,10 @@ export class AudioEngine {
     if (this._musicTimerId !== null) {
       clearInterval(this._musicTimerId);
       this._musicTimerId = null;
+    }
+    if (this._duckTimerId !== null) {
+      clearTimeout(this._duckTimerId);
+      this._duckTimerId = null;
     }
     this._activePlayingMood = null;
     this._stopAmbientVoices();

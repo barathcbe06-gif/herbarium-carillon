@@ -165,6 +165,15 @@
 
         <div class="menu-quick-controls">
           <button
+            id="btn-menu-music"
+            type="button"
+            class="btn-menu-sound btn-menu-music font-mono"
+            aria-pressed="true"
+            aria-label="Toggle Background Music ON or OFF"
+          >
+            Music: ON
+          </button>
+          <button
             id="btn-menu-sound"
             type="button"
             class="btn-menu-sound font-mono"
@@ -516,21 +525,39 @@
             All botanical resonance timers and animations are gently held.
           </p>
 
-          <div class="pause-audio-bar font-mono" role="group" aria-label="Quick Pause Audio Controls">
-            <button
-              id="btn-pause-mute"
-              type="button"
-              class="btn-menu-sound pause-audio-btn font-mono"
-              aria-pressed="false"
-              aria-label="Toggle Sound ON or OFF"
-            >
-              Sound: ON
-            </button>
-            <label class="pause-slider-wrap">
-              <span>Vol</span>
-              <input id="pause-master-vol" type="range" min="0" max="100" value="80" class="gold-slider" aria-label="Pause Master Volume">
-              <span id="pause-val-master-vol" class="hud-slider-val">80%</span>
-            </label>
+          <div class="pause-audio-panel font-mono" role="group" aria-label="Quick Pause Audio Controls">
+            <div class="pause-audio-bar">
+              <button
+                id="btn-pause-mute"
+                type="button"
+                class="btn-menu-sound pause-audio-btn font-mono"
+                aria-pressed="false"
+                aria-label="Toggle Sound ON or OFF"
+              >
+                Sound: ON
+              </button>
+              <label class="pause-slider-wrap">
+                <span>Master</span>
+                <input id="pause-master-vol" type="range" min="0" max="100" value="80" class="gold-slider" aria-label="Pause Master Volume">
+                <span id="pause-val-master-vol" class="hud-slider-val">80%</span>
+              </label>
+            </div>
+            <div class="pause-audio-bar">
+              <button
+                id="btn-pause-music-toggle"
+                type="button"
+                class="btn-menu-sound pause-audio-btn font-mono"
+                aria-pressed="true"
+                aria-label="Toggle Background Music ON or OFF"
+              >
+                Music: ON
+              </button>
+              <label class="pause-slider-wrap">
+                <span>Music</span>
+                <input id="pause-music-vol" type="range" min="0" max="100" value="65" class="gold-slider" aria-label="Pause Music Volume">
+                <span id="pause-val-music-vol" class="hud-slider-val">65%</span>
+              </label>
+            </div>
           </div>
 
           <div class="pause-actions">

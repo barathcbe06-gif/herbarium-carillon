@@ -137,7 +137,9 @@ export class MenuController {
     this.soundPopoverBtn = document.querySelector('#btn-hud-sound-settings');
     this.chamberMuteBtn = document.querySelector('#btn-mute-chamber');
     this.menuSoundBtn = document.querySelector('#btn-menu-sound');
+    this.menuMusicBtn = document.querySelector('#btn-menu-music');
     this.pauseMuteBtn = document.querySelector('#btn-pause-mute');
+    this.pauseMusicBtn = document.querySelector('#btn-pause-music-toggle');
     this.hudMusicToggleBtn = document.querySelector('#btn-hud-music-toggle');
     this.hudSfxToggleBtn = document.querySelector('#btn-hud-sfx-toggle');
     this._lastAlignedRailCount = 0;
@@ -780,7 +782,9 @@ export class MenuController {
     bindOptionalClick('#btn-bloom-all', () => this._triggerBloomAll());
     bindOptionalClick('#btn-resonate-all', () => this._toggleResonanceAll());
     bindOptionalClick('#btn-menu-sound', () => this._toggleMuteAudio());
+    bindOptionalClick('#btn-menu-music', () => this._toggleMusicEnabled());
     bindOptionalClick('#btn-pause-mute', () => this._toggleMuteAudio());
+    bindOptionalClick('#btn-pause-music-toggle', () => this._toggleMusicEnabled());
     bindOptionalClick('#btn-mute-chamber', () => this._toggleMuteAudio());
     bindOptionalClick('#btn-hud-music-toggle', () => this._toggleMusicEnabled());
     bindOptionalClick('#btn-hud-sfx-toggle', () => this._toggleSfxEnabled());
@@ -846,7 +850,9 @@ export class MenuController {
           btn.classList?.contains?.('toggle-switch') ||
           btn.classList?.contains?.('hud-audio-toggle') ||
           btn.id === 'btn-menu-sound' ||
+          btn.id === 'btn-menu-music' ||
           btn.id === 'btn-pause-mute' ||
+          btn.id === 'btn-pause-music-toggle' ||
           btn.id === 'btn-mute-chamber';
         this.audioEngine?.playButtonClick?.(isToggle ? 'toggle' : 'ui');
       }
@@ -1039,6 +1045,10 @@ export class MenuController {
     this.pauseMasterValue = document.querySelector('#pause-val-master-vol');
     if (this.pauseMasterSlider) bindSlider(this.pauseMasterSlider, 'masterVolume');
 
+    this.pauseMusicSlider = document.querySelector('#pause-music-vol');
+    this.pauseMusicValue = document.querySelector('#pause-val-music-vol');
+    if (this.pauseMusicSlider) bindSlider(this.pauseMusicSlider, 'musicVolume');
+
     this._on(this.qualityGroup, 'click', (event) => {
       const btn = event.target.closest('[data-tier]');
       if (!btn) return;
@@ -1181,6 +1191,8 @@ export class MenuController {
     if (this.hudSfxValue) this.hudSfxValue.textContent = `${settings.sfxVolume}%`;
     if (this.pauseMasterSlider) this.pauseMasterSlider.value = String(settings.masterVolume);
     if (this.pauseMasterValue) this.pauseMasterValue.textContent = `${settings.masterVolume}%`;
+    if (this.pauseMusicSlider) this.pauseMusicSlider.value = String(settings.musicVolume);
+    if (this.pauseMusicValue) this.pauseMusicValue.textContent = `${settings.musicVolume}%`;
 
     const tierButtons = this.qualityGroup.querySelectorAll('[data-tier]');
     for (const btn of tierButtons) {
@@ -1202,15 +1214,17 @@ export class MenuController {
     if (this.sfxToggleBtn) {
       this.sfxToggleBtn.setAttribute('aria-checked', String(sfxEnabled));
     }
-    if (this.menuSoundBtn) {
-      this.menuSoundBtn.textContent = settings.muted ? 'Sound: OFF' : 'Sound: ON';
-      this.menuSoundBtn.classList.toggle('is-muted', Boolean(settings.muted));
-      this.menuSoundBtn.setAttribute('aria-pressed', String(Boolean(settings.muted)));
+    for (const btn of [this.menuSoundBtn, this.pauseMuteBtn]) {
+      if (!btn) continue;
+      btn.textContent = settings.muted ? 'Sound: OFF' : 'Sound: ON';
+      btn.classList.toggle('is-muted', Boolean(settings.muted));
+      btn.setAttribute('aria-pressed', String(Boolean(settings.muted)));
     }
-    if (this.pauseMuteBtn) {
-      this.pauseMuteBtn.textContent = settings.muted ? 'Sound: OFF' : 'Sound: ON';
-      this.pauseMuteBtn.classList.toggle('is-muted', Boolean(settings.muted));
-      this.pauseMuteBtn.setAttribute('aria-pressed', String(Boolean(settings.muted)));
+    for (const btn of [this.menuMusicBtn, this.pauseMusicBtn]) {
+      if (!btn) continue;
+      btn.textContent = musicEnabled ? 'Music: ON' : 'Music: OFF';
+      btn.classList.toggle('is-muted', !musicEnabled);
+      btn.setAttribute('aria-pressed', String(musicEnabled));
     }
     if (this.hudMusicToggleBtn) {
       this.hudMusicToggleBtn.textContent = musicEnabled ? 'Music: ON' : 'Music: OFF';
