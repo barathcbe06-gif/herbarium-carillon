@@ -606,6 +606,8 @@ export class LevelDirector {
           'Every glasshouse sanctuary now rings together in radiant golden light.',
         stats: baseStats,
       });
+    } else {
+      this.audioEngine?.playLevelComplete?.(payload.title);
     }
   }
 

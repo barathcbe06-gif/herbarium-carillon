@@ -339,6 +339,8 @@ export const GAME_CONFIG = deepFreeze({
     musicVolume: 65,
     sfxVolume: 85,
     muted: false,
+    musicEnabled: true,
+    sfxEnabled: true,
     qualityTier: 'high',
     calmMotion: false,
   },

@@ -163,6 +163,18 @@
           </nav>
         </div>
 
+        <div class="menu-quick-controls">
+          <button
+            id="btn-menu-sound"
+            type="button"
+            class="btn-menu-sound font-mono"
+            aria-pressed="false"
+            aria-label="Toggle Sound ON or OFF"
+          >
+            Sound: ON
+          </button>
+        </div>
+
         <aside class="menu-footer-telemetry font-mono" aria-label="Engine Status">
           <span id="telemetry-engine">60 FPS · High</span>
           <span>·</span>
@@ -241,6 +253,26 @@
               <div class="hud-sound-popover__head font-mono">
                 <span>Conservatory Audio</span>
                 <button id="btn-open-full-settings" type="button" class="hud-link-btn font-mono">Full Settings…</button>
+              </div>
+              <div class="hud-toggle-row font-mono" role="group" aria-label="Music and Sound Effects Switches">
+                <button
+                  id="btn-hud-music-toggle"
+                  type="button"
+                  class="hud-audio-toggle is-active"
+                  aria-pressed="true"
+                  aria-label="Toggle Background Music"
+                >
+                  Music: ON
+                </button>
+                <button
+                  id="btn-hud-sfx-toggle"
+                  type="button"
+                  class="hud-audio-toggle is-active"
+                  aria-pressed="true"
+                  aria-label="Toggle Sound Effects"
+                >
+                  SFX: ON
+                </button>
               </div>
               <label class="hud-slider-row font-mono">
                 <span>Master</span>
@@ -628,30 +660,50 @@
 
           <div class="setting-row">
             <div class="setting-row__label">
-              <span class="setting-row__title">Botanical Chimes &amp; Music</span>
-              <span class="setting-row__desc">Ambient sanctuary score &amp; harmonic chords</span>
+              <span class="setting-row__title">Background Music</span>
+              <span class="setting-row__desc">Looping conservatory botanical celesta &amp; sanctuary pad</span>
             </div>
-            <div class="setting-slider-group">
-              <input id="setting-music-vol" type="range" min="0" max="100" value="65" class="gold-slider" aria-label="Music Volume">
-              <span id="val-music-vol" class="setting-value font-mono">65%</span>
+            <div class="setting-audio-controls">
+              <button
+                id="setting-music-enabled"
+                type="button"
+                role="switch"
+                aria-checked="true"
+                class="toggle-switch"
+                aria-label="Toggle Background Music"
+              ></button>
+              <div class="setting-slider-group">
+                <input id="setting-music-vol" type="range" min="0" max="100" value="65" class="gold-slider" aria-label="Music Volume">
+                <span id="val-music-vol" class="setting-value font-mono">65%</span>
+              </div>
             </div>
           </div>
 
           <div class="setting-row">
             <div class="setting-row__label">
-              <span class="setting-row__title">Carillon Effects</span>
-              <span class="setting-row__desc">Petal strikes, gate chimes &amp; feedback</span>
+              <span class="setting-row__title">Sound Effects (SFX)</span>
+              <span class="setting-row__desc">Button clicks, petal chimes, gates, victory &amp; alerts</span>
             </div>
-            <div class="setting-slider-group">
-              <input id="setting-sfx-vol" type="range" min="0" max="100" value="85" class="gold-slider" aria-label="SFX Volume">
-              <span id="val-sfx-vol" class="setting-value font-mono">85%</span>
+            <div class="setting-audio-controls">
+              <button
+                id="setting-sfx-enabled"
+                type="button"
+                role="switch"
+                aria-checked="true"
+                class="toggle-switch"
+                aria-label="Toggle Sound Effects"
+              ></button>
+              <div class="setting-slider-group">
+                <input id="setting-sfx-vol" type="range" min="0" max="100" value="85" class="gold-slider" aria-label="SFX Volume">
+                <span id="val-sfx-vol" class="setting-value font-mono">85%</span>
+              </div>
             </div>
           </div>
 
           <div class="setting-row">
             <div class="setting-row__label">
-              <span class="setting-row__title">Mute Conservatory Audio</span>
-              <span class="setting-row__desc">Silence all chimes, chords &amp; spatial effects (Key M)</span>
+              <span class="setting-row__title">Master Sound ON / OFF</span>
+              <span class="setting-row__desc">Silences or restores all music &amp; sound effects (Key M)</span>
             </div>
             <button
               id="setting-mute"

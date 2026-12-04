@@ -86,14 +86,21 @@ export class SettingsStore {
    */
   _sanitize(raw) {
     const validTiers = Object.keys(this.config.PERFORMANCE.tiers);
+    const defaults = this.config.SETTINGS_DEFAULTS;
     return {
-      masterVolume: Math.round(clamp(Number(raw.masterVolume ?? 80), 0, 100)),
-      musicVolume: Math.round(clamp(Number(raw.musicVolume ?? 65), 0, 100)),
-      sfxVolume: Math.round(clamp(Number(raw.sfxVolume ?? 85), 0, 100)),
-      muted: Boolean(raw.muted),
+      masterVolume: Math.round(clamp(Number(raw.masterVolume ?? defaults.masterVolume ?? 80), 0, 100)),
+      musicVolume: Math.round(clamp(Number(raw.musicVolume ?? defaults.musicVolume ?? 65), 0, 100)),
+      sfxVolume: Math.round(clamp(Number(raw.sfxVolume ?? defaults.sfxVolume ?? 85), 0, 100)),
+      muted: raw.muted !== undefined ? Boolean(raw.muted) : Boolean(defaults.muted),
+      musicEnabled: raw.musicEnabled !== undefined
+        ? Boolean(raw.musicEnabled)
+        : (defaults.musicEnabled !== undefined ? Boolean(defaults.musicEnabled) : true),
+      sfxEnabled: raw.sfxEnabled !== undefined
+        ? Boolean(raw.sfxEnabled)
+        : (defaults.sfxEnabled !== undefined ? Boolean(defaults.sfxEnabled) : true),
       qualityTier: validTiers.includes(raw.qualityTier)
         ? raw.qualityTier
-        : this.config.SETTINGS_DEFAULTS.qualityTier,
+        : defaults.qualityTier,
       calmMotion: Boolean(raw.calmMotion),
     };
   }

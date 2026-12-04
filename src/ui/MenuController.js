@@ -136,6 +136,10 @@ export class MenuController {
     this.soundPopover = document.querySelector('#hud-sound-popover');
     this.soundPopoverBtn = document.querySelector('#btn-hud-sound-settings');
     this.chamberMuteBtn = document.querySelector('#btn-mute-chamber');
+    this.menuSoundBtn = document.querySelector('#btn-menu-sound');
+    this.hudMusicToggleBtn = document.querySelector('#btn-hud-music-toggle');
+    this.hudSfxToggleBtn = document.querySelector('#btn-hud-sfx-toggle');
+    this._lastAlignedRailCount = 0;
     this.tutorialGuideBar = document.querySelector('#tutorial-guide-bar');
     this.tutorialStepBadge = document.querySelector('#tutorial-step-badge');
     this.tutorialStepText = document.querySelector('#tutorial-step-text');
@@ -154,13 +158,37 @@ export class MenuController {
     this._bindInputSystem();
     this._bindChargeLegend();
 
+    if (typeof this.audioEngine?.installAutoplayUnlocker === 'function') {
+      const cleanupUnlocker = this.audioEngine.installAutoplayUnlocker(document, () => {
+        this._syncBackgroundMusic();
+      });
+      if (typeof cleanupUnlocker === 'function') {
+        this._cleanups.push(cleanupUnlocker);
+      }
+    }
+
     this._cleanups.push(
       this.eventBus.on('settings:change', (settings) => this._applySettings(settings)),
       this.eventBus.on('transition:start', () => this._syncInputContext({ transitionActive: true })),
       this.eventBus.on('transition:complete', () => this._syncInputContext({ transitionActive: false })),
       this.eventBus.on('input:action', (evt) => this._flashInputFeedback(evt, false)),
       this.eventBus.on('input:blocked', (evt) => this._flashInputFeedback(evt, true)),
+      this.eventBus.on('interaction:select', ({ flower } = {}) => {
+        if (flower) {
+          this.audioEngine?.playFlowerSelect?.(flower);
+        }
+      }),
       this.eventBus.on('resonance:update', (metrics) => {
+        const nextAligned = metrics?.alignedCount ?? 0;
+        if (
+          nextAligned > this._lastAlignedRailCount &&
+          nextAligned > 0 &&
+          this.currentView === 'chamber' &&
+          !this.isPaused
+        ) {
+          this.audioEngine?.playResonanceSuccess?.(nextAligned, metrics?.totalRails ?? 1);
+        }
+        this._lastAlignedRailCount = nextAligned;
         this._updateResonanceHUD(metrics);
         if (this.gateManager) {
           this._updateGateHUD(this.gateManager.getStatusSnapshot());
@@ -245,6 +273,7 @@ export class MenuController {
       this.eventBus.on('level:completed', (payload) => this._showCompletionOverlay(payload)),
       this.eventBus.on('level:victory', (payload) => this._showVictoryOverlay(payload)),
       this.eventBus.on('carillon:wing-loaded', ({ nodes }) => {
+        this._lastAlignedRailCount = this.chargeSystem?.metrics?.alignedCount || 0;
         if (this.interactionManager && this.currentView === 'chamber') {
           this.interactionManager._cancelActiveDrag();
           this.interactionManager.setTargets(nodes);
@@ -378,7 +407,7 @@ export class MenuController {
     }
     this._syncInputContext({ paused: false });
     if (this.audioEngine && this.currentView === 'chamber') {
-      this.audioEngine.setChamberAmbient(!this.settingsStore.get().muted);
+      this.audioEngine.setChamberAmbient(true, this.getSelectedLevel().id);
     }
     this._setSpecimenFeedback('Resumed Conservatory · Controls active', 'valid');
     this.eventBus.emit('chamber:resume', this.getSelectedLevel());
@@ -409,6 +438,13 @@ export class MenuController {
     if (this.isPaused) this.resumeConservatory();
 
     const level = this.getSelectedLevel();
+    // Unlock Web Audio synchronously within user click gesture before async screen transition
+    if (this.audioEngine) {
+      this.audioEngine.unlock();
+      this.audioEngine.playButtonClick?.('play');
+      this.audioEngine.setChamberAmbient(true, level.id);
+    }
+
     const { logicalWidth: w, logicalHeight: h } = this.config.VIEWPORT;
     this.particleSystem.burst(w * 0.68, h * 0.5, 24, 'spark');
     this.menuArtwork.triggerPulse(1);
@@ -433,7 +469,7 @@ export class MenuController {
         }
         if (this.audioEngine) {
           this.audioEngine.unlock();
-          this.audioEngine.setChamberAmbient(!this.settingsStore.get().muted);
+          this.audioEngine.setChamberAmbient(true, level.id);
         }
         if (this.canvasEngine && this.flowerShowcase) {
           this.canvasEngine.setLayerEnabled('menu-floral-sanctuary', false);
@@ -510,7 +546,7 @@ export class MenuController {
         this.gameStateManager?.enterMainMenu();
         this._hideLevelOverlays();
         if (this.audioEngine) {
-          this.audioEngine.setChamberAmbient(false);
+          this.audioEngine.setChamberAmbient(true, 'menu');
         }
         if (this.canvasEngine && this.flowerShowcase) {
           this.flowerShowcase.deactivate();
@@ -727,7 +763,10 @@ export class MenuController {
     bindOptionalClick('#btn-interaction-mode', () => this._toggleInteractionMode());
     bindOptionalClick('#btn-bloom-all', () => this._triggerBloomAll());
     bindOptionalClick('#btn-resonate-all', () => this._toggleResonanceAll());
+    bindOptionalClick('#btn-menu-sound', () => this._toggleMuteAudio());
     bindOptionalClick('#btn-mute-chamber', () => this._toggleMuteAudio());
+    bindOptionalClick('#btn-hud-music-toggle', () => this._toggleMusicEnabled());
+    bindOptionalClick('#btn-hud-sfx-toggle', () => this._toggleSfxEnabled());
     bindOptionalClick('#btn-controls-chamber', () => this.openModal('modal-how-to-play'));
     bindOptionalClick('#btn-pause-chamber', () => this.togglePause());
     bindOptionalClick('#btn-resume-pause', () => this.resumeConservatory());
@@ -762,6 +801,16 @@ export class MenuController {
     });
 
     this._on(document, 'click', (event) => {
+      const btn = event?.target?.closest?.('button, .level-card');
+      if (btn && !btn.disabled && btn.id !== 'btn-play' && btn.id !== 'btn-launch-selected-level') {
+        const isToggle =
+          btn.classList?.contains?.('toggle-switch') ||
+          btn.classList?.contains?.('hud-audio-toggle') ||
+          btn.id === 'btn-menu-sound' ||
+          btn.id === 'btn-mute-chamber';
+        this.audioEngine?.playButtonClick?.(isToggle ? 'toggle' : 'ui');
+      }
+
       if (!this.soundPopover || this.soundPopover.hidden) return;
       if (
         event.target?.closest?.('#hud-sound-popover') ||
@@ -917,12 +966,15 @@ export class MenuController {
     this.sfxValue = requireElement('#val-sfx-vol');
     this.qualityGroup = requireElement('#setting-quality-group');
     this.muteToggleBtn = document.querySelector('#setting-mute');
+    this.musicToggleBtn = document.querySelector('#setting-music-enabled');
+    this.sfxToggleBtn = document.querySelector('#setting-sfx-enabled');
     this.calmToggle = requireElement('#setting-calm-motion');
     this.resetBtn = requireElement('#btn-reset-settings');
     this.savedNote = requireElement('#settings-saved-note');
 
     const bindSlider = (slider, key) => {
       this._on(slider, 'input', () => {
+        this.audioEngine?.unlock?.();
         this.settingsStore.update({ [key]: Number(slider.value) });
         this._flashSavedNote();
       });
@@ -953,7 +1005,22 @@ export class MenuController {
     if (this.muteToggleBtn) {
       this._on(this.muteToggleBtn, 'click', () => {
         const current = Boolean(this.settingsStore.get().muted);
+        this.audioEngine?.unlock?.();
         this.settingsStore.update({ muted: !current });
+        this._flashSavedNote();
+      });
+    }
+
+    if (this.musicToggleBtn) {
+      this._on(this.musicToggleBtn, 'click', () => {
+        this._toggleMusicEnabled();
+        this._flashSavedNote();
+      });
+    }
+
+    if (this.sfxToggleBtn) {
+      this._on(this.sfxToggleBtn, 'click', () => {
+        this._toggleSfxEnabled();
         this._flashSavedNote();
       });
     }
@@ -1077,8 +1144,34 @@ export class MenuController {
     }
 
     this.calmToggle.setAttribute('aria-checked', String(settings.calmMotion));
+    const musicEnabled = settings.musicEnabled !== false;
+    const sfxEnabled = settings.sfxEnabled !== false;
+
     if (this.muteToggleBtn) {
       this.muteToggleBtn.setAttribute('aria-checked', String(Boolean(settings.muted)));
+    }
+    if (this.musicToggleBtn) {
+      this.musicToggleBtn.setAttribute('aria-checked', String(musicEnabled));
+    }
+    if (this.sfxToggleBtn) {
+      this.sfxToggleBtn.setAttribute('aria-checked', String(sfxEnabled));
+    }
+    if (this.menuSoundBtn) {
+      this.menuSoundBtn.textContent = settings.muted ? 'Sound: OFF' : 'Sound: ON';
+      this.menuSoundBtn.classList.toggle('is-muted', Boolean(settings.muted));
+      this.menuSoundBtn.setAttribute('aria-pressed', String(Boolean(settings.muted)));
+    }
+    if (this.hudMusicToggleBtn) {
+      this.hudMusicToggleBtn.textContent = musicEnabled ? 'Music: ON' : 'Music: OFF';
+      this.hudMusicToggleBtn.classList.toggle('is-active', musicEnabled);
+      this.hudMusicToggleBtn.classList.toggle('is-off', !musicEnabled);
+      this.hudMusicToggleBtn.setAttribute('aria-pressed', String(musicEnabled));
+    }
+    if (this.hudSfxToggleBtn) {
+      this.hudSfxToggleBtn.textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+      this.hudSfxToggleBtn.classList.toggle('is-active', sfxEnabled);
+      this.hudSfxToggleBtn.classList.toggle('is-off', !sfxEnabled);
+      this.hudSfxToggleBtn.setAttribute('aria-pressed', String(sfxEnabled));
     }
     if (this.chamberMuteBtn) {
       this.chamberMuteBtn.textContent = settings.muted ? 'Muted (M)' : 'Sound: On (M)';
@@ -1087,9 +1180,7 @@ export class MenuController {
     }
     if (this.audioEngine) {
       this.audioEngine.applySettings(settings);
-      if (this.currentView === 'chamber' && !this.isPaused) {
-        this.audioEngine.setChamberAmbient(!settings.muted);
-      }
+      this._syncBackgroundMusic();
     }
     if (this.musicManager) {
       this.musicManager.calmMotion = Boolean(settings.calmMotion);
@@ -1184,7 +1275,21 @@ export class MenuController {
     }
   }
 
+  _syncBackgroundMusic() {
+    if (!this.audioEngine) return;
+    if (this.currentView === 'chamber') {
+      if (this.isPaused) {
+        this.audioEngine.setChamberAmbient(false);
+      } else {
+        this.audioEngine.setChamberAmbient(true, this.getSelectedLevel().id);
+      }
+    } else {
+      this.audioEngine.setChamberAmbient(true, 'menu');
+    }
+  }
+
   _toggleMuteAudio() {
+    this.audioEngine?.unlock?.();
     const current = Boolean(this.settingsStore.get().muted);
     const nextMuted = !current;
     this.settingsStore.update({ muted: nextMuted });
@@ -1194,6 +1299,30 @@ export class MenuController {
       nextMuted ? null : 'valid'
     );
     return nextMuted;
+  }
+
+  _toggleMusicEnabled() {
+    this.audioEngine?.unlock?.();
+    const current = this.settingsStore.get().musicEnabled !== false;
+    const next = !current;
+    this.settingsStore.update({ musicEnabled: next });
+    this._setSpecimenFeedback(
+      next ? 'Background Music Enabled' : 'Background Music Off (Effects Active)',
+      next ? 'valid' : null
+    );
+    return next;
+  }
+
+  _toggleSfxEnabled() {
+    this.audioEngine?.unlock?.();
+    const current = this.settingsStore.get().sfxEnabled !== false;
+    const next = !current;
+    this.settingsStore.update({ sfxEnabled: next });
+    this._setSpecimenFeedback(
+      next ? 'Sound Effects Enabled' : 'Sound Effects Off (Music Active)',
+      next ? 'valid' : null
+    );
+    return next;
   }
 
   _updateChordProgressionHUD(state) {
@@ -1296,6 +1425,7 @@ export class MenuController {
     if (this.interactionManager) {
       this.interactionManager.setEnabled(false);
     }
+    this.audioEngine?.setChamberAmbient?.(false);
     this._setSpecimenFeedback('☣ Game Over: Sanctuary overrun by spores · Click Restart Chapter!', 'invalid');
   }
 
@@ -1572,7 +1702,7 @@ export class MenuController {
       this.canvasEngine?.resume();
       this._syncInputContext({ paused: false });
       if (this.audioEngine && this.currentView === 'chamber') {
-        this.audioEngine.setChamberAmbient(!this.settingsStore.get().muted);
+        this.audioEngine.setChamberAmbient(true, this.getSelectedLevel().id);
       }
     }
     this._replayActiveLevel({ showIntro });
@@ -1602,6 +1732,8 @@ export class MenuController {
     if (resonateBtn) resonateBtn.textContent = 'Resonate (R)';
     this.scoreManager?.resetForWing(wingId);
     this.levelDirector?.startLevel(wingId, { skipIntro: !showIntro });
+    this._lastAlignedRailCount = this.chargeSystem?.metrics?.alignedCount || 0;
+    this._syncBackgroundMusic();
     if (this.chargeSystem) this._updateResonanceHUD(this.chargeSystem.metrics);
     if (this.gateManager) this._updateGateHUD(this.gateManager.getStatusSnapshot());
     if (this.sporeManager) this._updateSporeHUD(this.sporeManager.metrics);
