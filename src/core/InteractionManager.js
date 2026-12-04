@@ -12,11 +12,13 @@ export class InteractionManager {
    * @param {import('../config/gameConfig.js').GAME_CONFIG} deps.config
    * @param {import('./EventBus.js').EventBus} deps.eventBus
    * @param {import('../render/ParticleSystem.js').ParticleSystem} deps.particleSystem
+   * @param {import('./CarillonNodeManager.js').CarillonNodeManager} [deps.carillonManager]
    */
-  constructor({ config, eventBus, particleSystem }) {
+  constructor({ config, eventBus, particleSystem, carillonManager = null }) {
     this.config = config;
     this.eventBus = eventBus;
     this.particleSystem = particleSystem;
+    this.carillonManager = carillonManager;
 
     this.enabled = false;
     this.mode = 'free'; // 'free' | 'polarity-pair'
@@ -27,6 +29,7 @@ export class InteractionManager {
     this.hoveredFlower = null;
     this.selectedFlower = null;
     this.pointerLogical = { x: 0, y: 0, active: false };
+    this._dragState = null; // { node, startX, startY, active }
 
     /** @type {Array<{ x: number, y: number, age: number, maxAge: number, color: string, maxR: number }>} */
     this.tapRipples = [];
@@ -57,6 +60,7 @@ export class InteractionManager {
   setEnabled(enabled) {
     this.enabled = Boolean(enabled);
     if (!this.enabled) {
+      this._cancelActiveDrag();
       this.clearSelection();
       this.clearHover();
       this.pointerLogical.active = false;
@@ -131,6 +135,22 @@ export class InteractionManager {
 
     if (!this.enabled) return null;
 
+    // Handle active node drag smoothly
+    if (this._dragState && this.carillonManager) {
+      const threshold = this.config.CARILLON?.dragThresholdPx ?? 8;
+      const dist = Math.hypot(lx - this._dragState.startX, ly - this._dragState.startY);
+      if (!this._dragState.active && dist >= threshold) {
+        this._dragState.active = true;
+        this.selectFlower(this._dragState.node);
+      }
+      if (this._dragState.active) {
+        const clamped = this.carillonManager.clampToBounds(lx, ly);
+        this._dragState.node.setDragPosition(clamped.x, clamped.y);
+        this.carillonManager.updatePreview(this._dragState.node, lx, ly);
+        return this._dragState.node;
+      }
+    }
+
     let hit = null;
     for (const flower of this.targets) {
       const over = flower.containsPoint(lx, ly);
@@ -140,11 +160,53 @@ export class InteractionManager {
       }
     }
     this.hoveredFlower = hit;
+
+    if (this.carillonManager) {
+      this.carillonManager.updatePreview(!hit ? this.selectedFlower : null, lx, ly);
+    }
     return hit;
   }
 
   /**
-   * Handle logical pointer click/tap: selects, strikes, validates, and spawns FX.
+   * Handle pointer up: finish drag-and-drop move/swap or finalize click strike.
+   * @param {number} lx
+   * @param {number} ly
+   * @returns {Object | null}
+   */
+  handlePointerUp(lx, ly) {
+    if (!this._dragState) return null;
+    const state = this._dragState;
+    this._dragState = null;
+
+    if (!state.active || !this.carillonManager) {
+      return null;
+    }
+
+    const res = this.carillonManager.attemptMoveToPoint(state.node, lx, ly);
+    if (res.valid && res.targetSlot) {
+      this._addTapRipple(res.targetSlot.x, res.targetSlot.y, this.config.INTERACTION.validColor, 62);
+      if (res.message) {
+        this._addFloatingLabel(
+          res.targetSlot.x,
+          res.targetSlot.y - state.node.radius * 1.45,
+          res.message,
+          this.config.INTERACTION.validColor
+        );
+      }
+    } else {
+      this._addTapRipple(state.node.anchorX, state.node.anchorY, this.config.INTERACTION.invalidColor, 56);
+      this._addFloatingLabel(
+        state.node.anchorX,
+        state.node.anchorY - state.node.radius * 1.45,
+        res.message || 'Invalid Anchor',
+        this.config.INTERACTION.invalidColor
+      );
+    }
+    return res;
+  }
+
+  /**
+   * Handle logical pointer click/tap: selects, strikes, moves to mount, validates, and spawns FX.
    * @param {number} lx
    * @param {number} ly
    * @returns {{ action: string, valid: boolean, flower: Object | null, message: string }}
@@ -156,7 +218,33 @@ export class InteractionManager {
 
     const target = this.targets.find((f) => f.containsPoint(lx, ly)) || null;
     if (!target) {
+      // Click-to-move: if a flower is selected and player clicked an open or sealed mount socket
+      if (this.selectedFlower && this.carillonManager) {
+        const slotHit = this.carillonManager.findNearestSlot(lx, ly);
+        if (slotHit) {
+          const moveOutcome = this.carillonManager.attemptMoveToPoint(
+            this.selectedFlower,
+            slotHit.x,
+            slotHit.y
+          );
+          const color = moveOutcome.valid
+            ? this.config.INTERACTION.validColor
+            : this.config.INTERACTION.invalidColor;
+          this._addTapRipple(slotHit.x, slotHit.y, color, 62);
+          if (moveOutcome.message) {
+            this._addFloatingLabel(slotHit.x, slotHit.y - 68, moveOutcome.message, color);
+          }
+          return {
+            action: moveOutcome.action,
+            valid: moveOutcome.valid,
+            flower: this.selectedFlower,
+            message: moveOutcome.message,
+          };
+        }
+      }
+
       this.clearSelection();
+      if (this.carillonManager) this.carillonManager.clearPreview();
       this._addTapRipple(lx, ly, 'rgba(235, 208, 139, 0.72)', 38);
       this.particleSystem.burst(lx, ly, 10, 'spark', {
         colors: ['gold', 'cyan'],
@@ -168,11 +256,59 @@ export class InteractionManager {
         action: 'background-tap',
         valid: true,
         flower: null,
-        message: 'Selection cleared · Click any flower to strike',
+        message: 'Selection cleared · Click or drag any Carillon node',
       };
     }
 
+    // Begin potential drag if flower is awakened & CarillonNodeManager is attached
+    if (this.carillonManager && target.state !== FLOWER_STATES.BUD && target.bloomProgress >= 0.45) {
+      this._dragState = { node: target, startX: lx, startY: ly, active: false };
+    }
+
     return this.interactWithFlower(target);
+  }
+
+  /**
+   * Move the currently selected Carillon node one slot left/right via keyboard.
+   * @param {number} dir
+   */
+  moveSelectedByStep(dir) {
+    if (!this.enabled || !this.carillonManager) {
+      return { action: 'ignored', valid: false, flower: null, message: '' };
+    }
+    if (!this.selectedFlower) {
+      return {
+        action: 'no-selection',
+        valid: false,
+        flower: null,
+        message: 'Select a Carillon node first (Click, 1–4, or ←/→)',
+      };
+    }
+    const res = this.carillonManager.moveByStep(this.selectedFlower, dir);
+    if (res.valid && res.targetSlot) {
+      this._addTapRipple(res.targetSlot.x, res.targetSlot.y, this.config.INTERACTION.validColor, 62);
+      if (res.message) {
+        this._addFloatingLabel(
+          res.targetSlot.x,
+          res.targetSlot.y - this.selectedFlower.radius * 1.45,
+          res.message,
+          this.config.INTERACTION.validColor
+        );
+      }
+    }
+    return { ...res, flower: this.selectedFlower };
+  }
+
+  _cancelActiveDrag() {
+    if (this._dragState) {
+      if (this._dragState.active) {
+        this._dragState.node.snapBackToAnchor();
+      }
+      this._dragState = null;
+    }
+    if (this.carillonManager) {
+      this.carillonManager.clearPreview();
+    }
   }
 
   /**

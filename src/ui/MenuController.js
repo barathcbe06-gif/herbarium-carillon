@@ -180,6 +180,9 @@ export class MenuController {
   pauseConservatory() {
     if (this.currentView !== 'chamber' || this.isPaused || this.transitionManager.isActive) return;
     this.isPaused = true;
+    if (this.interactionManager) {
+      this.interactionManager._cancelActiveDrag();
+    }
     if (this.canvasEngine) {
       this.canvasEngine.pause();
     }
@@ -545,6 +548,13 @@ export class MenuController {
       return { action: 'deselect', valid: true };
     });
 
+    this.inputManager.onAction('move-step', ({ dir }) => {
+      if (!this.interactionManager) return null;
+      const res = this.interactionManager.moveSelectedByStep(dir);
+      this._applyInteractionOutcome(res);
+      return res;
+    });
+
     this.inputManager.onAction('pointer-move', ({ nx, ny, x, y, blocked }) => {
       this.menuArtwork.setPointerParallax(nx, ny);
       if (this.conservatoryRenderer) {
@@ -553,9 +563,25 @@ export class MenuController {
       if (this.currentView === 'chamber' && this.interactionManager && !blocked) {
         const hovered = this.interactionManager.handlePointerMove(x, y);
         if (this.stageEl.style) {
-          this.stageEl.style.cursor = hovered ? 'pointer' : '';
+          const dragging = Boolean(this.interactionManager._dragState?.active);
+          this.stageEl.style.cursor = dragging ? 'grabbing' : hovered ? 'grab' : '';
         }
       }
+    });
+
+    this.inputManager.onAction('pointer-up', ({ x, y }) => {
+      if (this.currentView === 'chamber' && this.interactionManager) {
+        const res = this.interactionManager.handlePointerUp(x, y);
+        if (res && res.message) {
+          this._applyInteractionOutcome(res);
+        }
+        if (this.stageEl.style) {
+          const hovered = this.interactionManager.hoveredFlower;
+          this.stageEl.style.cursor = hovered ? 'grab' : '';
+        }
+        return res;
+      }
+      return null;
     });
 
     this.inputManager.onAction('pointer-leave', () => {

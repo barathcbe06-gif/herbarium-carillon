@@ -44,10 +44,15 @@ export class FlowerRenderer {
     const scale =
       flower.breathScale *
       flower.recoilScale *
-      (1 + flower.hoverLevel * 0.08 + flower.selectionLevel * 0.04);
+      (1 + flower.hoverLevel * 0.08 + flower.selectionLevel * 0.04 + flower.moveLift * 0.06);
+
+    // 0. Luminous motion trail in world coordinates behind moving/dragging nodes
+    if (flower.motionTrail && flower.motionTrail.length > 0) {
+      this._drawMotionTrail(ctx, flower);
+    }
 
     ctx.save();
-    ctx.translate(x + flower.shakeOffsetX, y);
+    ctx.translate(x + flower.shakeOffsetX, y - flower.moveLift * 6);
 
     // 1. Magical Reaction Waves & Strike Sparks (world-radius around center)
     this._drawReactionEffects(ctx, flower);
@@ -66,10 +71,11 @@ export class FlowerRenderer {
     // 4. Orbital Charge Indicator Ring & Polarity Glyph
     this._drawChargeIndicator(ctx, flower, charge, elapsed);
 
-    // 4. Scaled & breathing flower silhouette + petals + glowing center
+    // 5. Scaled & breathing flower + musical carillon cradle + glowing center
     ctx.save();
     ctx.scale(scale, scale);
 
+    this._drawCarillonCradle(ctx, flower, radius, elapsed);
     this._drawCalyxLeaves(ctx, radius, flower.bloomProgress, species.palette.rim);
 
     const drawer = this._speciesDrawers[flower.speciesId] || this._drawLuminaLotus;
@@ -77,6 +83,65 @@ export class FlowerRenderer {
 
     this._drawGlowingCenter(ctx, flower, radius);
     ctx.restore();
+
+    ctx.restore();
+  }
+
+  /**
+   * Render glowing pollen comet ribbon along the node's movement path.
+   */
+  _drawMotionTrail(ctx, flower) {
+    const sprite = this._glowSprites[flower.species.glowKey] || this._glowSprites.cyan;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const mote of flower.motionTrail) {
+      const t = clamp(mote.age / mote.maxAge, 0, 1);
+      const r = mote.size * (1 - t * 0.55);
+      ctx.globalAlpha = (1 - t) * 0.45;
+      ctx.drawImage(sprite, mote.x - r, mote.y - r, r * 2, r * 2);
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Draw antique-brass Carillon collar and gently swinging luminous crystal chime beneath calyx.
+   */
+  _drawCarillonCradle(ctx, flower, radius, elapsed) {
+    const { palette } = flower.species;
+    const velocityTilt = clamp(-(flower.velocityX || 0) * 0.00075, -0.35, 0.35);
+    const pendulumAngle =
+      velocityTilt + Math.sin(elapsed * 2.4 + flower.phaseOffset) * (0.06 + flower.strikeIntensity * 0.14);
+
+    ctx.save();
+    ctx.strokeStyle = palette.rim;
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, radius * 0.18, radius * 0.52, Math.PI * 0.18, Math.PI * 0.82);
+    ctx.stroke();
+
+    ctx.translate(0, radius * 0.68);
+    ctx.rotate(pendulumAngle);
+
+    ctx.strokeStyle = palette.rim;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, radius * 0.36);
+    ctx.stroke();
+
+    const tipY = radius * 0.44;
+    ctx.fillStyle = palette.core;
+    ctx.strokeStyle = '#f7e9c6';
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = clamp(0.7 + flower.glowIntensity * 0.25, 0, 1);
+    ctx.beginPath();
+    ctx.moveTo(0, tipY - 6);
+    ctx.quadraticCurveTo(5, tipY, 0, tipY + 6);
+    ctx.quadraticCurveTo(-5, tipY, 0, tipY - 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
     ctx.restore();
   }

@@ -21,11 +21,22 @@ export class FlowerNode {
    * @param {number} options.x Logical X coordinate
    * @param {number} options.y Logical Y coordinate
    * @param {number} [options.radius]
+   * @param {number} [options.slotIndex=0]
    * @param {'positive' | 'negative' | 'harmonic'} [options.charge]
    * @param {string} [options.initialState='idle']
    * @param {import('../config/gameConfig.js').GAME_CONFIG} options.config
    */
-  constructor({ id, speciesId, x, y, radius, charge, initialState = FLOWER_STATES.IDLE, config }) {
+  constructor({
+    id,
+    speciesId,
+    x,
+    y,
+    radius,
+    slotIndex = 0,
+    charge,
+    initialState = FLOWER_STATES.IDLE,
+    config,
+  }) {
     const species = config.FLOWERS.species[speciesId];
     if (!species) {
       throw new Error(`Unknown flower species "${speciesId}".`);
@@ -37,8 +48,21 @@ export class FlowerNode {
     this.species = species;
     this.x = x;
     this.y = y;
+    this.anchorX = x;
+    this.anchorY = y;
+    this.targetX = x;
+    this.targetY = y;
+    this.slotIndex = slotIndex;
     this.radius = radius ?? config.FLOWERS.defaultRadius;
     this.chargeKey = charge || species.defaultCharge;
+
+    this.isDragging = false;
+    this.isMoving = false;
+    this.moveLift = 0;
+    this.velocityX = 0;
+    this._trailAccumulator = 0;
+    /** @type {Array<{ x: number, y: number, age: number, maxAge: number, size: number }>} */
+    this.motionTrail = [];
 
     this.state = initialState;
     this.hovered = false;
@@ -101,6 +125,44 @@ export class FlowerNode {
     if (this.config.FLOWERS.charges[chargeKey]) {
       this.chargeKey = chargeKey;
     }
+  }
+
+  /**
+   * Smoothly glide this carillon node to a new anchor socket position.
+   * @param {number} x
+   * @param {number} y
+   * @param {number} [slotIndex=this.slotIndex]
+   */
+  moveTo(x, y, slotIndex = this.slotIndex) {
+    this.slotIndex = slotIndex;
+    this.anchorX = x;
+    this.anchorY = y;
+    this.targetX = x;
+    this.targetY = y;
+    this.isDragging = false;
+    this.isMoving = true;
+  }
+
+  /**
+   * Follow a live pointer drag smoothly within clamped conservatory bounds.
+   * @param {number} x
+   * @param {number} y
+   */
+  setDragPosition(x, y) {
+    this.isDragging = true;
+    this.isMoving = true;
+    this.targetX = x;
+    this.targetY = y;
+  }
+
+  /**
+   * Spring back cleanly to the last valid anchor socket if a placement was invalid.
+   */
+  snapBackToAnchor() {
+    this.isDragging = false;
+    this.isMoving = true;
+    this.targetX = this.anchorX;
+    this.targetY = this.anchorY;
   }
 
   /**
@@ -248,6 +310,53 @@ export class FlowerNode {
     const smoothFast = 1 - Math.exp(-dt * 9);
     const smoothSlow = 1 - Math.exp(-dt * 4.5);
 
+    // 0. Smooth node position interpolation, lift & luminous motion trail
+    const moveSpeed = this.config.CARILLON?.moveSmoothSpeed ?? 13;
+    const moveFactor = 1 - Math.exp(-dt * (this.isDragging ? moveSpeed * 1.9 : moveSpeed));
+    const prevX = this.x;
+    const prevY = this.y;
+
+    this.x = lerp(this.x, this.targetX, moveFactor);
+    this.y = lerp(this.y, this.targetY, moveFactor);
+
+    const dx = this.x - prevX;
+    const dy = this.y - prevY;
+    const stepDist = Math.hypot(dx, dy);
+    this.velocityX = dt > 0 ? clamp(dx / dt, -900, 900) : 0;
+
+    const remainingDist = Math.hypot(this.targetX - this.x, this.targetY - this.y);
+    if (!this.isDragging && remainingDist < 0.65) {
+      this.x = this.targetX;
+      this.y = this.targetY;
+      this.isMoving = false;
+    } else if (remainingDist >= 0.65 || this.isDragging) {
+      this.isMoving = true;
+    }
+
+    this.moveLift = lerp(this.moveLift, this.isDragging || this.isMoving ? 1 : 0, smoothFast);
+
+    if (stepDist > 1.2 || this.isDragging) {
+      this._trailAccumulator += stepDist;
+      if (this._trailAccumulator >= 8 || (this.isDragging && Math.random() < dt * 16)) {
+        this._trailAccumulator = 0;
+        this.motionTrail.push({
+          x: this.x,
+          y: this.y,
+          age: 0,
+          maxAge: 0.38,
+          size: this.radius * 0.36,
+        });
+      }
+    }
+
+    for (let i = this.motionTrail.length - 1; i >= 0; i -= 1) {
+      const m = this.motionTrail[i];
+      m.age += dt;
+      if (m.age >= m.maxAge) {
+        this.motionTrail.splice(i, 1);
+      }
+    }
+
     // 1. Hover, Selection, Resonance & Cooldown smooth blending
     this.cooldownRemaining = Math.max(0, this.cooldownRemaining - dt);
     this.hoverLevel = lerp(this.hoverLevel, this.hovered ? 1 : 0, smoothFast);
@@ -324,7 +433,11 @@ export class FlowerNode {
     // 6. Center glow intensity envelope
     const baseGlow = this.state === FLOWER_STATES.BUD ? 0.35 : 0.78 + breathWave * 0.1;
     this.glowIntensity = clamp(
-      baseGlow + this.hoverLevel * 0.2 + this.resonanceLevel * 0.35 + this.strikeIntensity * 0.55,
+      baseGlow +
+        this.hoverLevel * 0.2 +
+        this.moveLift * 0.25 +
+        this.resonanceLevel * 0.35 +
+        this.strikeIntensity * 0.55,
       0.2,
       1.6
     );

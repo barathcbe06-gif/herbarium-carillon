@@ -43,6 +43,7 @@ export class InputManager {
     this._on(document, 'keyup', (event) => this.handleKeyUp(event));
     this._on(this.stageElement, 'pointermove', (event) => this.handlePointerMove(event));
     this._on(this.stageElement, 'pointerdown', (event) => this.handlePointerDown(event));
+    this._on(document, 'pointerup', (event) => this.handlePointerUp(event));
     this._on(this.stageElement, 'pointerleave', () => this.handlePointerLeave());
     this._on(window, 'blur', () => this.resetHeldState('window-blur'));
     this._on(document, 'visibilitychange', () => {
@@ -251,6 +252,22 @@ export class InputManager {
   }
 
   /**
+   * Release active pointer drag cleanly anywhere in the window.
+   * @param {PointerEvent} event
+   */
+  handlePointerUp(event) {
+    const logical = this.viewportManager.toLogical(event.clientX ?? 0, event.clientY ?? 0);
+    const handler = this._handlers.get('pointer-up');
+    if (handler) {
+      handler({
+        source: 'mouse',
+        x: logical.x,
+        y: logical.y,
+      });
+    }
+  }
+
+  /**
    * Clear pointer hover state when cursor leaves the conservatory stage.
    */
   handlePointerLeave() {
@@ -302,6 +319,8 @@ export class InputManager {
     });
     for (const code of b.prevCodes) map.set(code, { action: 'cycle-select', meta: { dir: -1 } });
     for (const code of b.nextCodes) map.set(code, { action: 'cycle-select', meta: { dir: 1 } });
+    for (const code of b.movePrevCodes || []) map.set(code, { action: 'move-step', meta: { dir: -1 } });
+    for (const code of b.moveNextCodes || []) map.set(code, { action: 'move-step', meta: { dir: 1 } });
     for (const code of b.strikeCodes) map.set(code, { action: 'strike-selected' });
     for (const code of b.clearCodes) map.set(code, { action: 'clear-selection' });
     for (const code of b.modeCodes) map.set(code, { action: 'toggle-mode' });
@@ -357,3 +376,4 @@ export class InputManager {
     this._cleanups = [];
   }
 }
+

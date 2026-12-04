@@ -5,6 +5,7 @@ import { PerformanceManager } from './core/PerformanceManager.js';
 import { SettingsStore } from './core/SettingsStore.js';
 import { AssetManager } from './core/AssetManager.js';
 import { CanvasEngine } from './core/CanvasEngine.js';
+import { CarillonNodeManager } from './core/CarillonNodeManager.js';
 import { InteractionManager } from './core/InteractionManager.js';
 import { InputManager } from './core/InputManager.js';
 import { BackgroundRenderer } from './render/BackgroundRenderer.js';
@@ -17,7 +18,7 @@ import { MenuController } from './ui/MenuController.js';
 import { requireElement, setText } from './utils/dom.js';
 
 /**
- * Bootstrap Herbarium Carillon Phase 7: Advanced Input Control System.
+ * Bootstrap Herbarium Carillon Phase 8: Magical Carillon Node System.
  */
 async function bootstrap() {
   const stageElement = requireElement('#stage-root');
@@ -40,11 +41,21 @@ async function bootstrap() {
   const conservatoryRenderer = new ConservatoryRenderer(GAME_CONFIG, assetManager, performanceManager);
   const menuArtwork = new MenuArtworkRenderer(GAME_CONFIG, performanceManager);
   const particleSystem = new ParticleSystem(GAME_CONFIG, performanceManager);
-  const flowerShowcase = new FlowerShowcaseLayer({ config: GAME_CONFIG, particleSystem });
+  const carillonManager = new CarillonNodeManager({
+    config: GAME_CONFIG,
+    eventBus,
+    particleSystem,
+  });
+  const flowerShowcase = new FlowerShowcaseLayer({
+    config: GAME_CONFIG,
+    carillonManager,
+    particleSystem,
+  });
   const interactionManager = new InteractionManager({
     config: GAME_CONFIG,
     eventBus,
     particleSystem,
+    carillonManager,
   });
   const inputManager = new InputManager({
     config: GAME_CONFIG,
@@ -115,6 +126,7 @@ async function bootstrap() {
       backgroundRenderer,
       conservatoryRenderer,
       menuArtwork,
+      carillonManager,
       flowerShowcase,
       interactionManager,
       inputManager,

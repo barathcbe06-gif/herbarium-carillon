@@ -11,8 +11,8 @@ export const GAME_CONFIG = deepFreeze({
     title: 'HERBARIUM CARILLON',
     subtitle: 'The Symphony of Forgotten Blooms',
     genre: 'Action-Puzzle',
-    version: '0.7.0',
-    phase: 7,
+    version: '0.8.0',
+    phase: 8,
   },
 
   VIEWPORT: {
@@ -70,6 +70,8 @@ export const GAME_CONFIG = deepFreeze({
       ],
       prevCodes: ['ArrowLeft', 'KeyA'],
       nextCodes: ['ArrowRight', 'KeyD'],
+      movePrevCodes: ['KeyQ', 'BracketLeft'],
+      moveNextCodes: ['KeyE', 'BracketRight'],
       strikeCodes: ['Space', 'Enter'],
       clearCodes: ['Backspace'],
       modeCodes: ['KeyC', 'Tab'],
@@ -79,13 +81,35 @@ export const GAME_CONFIG = deepFreeze({
       controlsCodes: ['KeyH'],
     },
     legend: [
-      { keys: 'Click / 1–4', action: 'Select & Strike Flower' },
+      { keys: 'Click / 1–4', action: 'Select & Strike Node' },
+      { keys: 'Drag / Q & E', action: 'Move / Swap Carillon Node' },
       { keys: '← / → or A / D', action: 'Cycle Selection' },
-      { keys: 'Space / Enter', action: 'Strike Selected Flower' },
+      { keys: 'Space / Enter', action: 'Strike Selected Node' },
       { keys: 'C / Tab', action: 'Switch Interaction Mode' },
       { keys: 'B / R', action: 'Bloom All / Toggle Resonance' },
       { keys: 'P / Esc', action: 'Pause / Resume Conservatory' },
       { keys: 'H', action: 'Controls & Field Guide' },
+    ],
+  },
+
+  CARILLON: {
+    dragThresholdPx: 8,
+    snapRadius: 74,
+    moveSmoothSpeed: 13,
+    bounds: {
+      minX: 110,
+      maxX: 1170,
+      minY: 165,
+      maxY: 545,
+    },
+    slots: [
+      { id: 'slot-1', index: 0, label: 'West Atrium', x: 245, y: 405, sealed: false, initialSpecies: 'lumina-lotus', initialCharge: 'positive' },
+      { id: 'slot-2', index: 1, label: 'West Canopy', x: 410, y: 310, sealed: false, initialSpecies: 'amber-sunbell', initialCharge: 'negative' },
+      { id: 'slot-3', index: 2, label: 'West Terrace', x: 555, y: 420, sealed: false, initialSpecies: null, initialCharge: null },
+      { id: 'slot-4', index: 3, label: 'East Terrace', x: 725, y: 420, sealed: false, initialSpecies: null, initialCharge: null },
+      { id: 'slot-5', index: 4, label: 'East Canopy', x: 870, y: 310, sealed: false, initialSpecies: 'velvet-iris', initialCharge: 'positive' },
+      { id: 'slot-6', index: 5, label: 'East Atrium', x: 1035, y: 405, sealed: false, initialSpecies: 'crimson-camellia', initialCharge: 'harmonic' },
+      { id: 'slot-sealed', index: 6, label: 'Sealed Crown', x: 640, y: 235, sealed: true, initialSpecies: null, initialCharge: null },
     ],
   },
 
