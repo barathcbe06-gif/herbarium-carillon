@@ -404,6 +404,54 @@ export class AudioEngine {
   }
 
   /**
+   * Play radiant multi-octave botanical celesta fanfare when completing the Grand Sanctuary.
+   */
+  playGrandVictory() {
+    const arpeggio = [261.63, 392.0, 523.25, 659.25, 783.99, 880.0, 1046.5, 1318.51];
+    this._recordCue('grand-victory', { frequencies: arpeggio });
+    if (!this.unlock() || this.settings.muted || this.settings.masterVolume <= 0) return;
+
+    arpeggio.forEach((freq, i) => {
+      this._triggerVoice({
+        frequency: freq,
+        wave: i < 2 ? 'triangle' : 'sine',
+        overtoneRatio: 2.0,
+        overtoneGain: 0.26,
+        attackSec: 0.025,
+        decaySec: 3.2,
+        gain: i === arpeggio.length - 1 ? 0.21 : 0.16,
+        pan: clamp((i - 3.5) * 0.18, -0.65, 0.65),
+        delaySec: i * 0.085,
+        bus: this.musicGain,
+      });
+    });
+  }
+
+  /**
+   * Play soft descending twilight lament when the Spore Storm overtakes the sanctuary.
+   */
+  playGameOver() {
+    const cadence = [392.0, 311.13, 261.63, 196.0];
+    this._recordCue('game-over', { frequencies: cadence });
+    if (!this.unlock() || this.settings.muted || this.settings.masterVolume <= 0) return;
+
+    cadence.forEach((freq, i) => {
+      this._triggerVoice({
+        frequency: freq,
+        wave: 'triangle',
+        overtoneRatio: 1.5,
+        overtoneGain: 0.12,
+        attackSec: 0.04,
+        decaySec: 1.6,
+        gain: 0.14,
+        pan: 0,
+        delaySec: i * 0.16,
+        bus: this.musicGain,
+      });
+    });
+  }
+
+  /**
    * Start or gently release the subtle glass conservatory ambient pad.
    * @param {boolean} active
    */

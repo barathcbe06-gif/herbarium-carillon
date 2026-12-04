@@ -54,6 +54,7 @@ HERBARIUM CARILLON/
     │   ├── AcousticGateManager.js  # Sanctuary acoustic gate validation & unlock choreography
     │   ├── SporeStormManager.js    # Dynamic drifting spore clouds, timers & purification logic
     │   ├── ScoreManager.js         # Score accumulation, combo multiplier tiers & high scores
+    │   ├── GameStateManager.js     # Canonical game state machine (menu, play, win/lose/victory)
     │   ├── LevelDirector.js        # Chapter intros, tutorial beats, clock & completion flow
     │   ├── InteractionManager.js  # Pointer/keyboard selection, drag, strikes & valid/invalid FX
     │   ├── InputManager.js     # Unified keyboard/mouse routing, debounce & repeat guard
@@ -139,5 +140,6 @@ Then open `http://localhost:8080` in a modern desktop or mobile browser.
 - [x] **Phase 15 – Level 1: The Forgotten Greenhouse:** Atmospheric chapter prologue overlay, 5-beat gradual tutorial progression (`LevelDirector` & `TutorialOverlayRenderer`: strike -> split-lane alignment -> charge polarity -> chords -> spore drift -> gate unlock), glowing guide hints, synchronized completion lantern aurora, and post-victory progression card (`Enter Wing II` / `Stay & Harmonize` / `Replay`).
 - [x] **Phase 16 – Level 2: The Resonance Sanctuary:** Twilight indigo-amethyst Sanctuary backdrop & mezzanine conservatory theme (`BackgroundRenderer` & `ConservatoryRenderer`), dual-network split synchronization rule around sealed `Spore Lock` (`AcousticGateManager`), symmetrical twin portals (`AcousticGateRenderer`: `Upper Spire Gate` & `Lower Crypt Gate`), 4 advanced chord combinations ending in the 4-note tetrad, accelerated spore storm + timed overrun pressure mechanic & retry flow (`LevelDirector`), and unique twin-portal twilight victory aurora.
 - [x] **Phase 17 – Premium Game HUD & Scoring System:** Unobtrusive frosted-glass Conservatory HUD featuring `ScoreManager` combo multipliers & high scores, adaptive Sanctuary elapsed/countdown clock, responsive Wing title banner, chord progression underline tracker, live percentage Spore Contamination meter, animated combo streak counter, one-click Pause, inline Quick Audio Mixer popover (`Master`/`Chimes`/`Effects` sliders synced to `SettingsStore`), clear puzzle status dock, and mobile/short-viewport responsive breakpoints.
-- [ ] **Phase 18+:** Final polish, campaign progression & release readiness.
+- [x] **Phase 18 – Game States & Cinematic Victory Experience:** Canonical `GameStateManager` state machine linking Main Menu, Story Intro, Active Play, Pause/Resume, Restart, Level Completed, Animated Game Over (`Spore Eclipse` + `AudioEngine.playGameOver()`), and Grand Campaign Victory Screen (`Symphony of Forgotten Blooms`, shaped floral `petal` particles, golden aurora light coronas, `AudioEngine.playGrandVictory()`, and campaign replay/freeplay actions).
+- [ ] **Phase 19+:** Final polish & release readiness.
 

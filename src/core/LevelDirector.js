@@ -36,6 +36,7 @@ export class LevelDirector {
     sporeManager = null,
     particleSystem = null,
     scoreManager = null,
+    audioEngine = null,
   }) {
     this.config = config;
     this.eventBus = eventBus;
@@ -46,6 +47,7 @@ export class LevelDirector {
     this.sporeManager = sporeManager;
     this.particleSystem = particleSystem;
     this.scoreManager = scoreManager;
+    this.audioEngine = audioEngine;
 
     this.activeWingId = config.LEVELS[0].id;
     this.phase = LEVEL_PHASES.IDLE;
@@ -62,6 +64,7 @@ export class LevelDirector {
     this._completionTimer = 0;
     this._completionDelaySec = 1.15;
     this._victoryBurstAccum = 0;
+    this._petalAccum = 0;
     this.celebrationProgress = 0;
 
     this.stats = {
@@ -224,16 +227,17 @@ export class LevelDirector {
       this.celebrationProgress = clamp(this._completionTimer / this._completionDelaySec, 0, 1);
 
       this._victoryBurstAccum += stepDt;
-      if (this.particleSystem && this._victoryBurstAccum >= 0.22) {
+      this._petalAccum += stepDt;
+      if (this.particleSystem && this._victoryBurstAccum >= 0.2) {
         this._victoryBurstAccum = 0;
         const portals = this.gateManager?.portals;
         if (portals && portals.length >= 2) {
           for (const portal of portals) {
             const palette = portal.lane === 'lower-split' ? ['gold', 'violet', 'amber'] : ['gold', 'amber', 'cyan'];
-            this.particleSystem.burst(portal.x - 18, portal.y, 8, 'pollen', {
+            this.particleSystem.burst(portal.x - 18, portal.y, 9, 'pollen', {
               colors: palette,
               minSpeed: 38,
-              maxSpeed: 128,
+              maxSpeed: 132,
             });
           }
         } else {
@@ -248,11 +252,29 @@ export class LevelDirector {
         }
       }
 
+      if (this.particleSystem && this._petalAccum >= 0.16) {
+        this._petalAccum = 0;
+        this.particleSystem.burst(240 + Math.random() * 880, 560, 4, 'petal', {
+          colors: ['gold', 'amber', 'cyan', 'rose'],
+          minSpeed: 28,
+          maxSpeed: 76,
+        });
+      }
+
       if (this._completionTimer >= this._completionDelaySec) {
         this._finalizeCompletion();
       }
     } else if (this.phase === LEVEL_PHASES.COMPLETED) {
       this.celebrationProgress = 1;
+      this._petalAccum += stepDt;
+      if (this.particleSystem && this._petalAccum >= 0.42) {
+        this._petalAccum = 0;
+        this.particleSystem.spawn('petal', {
+          x: 160 + Math.random() * 980,
+          y: 620,
+          colors: ['gold', 'amber', 'cyan'],
+        });
+      }
     }
   }
 
@@ -426,6 +448,8 @@ export class LevelDirector {
       });
     }
 
+    this.audioEngine?.playGameOver();
+
     const campaign = this.config.LEVEL_CAMPAIGN?.[this.activeWingId] || null;
     this.eventBus.emit('level:overrun', {
       wingId: this.activeWingId,
@@ -433,6 +457,12 @@ export class LevelDirector {
       subtitle:
         campaign?.overrunSubtitle ||
         'The amethyst storm overtook both musical networks before the Twin Gates synchronized.',
+      stats: {
+        ...this.stats,
+        scoreText: this.scoreManager ? this.scoreManager.formatScore(this.scoreManager.score) : '0',
+        chordsText: `${this.stats.chordsCompleted} / ${this.stats.totalChords}`,
+        timeText: this.formatElapsedTime(this.stats.elapsedSec),
+      },
     });
     this._emitPressureUpdate(true);
     this._emitClockUpdate(true);
@@ -518,21 +548,65 @@ export class LevelDirector {
     this.celebrationProgress = 1;
     const campaign = this.config.LEVEL_CAMPAIGN?.[this.activeWingId] || null;
     const levelMeta = this.config.LEVELS.find((l) => l.id === this.activeWingId) || this.config.LEVELS[0];
+    const isFinalVictory = Boolean(campaign?.isFinalWing);
 
-    this.eventBus.emit('level:completed', {
+    // Floral blossom petal shower celebrating conservatory awakening
+    if (this.particleSystem) {
+      for (const node of this.carillonManager.nodes) {
+        this.particleSystem.burst(node.x, node.y, 12, 'petal', {
+          colors: ['gold', node.species.glowKey, 'rose'],
+          minSpeed: 34,
+          maxSpeed: 112,
+        });
+      }
+      if (isFinalVictory) {
+        for (const [bx, by] of [
+          [260, 360],
+          [640, 260],
+          [940, 420],
+          [1160, 353],
+        ]) {
+          this.particleSystem.burst(bx, by, 14, 'petal', {
+            colors: ['gold', 'amber', 'cyan', 'violet'],
+            minSpeed: 42,
+            maxSpeed: 145,
+          });
+        }
+      }
+    }
+
+    const baseStats = {
+      ...this.stats,
+      pressureRemainingSec: Math.max(0, Math.round(this.pressureRemainingSec)),
+      chordsText: `${this.stats.chordsCompleted} / ${this.stats.totalChords}`,
+      railsText: `${this.stats.railsAligned} / ${this.stats.totalRails}`,
+      timeText: this.formatElapsedTime(this.stats.elapsedSec),
+    };
+
+    const payload = {
       wingId: this.activeWingId,
+      isFinalVictory,
       title: campaign?.completionTitle || `${levelMeta.title} Harmonized`,
       subtitle:
         campaign?.completionSubtitle ||
         'All harmonic chords and sanctuary seals stand resplendent in golden light.',
-      stats: {
-        ...this.stats,
-        pressureRemainingSec: Math.max(0, Math.round(this.pressureRemainingSec)),
-        chordsText: `${this.stats.chordsCompleted} / ${this.stats.totalChords}`,
-        railsText: `${this.stats.railsAligned} / ${this.stats.totalRails}`,
-        timeText: this.formatElapsedTime(this.stats.elapsedSec),
-      },
-    });
+      stats: baseStats,
+    };
+
+    this.eventBus.emit('level:completed', payload);
+
+    if (isFinalVictory) {
+      this.audioEngine?.playGrandVictory();
+      this.eventBus.emit('level:victory', {
+        wingId: this.activeWingId,
+        eyebrow: campaign?.victoryEyebrow || 'Grand Finale · Conservatory Restored',
+        title: campaign?.victoryTitle || 'Symphony of Forgotten Blooms',
+        subtitle:
+          campaign?.victorySubtitle ||
+          'Every glasshouse sanctuary now rings together in radiant golden light.',
+        stats: baseStats,
+      });
+    }
   }
 
   _emitGuideUpdate() {

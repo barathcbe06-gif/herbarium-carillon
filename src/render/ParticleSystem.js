@@ -71,6 +71,20 @@ const PRESET_DEFINITIONS = Object.freeze({
     alpha: 0.62,
     additive: true,
   },
+  petal: {
+    plane: 'front',
+    colors: ['gold', 'amber', 'cyan', 'rose', 'violet'],
+    minSize: 11,
+    maxSize: 20,
+    minLife: 2.2,
+    maxLife: 4.6,
+    vxRange: [-32, 32],
+    vyRange: [-74, -20],
+    swayAmp: 28,
+    swayFreq: 2.1,
+    alpha: 0.9,
+    additive: true,
+  },
 });
 
 /**
@@ -109,6 +123,7 @@ export class ParticleSystem {
 
     this.activeCount = 0;
     this._sprites = this._buildGlowSprites();
+    this._petalSprites = this._buildPetalSprites();
     this._seeded = false;
   }
 
@@ -173,7 +188,22 @@ export class ParticleSystem {
    */
   spawn(presetKey, overrides = {}) {
     const def = PRESET_DEFINITIONS[presetKey] || PRESET_DEFINITIONS.pollen;
-    const slot = this.pool.find((item) => !item.active);
+    let slot = this.pool.find((item) => !item.active);
+    let reused = false;
+
+    if (!slot && (presetKey === 'petal' || presetKey === 'spark')) {
+      let bestProgress = -1;
+      for (const item of this.pool) {
+        if (item.preset === 'petal') continue;
+        const progress = item.maxLife > 0 ? item.life / item.maxLife : 0;
+        if (progress > bestProgress) {
+          bestProgress = progress;
+          slot = item;
+        }
+      }
+      reused = Boolean(slot);
+    }
+
     if (!slot) return null;
 
     const colorPool = def.colors;
@@ -197,7 +227,9 @@ export class ParticleSystem {
     slot.phase = randomRange(0, Math.PI * 2);
     slot.additive = overrides.additive ?? def.additive;
 
-    this.activeCount += 1;
+    if (!reused) {
+      this.activeCount += 1;
+    }
     return slot;
   }
 
@@ -319,12 +351,23 @@ export class ParticleSystem {
         const alpha = p.alpha * fadeIn * fadeOut;
         if (alpha <= 0.01) continue;
 
-        const sprite = this._sprites[p.colorKey] || this._sprites.gold;
+        const isPetal = p.preset === 'petal';
+        const sprite = isPetal
+          ? this._petalSprites[p.colorKey] || this._petalSprites.gold
+          : this._sprites[p.colorKey] || this._sprites.gold;
         const size = p.size * (p.preset === 'spark' ? 1 - progress * 0.35 : 1);
 
         lCtx.globalCompositeOperation = p.additive ? 'lighter' : 'source-over';
         lCtx.globalAlpha = alpha;
-        lCtx.drawImage(sprite, p.x - size * 0.5, p.y - size * 0.5, size, size);
+        if (isPetal) {
+          lCtx.save();
+          lCtx.translate(p.x, p.y);
+          lCtx.rotate(p.phase + p.life * 2.1);
+          lCtx.drawImage(sprite, -size * 0.5, -size * 0.5, size, size);
+          lCtx.restore();
+        } else {
+          lCtx.drawImage(sprite, p.x - size * 0.5, p.y - size * 0.5, size, size);
+        }
       }
       lCtx.restore();
     });
@@ -367,6 +410,47 @@ export class ParticleSystem {
       sprites[key] = canvas;
     }
 
+    return sprites;
+  }
+
+  /**
+   * Pre-bake luminous teardrop botanical petals for victory celebrations.
+   * @returns {Record<string, HTMLCanvasElement>}
+   */
+  _buildPetalSprites() {
+    const fills = {
+      gold: '#f7e9c6',
+      amber: '#ffbe5c',
+      cyan: '#6ef2d6',
+      rose: '#f07fb2',
+      violet: '#a88bff',
+    };
+    const sprites = {};
+    for (const [key, hex] of Object.entries(fills)) {
+      const size = 32;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const half = size * 0.5;
+
+      ctx.save();
+      ctx.translate(half, half);
+      ctx.fillStyle = hex;
+      ctx.beginPath();
+      ctx.moveTo(0, -11);
+      ctx.bezierCurveTo(8, -4, 7, 6, 0, 11);
+      ctx.bezierCurveTo(-7, 6, -8, -4, 0, -11);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(0, -2, 2.2, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      sprites[key] = canvas;
+    }
     return sprites;
   }
 }

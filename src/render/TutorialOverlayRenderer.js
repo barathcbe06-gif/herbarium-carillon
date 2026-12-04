@@ -46,6 +46,8 @@ export class TutorialOverlayRenderer {
     engine.withLogicalSpace((ctx) => {
       if (phase === LEVEL_PHASES.COMPLETING || phase === LEVEL_PHASES.COMPLETED) {
         this._drawVictoryAurora(ctx, elapsed);
+      } else if (phase === LEVEL_PHASES.OVERRUN) {
+        this._drawGameOverEclipse(ctx, elapsed);
       }
 
       if (phase === LEVEL_PHASES.PLAYING && this.levelDirector.guideVisible) {
@@ -158,6 +160,17 @@ export class TutorialOverlayRenderer {
       ctx.quadraticCurveTo(840, 455, lower.x, lower.y);
       ctx.stroke();
 
+      // Radiating golden bloom coronas across twin Sanctuary flowers
+      for (const node of this.carillonManager.nodes) {
+        const nGrad = ctx.createRadialGradient(node.x, node.y, 4, node.x, node.y, 82 + pulse * 14);
+        nGrad.addColorStop(0, `rgba(255, 232, 178, ${0.24 * eased})`);
+        nGrad.addColorStop(1, 'rgba(168, 139, 255, 0)');
+        ctx.fillStyle = nGrad;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, 92, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       ctx.restore();
       return;
     }
@@ -175,6 +188,29 @@ export class TutorialOverlayRenderer {
     grad.addColorStop(1, 'rgba(110, 242, 214, 0)');
 
     ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1280, 720);
+
+    // Radiating golden bloom coronas around every awakened flower node
+    for (const node of this.carillonManager.nodes) {
+      const nGrad = ctx.createRadialGradient(node.x, node.y, 4, node.x, node.y, 82 + pulse * 14);
+      nGrad.addColorStop(0, `rgba(247, 233, 198, ${0.22 * eased})`);
+      nGrad.addColorStop(1, 'rgba(235, 208, 139, 0)');
+      ctx.fillStyle = nGrad;
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, 92, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawGameOverEclipse(ctx, elapsed) {
+    const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.2);
+    ctx.save();
+    const eclipse = ctx.createRadialGradient(640, 360, 140, 640, 360, 760);
+    eclipse.addColorStop(0, 'rgba(20, 10, 34, 0.14)');
+    eclipse.addColorStop(0.55, `rgba(54, 18, 72, ${0.34 + pulse * 0.08})`);
+    eclipse.addColorStop(1, 'rgba(7, 3, 16, 0.72)');
+    ctx.fillStyle = eclipse;
     ctx.fillRect(0, 0, 1280, 720);
     ctx.restore();
   }

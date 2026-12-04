@@ -165,7 +165,7 @@
         <aside class="menu-footer-telemetry font-mono" aria-label="Engine Status">
           <span id="telemetry-engine">60 FPS · High</span>
           <span>·</span>
-          <span>v0.17.0</span>
+          <span>v0.18.0</span>
         </aside>
       </section>
 
@@ -330,6 +330,9 @@
               <button id="btn-start-chapter" type="button" class="btn-gold-action font-mono">
                 Awaken Conservatory
               </button>
+              <button id="btn-intro-menu" type="button" class="btn-ghost-action font-mono">
+                Main Menu
+              </button>
             </div>
           </div>
         </section>
@@ -337,6 +340,7 @@
         <!-- Level Completion Celebration Overlay -->
         <section id="level-complete-overlay" class="level-complete-overlay" hidden aria-label="Level Complete" aria-hidden="true">
           <div class="glass-panel level-complete-card">
+            <div class="win-crest-emblem font-mono" aria-hidden="true">✦</div>
             <span class="modal-header__eyebrow font-mono">✦ Sanctuary Restored</span>
             <h2 id="complete-title" class="level-complete-card__title text-gold-gradient">The Forgotten Greenhouse Restored</h2>
             <p id="complete-subtitle" class="level-complete-card__body">
@@ -374,20 +378,81 @@
           </div>
         </section>
 
-        <!-- Spore Storm Overrun Retry Overlay (Wing II Tight Timing Consequence) -->
-        <section id="level-overrun-overlay" class="level-overrun-overlay" hidden aria-label="Spore Storm Overrun" aria-hidden="true">
+        <!-- Grand Campaign Victory Sanctuary Overlay (Final Conservatory Finale) -->
+        <section id="victory-screen-overlay" class="victory-screen-overlay" hidden aria-label="Grand Victory" aria-hidden="true">
+          <div class="glass-panel victory-card">
+            <div class="victory-crest-emblem" aria-hidden="true">
+              <span class="victory-crest-ring"></span>
+              <span class="victory-crest-star">✦</span>
+            </div>
+            <span id="victory-eyebrow" class="modal-header__eyebrow font-mono">Grand Finale · Conservatory Restored</span>
+            <h2 id="victory-title" class="victory-card__title text-gold-gradient">Symphony of Forgotten Blooms</h2>
+            <p id="victory-subtitle" class="level-complete-card__body">
+              Every forgotten conservatory now rings in crystalline harmony as golden petals and starlight flood the domes.
+            </p>
+            <div class="completion-stats-grid victory-stats-grid font-mono">
+              <div class="completion-stat">
+                <span class="completion-stat__label">Grand Score</span>
+                <span id="victory-score" class="completion-stat__value">0</span>
+              </div>
+              <div class="completion-stat">
+                <span class="completion-stat__label">Sanctuary Best</span>
+                <span id="victory-best-score" class="completion-stat__value">0</span>
+              </div>
+              <div class="completion-stat">
+                <span class="completion-stat__label">Peak Streak</span>
+                <span id="victory-max-combo" class="completion-stat__value">×1</span>
+              </div>
+              <div class="completion-stat">
+                <span class="completion-stat__label">Clear Time</span>
+                <span id="victory-time" class="completion-stat__value">0:00</span>
+              </div>
+            </div>
+            <div class="level-complete-actions victory-actions-grid">
+              <button id="btn-victory-new-campaign" type="button" class="btn-gold-action font-mono">
+                Play Again from Wing I →
+              </button>
+              <button id="btn-victory-replay" type="button" class="btn-ghost-action font-mono">
+                Replay Wing II
+              </button>
+              <button id="btn-victory-freeplay" type="button" class="btn-ghost-action font-mono">
+                Harmonize Free
+              </button>
+              <button id="btn-victory-menu" type="button" class="btn-ghost-action font-mono">
+                Main Menu
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Spore Storm Game Over Overlay (Lose State) -->
+        <section id="level-overrun-overlay" class="level-overrun-overlay" hidden aria-label="Game Over · Spore Storm Overrun" aria-hidden="true">
           <div class="glass-panel level-overrun-card">
-            <span class="modal-header__eyebrow font-mono">✧ Sanctuary Spore Surge</span>
-            <h2 id="overrun-title" class="level-complete-card__title text-gold-gradient">Sanctuary Overrun by Spores</h2>
+            <div class="gameover-crest-emblem font-mono" aria-hidden="true">☣</div>
+            <span class="modal-header__eyebrow font-mono gameover-eyebrow">Game Over · Spore Eclipse</span>
+            <h2 id="overrun-title" class="level-complete-card__title gameover-title">Sanctuary Overrun by Spores</h2>
             <p id="overrun-subtitle" class="level-complete-card__body">
               The amethyst tempest overtook both musical circuits before the Twin Gates synchronized.
             </p>
+            <div class="gameover-stats-strip font-mono">
+              <div class="completion-stat">
+                <span class="completion-stat__label">Score Earned</span>
+                <span id="gameover-score" class="completion-stat__value">0</span>
+              </div>
+              <div class="completion-stat">
+                <span class="completion-stat__label">Chords Completed</span>
+                <span id="gameover-chords" class="completion-stat__value">0 / 4</span>
+              </div>
+            </div>
             <div class="level-complete-actions">
               <button id="btn-retry-overrun" type="button" class="btn-gold-action font-mono">
-                Purify &amp; Retry Sanctuary
+                Restart Chapter →
+              </button>
+              <button id="btn-gameover-wings" type="button" class="btn-ghost-action font-mono">
+                Switch Wing
               </button>
               <button id="btn-menu-overrun" type="button" class="btn-ghost-action font-mono">
-                Return to Wings
+                Main Menu
               </button>
             </div>
           </div>
@@ -421,6 +486,9 @@
           <div class="pause-actions">
             <button id="btn-resume-pause" type="button" class="btn-gold-action font-mono">
               Resume (P)
+            </button>
+            <button id="btn-restart-pause" type="button" class="btn-ghost-action font-mono">
+              Restart Chapter
             </button>
             <button id="btn-controls-pause" type="button" class="btn-ghost-action font-mono">
               Controls &amp; Guide (H)

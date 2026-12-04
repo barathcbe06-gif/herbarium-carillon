@@ -11,8 +11,8 @@ export const GAME_CONFIG = deepFreeze({
     title: 'HERBARIUM CARILLON',
     subtitle: 'The Symphony of Forgotten Blooms',
     genre: 'Action-Puzzle',
-    version: '0.17.0',
-    phase: 17,
+    version: '0.18.0',
+    phase: 18,
   },
 
   VIEWPORT: {
@@ -433,9 +433,14 @@ export const GAME_CONFIG = deepFreeze({
       syncRequired: true,
       minAlignedSplits: 2,
       minNodesPerSplit: 2,
+      isFinalWing: true,
       completionTitle: 'The Resonance Sanctuary Awakened',
       completionSubtitle:
         'Golden spire harmonics and twilight violet light unite across both portals, scattering the gathering spore storm into stardust.',
+      victoryEyebrow: 'Grand Finale · Conservatory Restored',
+      victoryTitle: 'Symphony of Forgotten Blooms',
+      victorySubtitle:
+        'Every forgotten conservatory now rings in crystalline harmony. Golden light floods the twilight domes as every living bloom awakens across the glasshouse.',
       overrunTitle: 'Sanctuary Overrun by Spores',
       overrunSubtitle:
         'The amethyst tempest overtook the conservatory before both musical networks could synchronize. Resettle your chime and try again.',

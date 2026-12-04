@@ -55,6 +55,7 @@ export class MenuController {
     gateManager = null,
     sporeManager = null,
     scoreManager = null,
+    gameStateManager = null,
     levelDirector = null,
   }) {
     this.config = config;
@@ -80,6 +81,7 @@ export class MenuController {
     this.gateManager = gateManager;
     this.sporeManager = sporeManager;
     this.scoreManager = scoreManager;
+    this.gameStateManager = gameStateManager;
     this.levelDirector = levelDirector;
 
     this.currentView = 'menu'; // 'menu' | 'chamber'
@@ -139,6 +141,7 @@ export class MenuController {
     this.tutorialStepText = document.querySelector('#tutorial-step-text');
     this.introOverlay = document.querySelector('#level-intro-overlay');
     this.completeOverlay = document.querySelector('#level-complete-overlay');
+    this.victoryOverlay = document.querySelector('#victory-screen-overlay');
     this.overrunOverlay = document.querySelector('#level-overrun-overlay');
     this.levelCardsContainer = requireElement('#level-cards-container');
 
@@ -225,7 +228,8 @@ export class MenuController {
         this._setSpecimenFeedback(`✦ ${node.species.name} Purified & Singing Clearly!`, 'valid');
       }),
       this.eventBus.on('level:intro', (info) => this._showIntroOverlay(info)),
-      this.eventBus.on('level:started', () => {
+      this.eventBus.on('level:started', ({ wingId } = {}) => {
+        this.gameStateManager?.startPlaying({ wingId: wingId || this.getSelectedLevel().id });
         if (this.interactionManager && this.currentView === 'chamber') {
           this.interactionManager.setEnabled(true);
         }
@@ -239,6 +243,7 @@ export class MenuController {
       this.eventBus.on('score:update', (snap) => this._updateScoreAndComboHUD(snap)),
       this.eventBus.on('level:overrun', (payload) => this._showOverrunOverlay(payload)),
       this.eventBus.on('level:completed', (payload) => this._showCompletionOverlay(payload)),
+      this.eventBus.on('level:victory', (payload) => this._showVictoryOverlay(payload)),
       this.eventBus.on('carillon:wing-loaded', ({ nodes }) => {
         if (this.interactionManager && this.currentView === 'chamber') {
           this.interactionManager._cancelActiveDrag();
@@ -332,8 +337,10 @@ export class MenuController {
    */
   pauseConservatory() {
     if (this.currentView !== 'chamber' || this.isPaused || this.transitionManager.isActive) return;
+    if (this.gameStateManager && !this.gameStateManager.isPlayable()) return;
     this._setSoundPopoverOpen(false);
     this.isPaused = true;
+    this.gameStateManager?.pause({ wingId: this.getSelectedLevel().id });
     if (this.interactionManager) {
       this.interactionManager._cancelActiveDrag();
     }
@@ -361,6 +368,7 @@ export class MenuController {
   resumeConservatory() {
     if (!this.isPaused) return;
     this.isPaused = false;
+    this.gameStateManager?.resume({ wingId: this.getSelectedLevel().id });
     if (this.pauseOverlay) {
       this.pauseOverlay.hidden = true;
       this.pauseOverlay.setAttribute('aria-hidden', 'true');
@@ -385,6 +393,7 @@ export class MenuController {
     if (this.isPaused) {
       this.resumeConservatory();
     } else {
+      if (this.gameStateManager && !this.gameStateManager.isPlayable()) return false;
       this.pauseConservatory();
     }
     return this.isPaused;
@@ -497,6 +506,7 @@ export class MenuController {
         if (this.levelDirector) {
           this.levelDirector.stopLevel();
         }
+        this.gameStateManager?.enterMainMenu();
         this._hideLevelOverlays();
         if (this.audioEngine) {
           this.audioEngine.setChamberAmbient(false);
@@ -717,10 +727,12 @@ export class MenuController {
     bindOptionalClick('#btn-controls-chamber', () => this.openModal('modal-how-to-play'));
     bindOptionalClick('#btn-pause-chamber', () => this.togglePause());
     bindOptionalClick('#btn-resume-pause', () => this.resumeConservatory());
+    bindOptionalClick('#btn-restart-pause', () => this.restartActiveLevel());
     bindOptionalClick('#btn-controls-pause', () => this.openModal('modal-how-to-play'));
     bindOptionalClick('#btn-settings-pause', () => this.openModal('modal-settings'));
     bindOptionalClick('#btn-menu-pause', () => this.returnToMainMenu());
     bindOptionalClick('#btn-start-chapter', () => this._startChapterFromIntro());
+    bindOptionalClick('#btn-intro-menu', () => this.returnToMainMenu());
     bindOptionalClick('#btn-toggle-guide', () => {
       if (this.levelDirector) {
         this.levelDirector.setGuideVisible(!this.levelDirector.guideVisible);
@@ -729,7 +741,12 @@ export class MenuController {
     bindOptionalClick('#btn-next-wing', () => this._advanceToNextWing());
     bindOptionalClick('#btn-stay-freeplay', () => this._stayInFreeplay());
     bindOptionalClick('#btn-replay-level', () => this._replayActiveLevel());
-    bindOptionalClick('#btn-retry-overrun', () => this._replayActiveLevel());
+    bindOptionalClick('#btn-victory-new-campaign', () => this.restartCampaignFromBeginning());
+    bindOptionalClick('#btn-victory-replay', () => this._replayActiveLevel());
+    bindOptionalClick('#btn-victory-freeplay', () => this._stayInFreeplay());
+    bindOptionalClick('#btn-victory-menu', () => this.returnToMainMenu());
+    bindOptionalClick('#btn-retry-overrun', () => this.restartActiveLevel());
+    bindOptionalClick('#btn-gameover-wings', () => this.openModal('modal-levels'));
     bindOptionalClick('#btn-menu-overrun', () => {
       this._hideLevelOverlays();
       this.returnToMainMenu();
@@ -1251,18 +1268,28 @@ export class MenuController {
     if (!this.overrunOverlay || !payload) return;
     const title = document.querySelector('#overrun-title');
     const subtitle = document.querySelector('#overrun-subtitle');
+    const scoreEl = document.querySelector('#gameover-score');
+    const chordsEl = document.querySelector('#gameover-chords');
     if (title) title.textContent = payload.title;
     if (subtitle) subtitle.textContent = payload.subtitle;
+    if (scoreEl) {
+      scoreEl.textContent =
+        payload.stats?.scoreText || (this.scoreManager ? this.scoreManager.formatScore(this.scoreManager.score) : '0');
+    }
+    if (chordsEl) {
+      chordsEl.textContent = payload.stats?.chordsText || '0 / 4';
+    }
 
     if (this.tutorialGuideBar) {
       this.tutorialGuideBar.hidden = true;
     }
+    this.gameStateManager?.triggerGameOver({ wingId: payload.wingId });
     this.overrunOverlay.hidden = false;
     this.overrunOverlay.setAttribute('aria-hidden', 'false');
     if (this.interactionManager) {
       this.interactionManager.setEnabled(false);
     }
-    this._setSpecimenFeedback('☣ Sanctuary overrun by spores · Click Purify & Retry Sanctuary!', 'invalid');
+    this._setSpecimenFeedback('☣ Game Over: Sanctuary overrun by spores · Click Restart Chapter!', 'invalid');
   }
 
   _updateSporeHUD(metrics) {
@@ -1370,6 +1397,7 @@ export class MenuController {
     if (title) title.textContent = info.title;
     if (story) story.textContent = info.story;
 
+    this.gameStateManager?.beginLevelIntro({ wingId: info.wingId });
     this.introOverlay.hidden = false;
     this.introOverlay.setAttribute('aria-hidden', 'false');
     if (this.interactionManager) {
@@ -1433,8 +1461,56 @@ export class MenuController {
     if (this.tutorialGuideBar) {
       this.tutorialGuideBar.hidden = true;
     }
-    this.completeOverlay.hidden = false;
-    this.completeOverlay.setAttribute('aria-hidden', 'false');
+    if (!payload.isFinalVictory) {
+      this.gameStateManager?.completeLevel({ wingId: payload.wingId });
+      this.completeOverlay.hidden = false;
+      this.completeOverlay.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  _showVictoryOverlay(payload) {
+    if (!payload) return;
+    if (this.completeOverlay) {
+      this.completeOverlay.hidden = true;
+      this.completeOverlay.setAttribute('aria-hidden', 'true');
+    }
+    if (!this.victoryOverlay) return;
+
+    const eyebrow = document.querySelector('#victory-eyebrow');
+    const title = document.querySelector('#victory-title');
+    const subtitle = document.querySelector('#victory-subtitle');
+    const scoreEl = document.querySelector('#victory-score');
+    const bestEl = document.querySelector('#victory-best-score');
+    const comboEl = document.querySelector('#victory-max-combo');
+    const timeEl = document.querySelector('#victory-time');
+
+    if (eyebrow) eyebrow.textContent = payload.eyebrow;
+    if (title) title.textContent = payload.title;
+    if (subtitle) subtitle.textContent = payload.subtitle;
+    if (scoreEl) {
+      scoreEl.textContent = this.scoreManager ? this.scoreManager.formatScore(this.scoreManager.score) : '0';
+    }
+    if (bestEl) {
+      const best = this.scoreManager ? this.scoreManager.getHighScore(payload.wingId) : 0;
+      bestEl.textContent = this.scoreManager ? this.scoreManager.formatScore(best) : '0';
+    }
+    if (comboEl) {
+      comboEl.textContent = `${this.scoreManager?.maxCombo || 0} Streak`;
+    }
+    if (timeEl) {
+      timeEl.textContent = payload.stats?.timeText || '0:00';
+    }
+
+    if (this.tutorialGuideBar) {
+      this.tutorialGuideBar.hidden = true;
+    }
+    this.gameStateManager?.achieveVictory({ wingId: payload.wingId });
+    this.victoryOverlay.hidden = false;
+    this.victoryOverlay.setAttribute('aria-hidden', 'false');
+    if (this.interactionManager) {
+      this.interactionManager.setEnabled(false);
+    }
+    this._setSpecimenFeedback('✦ Grand Symphony Restored · Every Conservatory Wing Awakened!', 'valid');
   }
 
   _hideLevelOverlays() {
@@ -1446,6 +1522,10 @@ export class MenuController {
     if (this.completeOverlay) {
       this.completeOverlay.hidden = true;
       this.completeOverlay.setAttribute('aria-hidden', 'true');
+    }
+    if (this.victoryOverlay) {
+      this.victoryOverlay.hidden = true;
+      this.victoryOverlay.setAttribute('aria-hidden', 'true');
     }
     if (this.overrunOverlay) {
       this.overrunOverlay.hidden = true;
@@ -1461,12 +1541,46 @@ export class MenuController {
       this.completeOverlay.hidden = true;
       this.completeOverlay.setAttribute('aria-hidden', 'true');
     }
+    if (this.victoryOverlay) {
+      this.victoryOverlay.hidden = true;
+      this.victoryOverlay.setAttribute('aria-hidden', 'true');
+    }
     this.levelDirector?.dismissCompletionModal();
+    this.gameStateManager?.enterFreeplay({ wingId: this.getSelectedLevel().id });
     this.interactionManager?.setEnabled(true);
     this._setSpecimenFeedback('Sanctuary restored · Explore and harmonize freely!', 'valid');
   }
 
-  _replayActiveLevel() {
+  /**
+   * Immediately restart the active wing (usable from Pause, Game Over, or HUD).
+   * @param {{ showIntro?: boolean }} [options]
+   */
+  restartActiveLevel({ showIntro = false } = {}) {
+    if (this.isPaused) {
+      this.isPaused = false;
+      if (this.pauseOverlay) {
+        this.pauseOverlay.hidden = true;
+        this.pauseOverlay.setAttribute('aria-hidden', 'true');
+      }
+      this.canvasEngine?.resume();
+      this._syncInputContext({ paused: false });
+      if (this.audioEngine && this.currentView === 'chamber') {
+        this.audioEngine.setChamberAmbient(!this.settingsStore.get().muted);
+      }
+    }
+    this._replayActiveLevel({ showIntro });
+  }
+
+  /**
+   * Restart the full conservatory campaign from Chapter I introduction.
+   */
+  restartCampaignFromBeginning() {
+    this._hideLevelOverlays();
+    this.selectLevel('wing-1');
+    this.enterConservatory();
+  }
+
+  _replayActiveLevel({ showIntro = false } = {}) {
     this._hideLevelOverlays();
     const wingId = this.getSelectedLevel().id;
     this.carillonManager?.loadWing(wingId);
@@ -1475,9 +1589,9 @@ export class MenuController {
     this.sporeManager?.loadWing(wingId);
     this.flowerShowcase?.activateWithBloom();
     this.interactionManager?.setTargets(this.carillonManager?.nodes || []);
-    this.interactionManager?.setEnabled(true);
+    this.interactionManager?.setEnabled(!showIntro);
     this.scoreManager?.resetForWing(wingId);
-    this.levelDirector?.startLevel(wingId, { skipIntro: true });
+    this.levelDirector?.startLevel(wingId, { skipIntro: !showIntro });
     if (this.chargeSystem) this._updateResonanceHUD(this.chargeSystem.metrics);
     if (this.gateManager) this._updateGateHUD(this.gateManager.getStatusSnapshot());
     if (this.sporeManager) this._updateSporeHUD(this.sporeManager.metrics);
