@@ -676,3 +676,4 @@ export class ConservatoryRenderer {
     return sprites;
   }
 }
+

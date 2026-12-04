@@ -8,13 +8,14 @@ import { CanvasEngine } from './core/CanvasEngine.js';
 import { BackgroundRenderer } from './render/BackgroundRenderer.js';
 import { ConservatoryRenderer } from './render/ConservatoryRenderer.js';
 import { MenuArtworkRenderer } from './render/MenuArtworkRenderer.js';
+import { FlowerShowcaseLayer } from './render/FlowerShowcaseLayer.js';
 import { ParticleSystem } from './render/ParticleSystem.js';
 import { TransitionManager } from './render/TransitionManager.js';
 import { MenuController } from './ui/MenuController.js';
 import { requireElement, setText } from './utils/dom.js';
 
 /**
- * Bootstrap Herbarium Carillon Phase 4: Magical Glass Conservatory & Luxury Main Menu.
+ * Bootstrap Herbarium Carillon Phase 5: Signature Flower Art & Animations.
  */
 async function bootstrap() {
   const stageElement = requireElement('#stage-root');
@@ -37,6 +38,7 @@ async function bootstrap() {
   const conservatoryRenderer = new ConservatoryRenderer(GAME_CONFIG, assetManager, performanceManager);
   const menuArtwork = new MenuArtworkRenderer(GAME_CONFIG, performanceManager);
   const particleSystem = new ParticleSystem(GAME_CONFIG, performanceManager);
+  const flowerShowcase = new FlowerShowcaseLayer({ config: GAME_CONFIG, particleSystem });
   const transitionManager = new TransitionManager(GAME_CONFIG, eventBus);
 
   const menuController = new MenuController({
@@ -50,6 +52,8 @@ async function bootstrap() {
     menuArtwork,
     backgroundRenderer,
     conservatoryRenderer,
+    flowerShowcase,
+    canvasEngine,
   });
 
   eventBus.on('performance:metrics', (snap) => {
@@ -69,6 +73,7 @@ async function bootstrap() {
     canvasEngine.registerLayer(layer);
   }
   canvasEngine.registerLayer(menuArtwork.getLayer());
+  canvasEngine.registerLayer(flowerShowcase.getLayer());
   for (const layer of particleSystem.getLayers()) {
     canvasEngine.registerLayer(layer);
   }
@@ -78,7 +83,7 @@ async function bootstrap() {
   particleSystem.seedAmbient();
   canvasEngine.start();
 
-  // Gentle opening iris reveal into the magical glass conservatory
+  // Gentle opening iris reveal into the luxury conservatory menu
   transitionManager.revealIn({ style: 'iris-bloom', duration: 0.75 });
 
   if (GAME_CONFIG.DEBUG.exposeAppGlobal) {
@@ -93,6 +98,7 @@ async function bootstrap() {
       backgroundRenderer,
       conservatoryRenderer,
       menuArtwork,
+      flowerShowcase,
       particleSystem,
       transitionManager,
       menuController,

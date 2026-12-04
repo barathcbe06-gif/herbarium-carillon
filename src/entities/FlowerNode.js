@@ -1,0 +1,282 @@
+import { clamp, easeOutQuart, lerp } from '../utils/math.js';
+
+export const FLOWER_STATES = Object.freeze({
+  BUD: 'bud',
+  BLOOMING: 'blooming',
+  IDLE: 'idle',
+  STRUCK: 'struck',
+  RESONATING: 'resonating',
+});
+
+/**
+ * Represents an interactive botanical carillon flower node with smooth
+ * state transitions (bud -> blooming -> idle -> struck -> resonating),
+ * damped spring recoil, idle breathing, charge polarity, and reaction waves.
+ */
+export class FlowerNode {
+  /**
+   * @param {Object} options
+   * @param {string} options.id
+   * @param {'lumina-lotus' | 'amber-sunbell' | 'velvet-iris' | 'crimson-camellia'} options.speciesId
+   * @param {number} options.x Logical X coordinate
+   * @param {number} options.y Logical Y coordinate
+   * @param {number} [options.radius]
+   * @param {'positive' | 'negative' | 'harmonic'} [options.charge]
+   * @param {string} [options.initialState='idle']
+   * @param {import('../config/gameConfig.js').GAME_CONFIG} options.config
+   */
+  constructor({ id, speciesId, x, y, radius, charge, initialState = FLOWER_STATES.IDLE, config }) {
+    const species = config.FLOWERS.species[speciesId];
+    if (!species) {
+      throw new Error(`Unknown flower species "${speciesId}".`);
+    }
+
+    this.id = id;
+    this.config = config;
+    this.speciesId = speciesId;
+    this.species = species;
+    this.x = x;
+    this.y = y;
+    this.radius = radius ?? config.FLOWERS.defaultRadius;
+    this.chargeKey = charge || species.defaultCharge;
+
+    this.state = initialState;
+    this.hovered = false;
+    this.calmMotion = false;
+
+    // Continuous smooth animation channels
+    const isBud = initialState === FLOWER_STATES.BUD;
+    this.bloomProgress = isBud ? 0.16 : 1;
+    this._bloomTarget = isBud ? 0.16 : 1;
+    this._bloomTimer = 0;
+    this._bloomStart = this.bloomProgress;
+
+    this.hoverLevel = 0;
+    this.resonanceLevel = initialState === FLOWER_STATES.RESONATING ? 1 : 0;
+    this.glowIntensity = isBud ? 0.35 : 0.85;
+
+    // Breathing & orbital kinematics
+    this.phaseOffset = Math.random() * Math.PI * 2;
+    this.breathScale = 1;
+    this.petalFlutter = 0;
+    this.ringAngle = Math.random() * Math.PI * 2;
+
+    // Strike impulse & damped spring recoil
+    this.strikeIntensity = 0;
+    this._strikeTimer = 0;
+    this.recoilScale = 1;
+    this._recoilVelocity = 0;
+
+    /** @type {Array<{ age: number, maxAge: number, startRadius: number, endRadius: number, color: string }>} */
+    this.reactionWaves = [];
+    /** @type {Array<{ angle: number, dist: number, speed: number, age: number, maxAge: number, size: number }>} */
+    this.reactionSparks = [];
+  }
+
+  /**
+   * Current charge metadata object from GAME_CONFIG.
+   * @returns {Object}
+   */
+  get charge() {
+    return this.config.FLOWERS.charges[this.chargeKey] || this.config.FLOWERS.charges.positive;
+  }
+
+  /**
+   * Assign a new charge polarity cleanly.
+   * @param {'positive' | 'negative' | 'harmonic'} chargeKey
+   */
+  setCharge(chargeKey) {
+    if (this.config.FLOWERS.charges[chargeKey]) {
+      this.chargeKey = chargeKey;
+    }
+  }
+
+  /**
+   * Transition cleanly into a closed bud state.
+   */
+  foldToBud() {
+    this.state = FLOWER_STATES.BUD;
+    this._bloomStart = this.bloomProgress;
+    this._bloomTarget = 0.16;
+    this._bloomTimer = 0;
+  }
+
+  /**
+   * Trigger an organic blooming opening sequence from bud -> blooming -> idle.
+   */
+  bloom() {
+    this.state = FLOWER_STATES.BLOOMING;
+    this._bloomStart = Math.min(this.bloomProgress, 0.25);
+    this.bloomProgress = this._bloomStart;
+    this._bloomTarget = 1;
+    this._bloomTimer = 0;
+    this.spawnReactionWave(this.radius * 0.45, this.radius * 2.1, 0.75);
+  }
+
+  /**
+   * Trigger a musical strike animation with recoil spring, flash core, and reaction waves.
+   * @param {number} [strength=1]
+   */
+  strike(strength = 1) {
+    if (this.state === FLOWER_STATES.BUD) {
+      this.bloom();
+    }
+    this.state = FLOWER_STATES.STRUCK;
+    this.strikeIntensity = clamp(strength, 0.4, 1.4);
+    this._strikeTimer = 0;
+
+    // Immediate inward pluck followed by lively spring expansion
+    this.recoilScale = 0.86;
+    this._recoilVelocity = 3.2 * this.strikeIntensity;
+
+    this.spawnReactionWave(this.radius * 0.38, this.radius * 2.8, 0.72);
+    this.spawnReactionWave(this.radius * 0.25, this.radius * 1.95, 0.52);
+    this._spawnStrikeSparks(10);
+  }
+
+  /**
+   * Toggle sustained harmonic resonating state.
+   * @param {boolean} active
+   */
+  setResonating(active) {
+    if (active) {
+      if (this.state === FLOWER_STATES.BUD) {
+        this.bloom();
+      }
+      this.state = FLOWER_STATES.RESONATING;
+      this.spawnReactionWave(this.radius * 0.5, this.radius * 2.35, 0.8);
+    } else if (this.state === FLOWER_STATES.RESONATING) {
+      this.state = FLOWER_STATES.IDLE;
+    }
+  }
+
+  /**
+   * Emit an expanding magical reaction ripple around the flower.
+   */
+  spawnReactionWave(startRadius, endRadius, maxAge = 0.7) {
+    this.reactionWaves.push({
+      age: 0,
+      maxAge,
+      startRadius,
+      endRadius,
+      color: this.species.palette.core,
+    });
+  }
+
+  /**
+   * Check whether a logical coordinate lies within this flower's interactive radius.
+   * @param {number} lx
+   * @param {number} ly
+   * @returns {boolean}
+   */
+  containsPoint(lx, ly) {
+    const hitRadius = this.radius * 1.25;
+    const dx = lx - this.x;
+    const dy = ly - this.y;
+    return dx * dx + dy * dy <= hitRadius * hitRadius;
+  }
+
+  /**
+   * Advance all continuous state interpolations, spring physics, and reaction particles.
+   * @param {number} dt
+   * @param {number} elapsed
+   */
+  update(dt, elapsed) {
+    const motion = this.calmMotion ? 0.35 : 1;
+    const smoothFast = 1 - Math.exp(-dt * 9);
+    const smoothSlow = 1 - Math.exp(-dt * 4.5);
+
+    // 1. Hover & Resonance smooth blending
+    this.hoverLevel = lerp(this.hoverLevel, this.hovered ? 1 : 0, smoothFast);
+    const targetResonance = this.state === FLOWER_STATES.RESONATING ? 1 : 0;
+    this.resonanceLevel = lerp(this.resonanceLevel, targetResonance, smoothSlow);
+
+    // 2. Bloom progress interpolation
+    if (this.state === FLOWER_STATES.BLOOMING) {
+      this._bloomTimer += dt;
+      const t = clamp(this._bloomTimer / this.config.FLOWERS.bloomDurationSec, 0, 1);
+      this.bloomProgress = lerp(this._bloomStart, 1, easeOutQuart(t));
+      if (t >= 1) {
+        this.bloomProgress = 1;
+        this.state = FLOWER_STATES.IDLE;
+      }
+    } else {
+      this.bloomProgress = lerp(this.bloomProgress, this._bloomTarget, smoothSlow);
+    }
+
+    // 3. Strike progress & harmonic spring recoil
+    if (this.state === FLOWER_STATES.STRUCK) {
+      this._strikeTimer += dt;
+      const t = clamp(this._strikeTimer / this.config.FLOWERS.strikeDurationSec, 0, 1);
+      this.strikeIntensity = Math.max(0, 1 - easeOutQuart(t));
+      if (t >= 1) {
+        this.strikeIntensity = 0;
+        this.state = FLOWER_STATES.IDLE;
+      }
+    } else {
+      this.strikeIntensity = lerp(this.strikeIntensity, 0, smoothFast);
+    }
+
+    // Damped spring returning recoilScale -> 1.0 smoothly
+    const springK = 140;
+    const damping = 12;
+    const accel = (1 - this.recoilScale) * springK - this._recoilVelocity * damping;
+    this._recoilVelocity += accel * dt;
+    this.recoilScale = clamp(this.recoilScale + this._recoilVelocity * dt, 0.72, 1.32);
+
+    // 4. Idle breathing & charge orbital rotation
+    const breathWave = Math.sin(elapsed * 2.1 * motion + this.phaseOffset);
+    this.breathScale = 1 + breathWave * (0.032 + this.resonanceLevel * 0.02);
+    this.petalFlutter = Math.sin(elapsed * 1.45 * motion + this.phaseOffset * 1.3) * 0.045;
+    this.ringAngle += dt * (0.35 + this.hoverLevel * 0.45 + this.resonanceLevel * 0.65) * motion;
+
+    // 5. Periodic gentle aura ripple while resonating
+    if (this.state === FLOWER_STATES.RESONATING && Math.random() < dt * 1.5) {
+      this.spawnReactionWave(this.radius * 0.55, this.radius * 2.1, 0.85);
+    }
+
+    // 6. Center glow intensity envelope
+    const baseGlow = this.state === FLOWER_STATES.BUD ? 0.35 : 0.78 + breathWave * 0.1;
+    this.glowIntensity = clamp(
+      baseGlow + this.hoverLevel * 0.2 + this.resonanceLevel * 0.35 + this.strikeIntensity * 0.55,
+      0.2,
+      1.6
+    );
+
+    // 7. Advance magical reaction waves & orbiting sparks
+    for (let i = this.reactionWaves.length - 1; i >= 0; i -= 1) {
+      const w = this.reactionWaves[i];
+      w.age += dt;
+      if (w.age >= w.maxAge) {
+        this.reactionWaves.splice(i, 1);
+      }
+    }
+
+    for (let i = this.reactionSparks.length - 1; i >= 0; i -= 1) {
+      const sp = this.reactionSparks[i];
+      sp.age += dt;
+      sp.dist += sp.speed * dt;
+      sp.angle += dt * 1.3;
+      if (sp.age >= sp.maxAge) {
+        this.reactionSparks.splice(i, 1);
+      }
+    }
+  }
+
+  /**
+   * Spawn radial petal reaction sparks around flower center on strike.
+   * @param {number} count
+   */
+  _spawnStrikeSparks(count) {
+    for (let i = 0; i < count; i += 1) {
+      this.reactionSparks.push({
+        angle: (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25,
+        dist: this.radius * 0.25,
+        speed: 45 + Math.random() * 55,
+        age: 0,
+        maxAge: 0.45 + Math.random() * 0.35,
+        size: 2.2 + Math.random() * 2.4,
+      });
+    }
+  }
+}

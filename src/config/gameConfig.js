@@ -11,8 +11,8 @@ export const GAME_CONFIG = deepFreeze({
     title: 'HERBARIUM CARILLON',
     subtitle: 'The Symphony of Forgotten Blooms',
     genre: 'Action-Puzzle',
-    version: '0.4.0',
-    phase: 4,
+    version: '0.5.0',
+    phase: 5,
   },
 
   VIEWPORT: {
@@ -176,6 +176,101 @@ export const GAME_CONFIG = deepFreeze({
         'Navigate drifting amethyst spore currents across twin brass carillon rails while weaving complex botanical chords under pressure.',
     },
   ],
+
+  FLOWERS: {
+    defaultRadius: 46,
+    bloomDurationSec: 0.68,
+    strikeDurationSec: 0.72,
+    charges: {
+      positive: {
+        key: 'positive',
+        symbol: '+',
+        label: 'Solar Positive',
+        color: '#6ef2d6',
+        ringColor: 'rgba(110, 242, 214, 0.78)',
+      },
+      negative: {
+        key: 'negative',
+        symbol: '−',
+        label: 'Lunar Negative',
+        color: '#ffbe5c',
+        ringColor: 'rgba(255, 190, 92, 0.82)',
+      },
+      harmonic: {
+        key: 'harmonic',
+        symbol: '✦',
+        label: 'Harmonic Neutral',
+        color: '#f07fb2',
+        ringColor: 'rgba(240, 127, 178, 0.82)',
+      },
+    },
+    species: {
+      'lumina-lotus': {
+        id: 'lumina-lotus',
+        name: 'Lumina Lotus',
+        note: 'C5',
+        frequencyHz: 523.25,
+        defaultCharge: 'positive',
+        glowKey: 'cyan',
+        palette: {
+          petalBase: '#0e4c3d',
+          petalMid: '#2dc69b',
+          petalTip: '#aefcf0',
+          vein: '#d8fff8',
+          core: '#6ef2d6',
+          rim: '#ebd08b',
+        },
+      },
+      'amber-sunbell': {
+        id: 'amber-sunbell',
+        name: 'Amber Sunbell',
+        note: 'E5',
+        frequencyHz: 659.25,
+        defaultCharge: 'negative',
+        glowKey: 'amber',
+        palette: {
+          petalBase: '#5e3812',
+          petalMid: '#d98c2b',
+          petalTip: '#ffe6a6',
+          vein: '#fff4d4',
+          core: '#ffbe5c',
+          rim: '#f7e9c6',
+        },
+      },
+      'velvet-iris': {
+        id: 'velvet-iris',
+        name: 'Velvet Iris',
+        note: 'G5',
+        frequencyHz: 783.99,
+        defaultCharge: 'positive',
+        glowKey: 'violet',
+        palette: {
+          petalBase: '#271e57',
+          petalMid: '#795ce0',
+          petalTip: '#e1d4ff',
+          vein: '#f4eeff',
+          core: '#a88bff',
+          rim: '#ebd08b',
+        },
+      },
+      'crimson-camellia': {
+        id: 'crimson-camellia',
+        name: 'Rosette Camellia',
+        note: 'A5',
+        frequencyHz: 880.0,
+        defaultCharge: 'harmonic',
+        glowKey: 'rose',
+        palette: {
+          petalBase: '#5c1c3b',
+          petalMid: '#cc4e88',
+          petalTip: '#ffd2e7',
+          vein: '#fff0f7',
+          core: '#f07fb2',
+          rim: '#f7e9c6',
+        },
+      },
+    },
+  },
 
   ASSETS: {
     manifest: [

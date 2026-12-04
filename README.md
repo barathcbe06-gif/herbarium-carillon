@@ -37,7 +37,7 @@ HERBARIUM CARILLON/
 └── src/
     ├── main.js                 # Application bootstrap & Phase 3 menu orchestration
     ├── config/
-    │   └── gameConfig.js       # Deep-frozen config, levels & settings defaults
+    │   └── gameConfig.js       # Deep-frozen config, flowers, levels & settings defaults
     ├── core/
     │   ├── EventBus.js         # Decoupled publish/subscribe lifecycle bus
     │   ├── ViewportManager.js  # DPR-aware responsive sizing & 16:9 logical coordinates
@@ -45,9 +45,13 @@ HERBARIUM CARILLON/
     │   ├── SettingsStore.js    # LocalStorage persisted audio & visual preferences
     │   ├── CanvasEngine.js     # HTML5 Canvas 2D loop, delta clamping & ordered layers
     │   └── AssetManager.js     # Manifest loader for images, raw audio & procedural textures
+    ├── entities/
+    │   └── FlowerNode.js       # Botanical carillon flower state & spring animation entity
     ├── render/
     │   ├── BackgroundRenderer.js   # Nocturnal emerald sky, horizon & volumetric rays
     │   ├── ConservatoryRenderer.js # Multi-layer glasshouse, vines, glowing flora & reflections
+    │   ├── FlowerRenderer.js       # Procedural renderer for 4 distinct botanical species
+    │   ├── FlowerShowcaseLayer.js  # Chamber specimen showcase with interactive strike/bloom
     │   ├── MenuArtworkRenderer.js  # Bioluminescent Carillon blossom & rotating brass rings
     │   ├── ParticleSystem.js       # Object-pooled pollen, sunlit dust, mist & sparks
     │   └── TransitionManager.js    # Cinematic screen transitions (iris, curtain, gold veil)
@@ -102,5 +106,6 @@ Then open `http://localhost:8080` in a modern desktop or mobile browser.
 - [x] **Phase 02 – Cinematic Canvas Engine:** Delta-timed `requestAnimationFrame` loop, adaptive performance manager, offscreen-cached botanical background & volumetric rays, object-pooled particle engine, and cinematic screen transition architecture.
 - [x] **Phase 03 – Luxury Animated Main Menu:** Glowing animated Carillon blossom Canvas centerpiece, emerald & antique-gold editorial title composition, functional Play/Chamber transition, How to Play field guide, Conservatory Level Selection, and persisted Settings calibration.
 - [x] **Phase 04 – Magical Glass Conservatory:** Multi-layer offscreen-cached Victorian glasshouse architecture, 3-plane parallax scenery, swaying hanging vines, glowing bioluminescent flora clusters, animated glass dome reflections, and floating sunlit dust & pollen.
-- [ ] **Phase 05+:** Upcoming loading, audio, HUD, and gameplay phases.
+- [x] **Phase 05 – Signature Flower Art & Animations:** Four visually distinct botanical carillon species (*Lumina Lotus*, *Amber Sunbell*, *Velvet Iris*, *Rosette Camellia*), glowing centers, charge polarity rings, and smooth `bud -> blooming -> idle -> struck -> resonating` state transitions.
+- [ ] **Phase 06+:** Upcoming loading, audio, HUD, and gameplay phases.
 
