@@ -12,6 +12,7 @@ import { AudioEngine } from './audio/AudioEngine.js';
 import { HarmonicMusicManager } from './core/HarmonicMusicManager.js';
 import { AcousticGateManager } from './core/AcousticGateManager.js';
 import { SporeStormManager } from './core/SporeStormManager.js';
+import { ScoreManager } from './core/ScoreManager.js';
 import { LevelDirector } from './core/LevelDirector.js';
 import { CarillonNodeManager } from './core/CarillonNodeManager.js';
 import { InteractionManager } from './core/InteractionManager.js';
@@ -99,6 +100,10 @@ async function bootstrap() {
     particleSystem,
     sporeManager,
   });
+  const scoreManager = new ScoreManager({
+    config: GAME_CONFIG,
+    eventBus,
+  });
   const levelDirector = new LevelDirector({
     config: GAME_CONFIG,
     eventBus,
@@ -108,6 +113,7 @@ async function bootstrap() {
     gateManager,
     sporeManager,
     particleSystem,
+    scoreManager,
   });
   const railRenderer = new RailNetworkRenderer({
     config: GAME_CONFIG,
@@ -186,6 +192,7 @@ async function bootstrap() {
     musicManager,
     gateManager,
     sporeManager,
+    scoreManager,
     levelDirector,
   });
 
@@ -249,6 +256,7 @@ async function bootstrap() {
       musicManager,
       gateManager,
       sporeManager,
+      scoreManager,
       levelDirector,
       chargeRenderer,
       gateRenderer,

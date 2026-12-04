@@ -11,8 +11,8 @@ export const GAME_CONFIG = deepFreeze({
     title: 'HERBARIUM CARILLON',
     subtitle: 'The Symphony of Forgotten Blooms',
     genre: 'Action-Puzzle',
-    version: '0.16.0',
-    phase: 16,
+    version: '0.17.0',
+    phase: 17,
   },
 
   VIEWPORT: {
@@ -311,6 +311,27 @@ export const GAME_CONFIG = deepFreeze({
 
   STORAGE_KEYS: {
     settings: 'herbarium_carillon_settings_v1',
+    highScores: 'herbarium_carillon_high_scores_v1',
+  },
+
+  SCORE: {
+    comboWindowSec: 9.5,
+    matchedNotePoints: 50,
+    freeNotePoints: 15,
+    chordResolvedPoints: 250,
+    freeChordPoints: 120,
+    sealLitPoints: 400,
+    gateOpenedPoints: 1200,
+    purifyBloomPoints: 180,
+    railAlignedPoints: 120,
+    timeBonusPerSec: 25,
+    tiers: [
+      { minCombo: 15, multiplier: 4, label: 'Virtuoso' },
+      { minCombo: 10, multiplier: 3, label: 'Luminescent' },
+      { minCombo: 6, multiplier: 2, label: 'Harmonic' },
+      { minCombo: 3, multiplier: 1.5, label: 'Tuned' },
+      { minCombo: 0, multiplier: 1, label: 'Steady' },
+    ],
   },
 
   SETTINGS_DEFAULTS: {

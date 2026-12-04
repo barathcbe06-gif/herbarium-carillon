@@ -42,6 +42,9 @@ export class SporeStormManager {
       telegraphCount: 0,
       contaminatedNames: [],
       warnedNames: [],
+      avgSporeLevel: 0,
+      maxSporeLevel: 0,
+      contaminationPct: 0,
     };
 
     this.loadWing(this.activeWingId);
@@ -338,10 +341,22 @@ export class SporeStormManager {
     const telegraphClouds = this.clouds.filter((c) => c.phase === 'telegraph');
     const warnAt = this.config.SPORES?.warningThreshold ?? 0.22;
 
-    const contaminatedNames = this.carillonManager.nodes
+    const nodes = this.carillonManager.nodes || [];
+    let sumSpore = 0;
+    let maxSpore = 0;
+    for (const node of nodes) {
+      const level = clamp(node.sporeLevel || 0, 0, 1);
+      sumSpore += level;
+      if (level > maxSpore) maxSpore = level;
+    }
+    const avgSporeLevel = nodes.length > 0 ? sumSpore / nodes.length : 0;
+    const meterRatio = clamp(Math.max(avgSporeLevel * 0.45 + maxSpore * 0.55, activeClouds.length * 0.14), 0, 1);
+    const contaminationPct = Math.round(meterRatio * 100);
+
+    const contaminatedNames = nodes
       .filter((n) => n.isContaminated)
       .map((n) => n.species.name);
-    const warnedNames = this.carillonManager.nodes
+    const warnedNames = nodes
       .filter((n) => !n.isContaminated && n.sporeLevel >= warnAt)
       .map((n) => n.species.name);
 
@@ -356,9 +371,13 @@ export class SporeStormManager {
       telegraphCount: telegraphClouds.length,
       contaminatedNames,
       warnedNames,
+      avgSporeLevel,
+      maxSporeLevel: maxSpore,
+      contaminationPct,
     };
 
-    const sig = `${status}:${activeClouds.length}:${telegraphClouds.length}:${contaminatedNames.join(',')}`;
+    const pctStep = Math.round(contaminationPct / 4);
+    const sig = `${status}:${activeClouds.length}:${telegraphClouds.length}:${pctStep}:${contaminatedNames.join(',')}`;
     if (forceEmit || sig !== this._lastSig) {
       this._lastSig = sig;
       this.eventBus.emit('spore:update', { ...this.metrics });

@@ -54,6 +54,7 @@ export class MenuController {
     musicManager = null,
     gateManager = null,
     sporeManager = null,
+    scoreManager = null,
     levelDirector = null,
   }) {
     this.config = config;
@@ -78,6 +79,7 @@ export class MenuController {
     this.musicManager = musicManager;
     this.gateManager = gateManager;
     this.sporeManager = sporeManager;
+    this.scoreManager = scoreManager;
     this.levelDirector = levelDirector;
 
     this.currentView = 'menu'; // 'menu' | 'chamber'
@@ -88,6 +90,7 @@ export class MenuController {
     this._lastFocusBeforeModal = null;
     this._savedTimer = null;
     this._inputFlashTimer = null;
+    this._scoreDeltaTimer = null;
     this._cleanups = [];
   }
 
@@ -115,6 +118,21 @@ export class MenuController {
     this.gateStatusBadge = document.querySelector('#gate-status-badge');
     this.sporeStatusBadge = document.querySelector('#spore-status-badge');
     this.stormTimerBadge = document.querySelector('#storm-timer-badge');
+    this.hudScoreValue = document.querySelector('#hud-score-value');
+    this.hudScoreDelta = document.querySelector('#hud-score-delta');
+    this.hudComboBadge = document.querySelector('#hud-combo-badge');
+    this.hudComboMult = document.querySelector('#hud-combo-mult');
+    this.hudComboText = document.querySelector('#hud-combo-text');
+    this.hudComboBar = document.querySelector('#hud-combo-bar');
+    this.hudTimerPill = document.querySelector('#hud-timer-pill');
+    this.hudTimerLabel = document.querySelector('#hud-timer-label');
+    this.hudTimerValue = document.querySelector('#hud-timer-value');
+    this.hudContaminationCard = document.querySelector('#hud-contamination-card');
+    this.hudSporePct = document.querySelector('#hud-spore-pct');
+    this.hudSporeMeterFill = document.querySelector('#hud-spore-meter-fill');
+    this.hudChordProgressFill = document.querySelector('#hud-chord-progress-fill');
+    this.soundPopover = document.querySelector('#hud-sound-popover');
+    this.soundPopoverBtn = document.querySelector('#btn-hud-sound-settings');
     this.chamberMuteBtn = document.querySelector('#btn-mute-chamber');
     this.tutorialGuideBar = document.querySelector('#tutorial-guide-bar');
     this.tutorialStepBadge = document.querySelector('#tutorial-step-badge');
@@ -217,6 +235,8 @@ export class MenuController {
         if (evt?.message) this._setSpecimenFeedback(evt.message, null);
       }),
       this.eventBus.on('level:pressure-update', (payload) => this._updateStormPressureHUD(payload)),
+      this.eventBus.on('level:clock-update', (payload) => this._updateTimerHUD(payload)),
+      this.eventBus.on('score:update', (snap) => this._updateScoreAndComboHUD(snap)),
       this.eventBus.on('level:overrun', (payload) => this._showOverrunOverlay(payload)),
       this.eventBus.on('level:completed', (payload) => this._showCompletionOverlay(payload)),
       this.eventBus.on('carillon:wing-loaded', ({ nodes }) => {
@@ -262,6 +282,7 @@ export class MenuController {
    * @param {string} modalId
    */
   openModal(modalId) {
+    this._setSoundPopoverOpen(false);
     const target = document.getElementById(modalId);
     if (!target) return;
 
@@ -311,6 +332,7 @@ export class MenuController {
    */
   pauseConservatory() {
     if (this.currentView !== 'chamber' || this.isPaused || this.transitionManager.isActive) return;
+    this._setSoundPopoverOpen(false);
     this.isPaused = true;
     if (this.interactionManager) {
       this.interactionManager._cancelActiveDrag();
@@ -432,6 +454,9 @@ export class MenuController {
           }
           if (this.sporeManager) {
             this._updateSporeHUD(this.sporeManager.metrics);
+          }
+          if (this.scoreManager) {
+            this.scoreManager.resetForWing(level.id);
           }
           if (this.levelDirector) {
             this._hideLevelOverlays();
@@ -640,6 +665,7 @@ export class MenuController {
     }
 
     const isWing2 = level.id === 'wing-2';
+    this.chamberScreen?.classList.toggle('is-wing-2', isWing2);
     this.introOverlay?.classList.toggle('is-wing-2', isWing2);
     this.completeOverlay?.classList.toggle('is-wing-2', isWing2);
     this.tutorialGuideBar?.classList.toggle('is-wing-2', isWing2);
@@ -707,6 +733,22 @@ export class MenuController {
     bindOptionalClick('#btn-menu-overrun', () => {
       this._hideLevelOverlays();
       this.returnToMainMenu();
+    });
+    bindOptionalClick('#btn-hud-sound-settings', () => this._toggleSoundPopover());
+    bindOptionalClick('#btn-open-full-settings', () => {
+      this._setSoundPopoverOpen(false);
+      this.openModal('modal-settings');
+    });
+
+    this._on(document, 'click', (event) => {
+      if (!this.soundPopover || this.soundPopover.hidden) return;
+      if (
+        event.target?.closest?.('#hud-sound-popover') ||
+        event.target?.closest?.('#btn-hud-sound-settings')
+      ) {
+        return;
+      }
+      this._setSoundPopoverOpen(false);
     });
   }
 
@@ -869,6 +911,17 @@ export class MenuController {
     bindSlider(this.musicSlider, 'musicVolume');
     bindSlider(this.sfxSlider, 'sfxVolume');
 
+    this.hudMasterSlider = document.querySelector('#hud-master-vol');
+    this.hudMusicSlider = document.querySelector('#hud-music-vol');
+    this.hudSfxSlider = document.querySelector('#hud-sfx-vol');
+    this.hudMasterValue = document.querySelector('#hud-val-master-vol');
+    this.hudMusicValue = document.querySelector('#hud-val-music-vol');
+    this.hudSfxValue = document.querySelector('#hud-val-sfx-vol');
+
+    if (this.hudMasterSlider) bindSlider(this.hudMasterSlider, 'masterVolume');
+    if (this.hudMusicSlider) bindSlider(this.hudMusicSlider, 'musicVolume');
+    if (this.hudSfxSlider) bindSlider(this.hudSfxSlider, 'sfxVolume');
+
     this._on(this.qualityGroup, 'click', (event) => {
       const btn = event.target.closest('[data-tier]');
       if (!btn) return;
@@ -984,6 +1037,13 @@ export class MenuController {
     this.masterValue.textContent = `${settings.masterVolume}%`;
     this.musicValue.textContent = `${settings.musicVolume}%`;
     this.sfxValue.textContent = `${settings.sfxVolume}%`;
+
+    if (this.hudMasterSlider) this.hudMasterSlider.value = String(settings.masterVolume);
+    if (this.hudMusicSlider) this.hudMusicSlider.value = String(settings.musicVolume);
+    if (this.hudSfxSlider) this.hudSfxSlider.value = String(settings.sfxVolume);
+    if (this.hudMasterValue) this.hudMasterValue.textContent = `${settings.masterVolume}%`;
+    if (this.hudMusicValue) this.hudMusicValue.textContent = `${settings.musicVolume}%`;
+    if (this.hudSfxValue) this.hudSfxValue.textContent = `${settings.sfxVolume}%`;
 
     const tierButtons = this.qualityGroup.querySelectorAll('[data-tier]');
     for (const btn of tierButtons) {
@@ -1115,6 +1175,14 @@ export class MenuController {
   _updateChordProgressionHUD(state) {
     if (!state || !this.chordStepLabel || !this.chordNotesTrack) return;
 
+    const total = Math.max(1, state.totalSteps || 1);
+    const activeNotesLen = Math.max(1, state.activeStep?.notes?.length || 1);
+    const partial = state.suiteCompleted ? 0 : (state.matchedCount || 0) / activeNotesLen;
+    const ratio = state.suiteCompleted ? 1 : Math.min(1, (state.completedCount + partial) / total);
+    if (this.hudChordProgressFill) {
+      this.hudChordProgressFill.style.width = `${Math.round(ratio * 100)}%`;
+    }
+
     if (state.suiteCompleted) {
       this.chordStepLabel.textContent = `✦ All ${state.totalSteps} Chords Mastered`;
       this.chordNotesTrack.replaceChildren();
@@ -1198,20 +1266,96 @@ export class MenuController {
   }
 
   _updateSporeHUD(metrics) {
-    if (!this.sporeStatusBadge || !metrics) return;
+    if (!metrics) return;
+    const pct = Math.max(0, Math.min(100, Number(metrics.contaminationPct || 0)));
+
+    if (this.hudContaminationCard) {
+      this.hudContaminationCard.classList.toggle('is-telegraph', metrics.status === 'telegraph');
+      this.hudContaminationCard.classList.toggle('is-active', metrics.status === 'active');
+      this.hudContaminationCard.classList.toggle('is-infected', metrics.status === 'infected');
+    }
+    if (this.hudSporePct) {
+      this.hudSporePct.textContent = `${pct}%`;
+    }
+    if (this.hudSporeMeterFill) {
+      this.hudSporeMeterFill.style.width = `${pct}%`;
+    }
+
+    if (!this.sporeStatusBadge) return;
     this.sporeStatusBadge.classList.toggle('is-telegraph', metrics.status === 'telegraph');
     this.sporeStatusBadge.classList.toggle('is-active', metrics.status === 'active');
     this.sporeStatusBadge.classList.toggle('is-infected', metrics.status === 'infected');
 
     if (metrics.status === 'infected') {
-      this.sporeStatusBadge.textContent = `☣ Contaminated: ${metrics.contaminatedNames.join(', ')}`;
+      this.sporeStatusBadge.textContent = `☣ ${metrics.contaminatedNames.join(', ')}`;
     } else if (metrics.status === 'active') {
-      this.sporeStatusBadge.textContent = `Spore Drift: Active (${metrics.cloudCount})`;
+      this.sporeStatusBadge.textContent = `Drift (${metrics.cloudCount})`;
     } else if (metrics.status === 'telegraph') {
-      this.sporeStatusBadge.textContent = '⚠ Spore Cloud Forming';
+      this.sporeStatusBadge.textContent = '⚠ Forming';
     } else {
       this.sporeStatusBadge.textContent = 'Air: Clear';
     }
+  }
+
+  _updateScoreAndComboHUD(snap) {
+    if (!snap) return;
+    if (this.hudScoreValue) {
+      this.hudScoreValue.textContent = snap.formattedScore;
+    }
+    if (this.hudScoreDelta && snap.eventType === 'scored' && snap.lastDelta > 0) {
+      this.hudScoreDelta.textContent = `+${snap.lastDelta}`;
+      this.hudScoreDelta.classList.add('is-visible');
+      if (this._scoreDeltaTimer) clearTimeout(this._scoreDeltaTimer);
+      this._scoreDeltaTimer = setTimeout(() => {
+        this.hudScoreDelta?.classList.remove('is-visible');
+      }, 950);
+    }
+
+    if (this.hudComboBadge) {
+      const hasStreak = snap.combo > 0;
+      this.hudComboBadge.classList.toggle('is-active', hasStreak);
+      if (this.hudComboMult) {
+        this.hudComboMult.textContent = `×${snap.multiplier}`;
+      }
+      if (this.hudComboText) {
+        this.hudComboText.textContent = hasStreak
+          ? `${snap.combo} · ${snap.comboLabel}`
+          : snap.lastReason && snap.lastDelta === 0 && snap.eventType === 'combo-broken'
+          ? snap.lastReason
+          : 'Steady';
+      }
+      if (this.hudComboBar) {
+        const w = Math.round((snap.comboTimerRatio || 0) * 100);
+        this.hudComboBar.style.width = `${w}%`;
+      }
+    }
+  }
+
+  _updateTimerHUD(payload) {
+    if (!payload) return;
+    if (this.hudTimerLabel) {
+      this.hudTimerLabel.textContent = payload.clockMode === 'countdown' ? 'Storm' : 'Time';
+    }
+    if (this.hudTimerValue) {
+      this.hudTimerValue.textContent = payload.displayTime || '0:00';
+    }
+    if (this.hudTimerPill) {
+      this.hudTimerPill.classList.toggle('is-warning', payload.urgency === 'warning');
+      this.hudTimerPill.classList.toggle('is-critical', payload.urgency === 'critical');
+    }
+  }
+
+  _setSoundPopoverOpen(open) {
+    if (!this.soundPopover) return;
+    this.soundPopover.hidden = !open;
+    if (this.soundPopoverBtn) {
+      this.soundPopoverBtn.setAttribute('aria-expanded', String(Boolean(open)));
+    }
+  }
+
+  _toggleSoundPopover() {
+    if (!this.soundPopover) return;
+    this._setSoundPopoverOpen(this.soundPopover.hidden);
   }
 
   _showIntroOverlay(info) {
@@ -1267,12 +1411,16 @@ export class MenuController {
     if (!this.completeOverlay || !payload) return;
     const title = document.querySelector('#complete-title');
     const subtitle = document.querySelector('#complete-subtitle');
+    const scoreEl = document.querySelector('#stat-final-score');
     const chordsEl = document.querySelector('#stat-chords-mastered');
     const railsEl = document.querySelector('#stat-rails-aligned');
     const timeEl = document.querySelector('#stat-clear-time');
 
     if (title) title.textContent = payload.title;
     if (subtitle) subtitle.textContent = payload.subtitle;
+    if (scoreEl) {
+      scoreEl.textContent = this.scoreManager ? this.scoreManager.formatScore(this.scoreManager.score) : '0';
+    }
     if (chordsEl) chordsEl.textContent = payload.stats.chordsText;
     if (railsEl) railsEl.textContent = payload.stats.railsText;
     if (timeEl) timeEl.textContent = payload.stats.timeText;
@@ -1290,6 +1438,7 @@ export class MenuController {
   }
 
   _hideLevelOverlays() {
+    this._setSoundPopoverOpen(false);
     if (this.introOverlay) {
       this.introOverlay.hidden = true;
       this.introOverlay.setAttribute('aria-hidden', 'true');
@@ -1327,6 +1476,7 @@ export class MenuController {
     this.flowerShowcase?.activateWithBloom();
     this.interactionManager?.setTargets(this.carillonManager?.nodes || []);
     this.interactionManager?.setEnabled(true);
+    this.scoreManager?.resetForWing(wingId);
     this.levelDirector?.startLevel(wingId, { skipIntro: true });
     if (this.chargeSystem) this._updateResonanceHUD(this.chargeSystem.metrics);
     if (this.gateManager) this._updateGateHUD(this.gateManager.getStatusSnapshot());
@@ -1382,6 +1532,10 @@ export class MenuController {
     if (this._inputFlashTimer) {
       clearTimeout(this._inputFlashTimer);
       this._inputFlashTimer = null;
+    }
+    if (this._scoreDeltaTimer) {
+      clearTimeout(this._scoreDeltaTimer);
+      this._scoreDeltaTimer = null;
     }
     for (const cleanup of this._cleanups) {
       cleanup();

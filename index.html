@@ -165,47 +165,101 @@
         <aside class="menu-footer-telemetry font-mono" aria-label="Engine Status">
           <span id="telemetry-engine">60 FPS · High</span>
           <span>·</span>
-          <span>v0.16.0</span>
+          <span>v0.17.0</span>
         </aside>
       </section>
 
-      <!-- Conservatory Chamber Preview (Opened by Play or Level Launch) -->
+      <!-- Conservatory Chamber (Unobtrusive Glassmorphic Game HUD) -->
       <section id="chamber-screen" class="screen-view chamber-screen is-hidden" hidden aria-label="Conservatory Chamber">
         <div class="chamber-top-stack">
-          <header class="glass-panel chamber-header">
+          <header class="glass-panel chamber-header hud-primary-bar">
             <div class="chamber-header__info">
               <span id="chamber-wing-eyebrow" class="chamber-header__wing font-mono">Chapter I · Prelude</span>
               <h2 id="chamber-wing-title" class="chamber-header__title">The Forgotten Greenhouse</h2>
             </div>
+
+            <div class="hud-telemetry-cluster font-mono" aria-label="Live Sanctuary Metrics">
+              <div id="hud-score-card" class="hud-metric-pill hud-score-pill" title="Sanctuary Score">
+                <span class="hud-metric-label">Score</span>
+                <span class="hud-metric-value-row">
+                  <span id="hud-score-value" class="hud-metric-value">0</span>
+                  <span id="hud-score-delta" class="hud-score-delta" aria-hidden="true"></span>
+                </span>
+              </div>
+
+              <div id="hud-combo-badge" class="hud-metric-pill hud-combo-pill" role="status" aria-live="polite" title="Harmonic Streak Multiplier">
+                <div class="hud-combo-row">
+                  <span id="hud-combo-mult" class="hud-combo-mult">×1</span>
+                  <span id="hud-combo-text" class="hud-combo-text">Steady</span>
+                </div>
+                <span class="hud-combo-track" aria-hidden="true">
+                  <span id="hud-combo-bar" class="hud-combo-bar__fill"></span>
+                </span>
+              </div>
+
+              <div id="hud-timer-pill" class="hud-metric-pill hud-timer-pill" role="status" aria-live="off" title="Conservatory Clock">
+                <span id="hud-timer-label" class="hud-metric-label">Time</span>
+                <span id="hud-timer-value" class="hud-metric-value">0:00</span>
+                <span id="storm-timer-badge" class="storm-timer-badge" hidden aria-hidden="true">1:45</span>
+              </div>
+
+              <div id="hud-contamination-card" class="hud-metric-pill hud-meter-pill" role="status" aria-live="polite" title="Botanical Spore Contamination Level">
+                <div class="hud-meter-header">
+                  <span id="spore-status-badge" class="spore-badge hud-meter-status">Air: Clear</span>
+                  <span id="hud-spore-pct" class="hud-meter-pct">0%</span>
+                </div>
+                <div class="hud-meter-track" aria-hidden="true">
+                  <span id="hud-spore-meter-fill" class="hud-meter-fill"></span>
+                </div>
+              </div>
+            </div>
+
             <div class="chamber-header__actions">
-              <button id="btn-interaction-mode" type="button" class="btn-ghost-action font-mono">
-                Mode: Free Strike
+              <button id="btn-hud-sound-settings" type="button" class="btn-ghost-action hud-icon-btn font-mono" aria-expanded="false" aria-controls="hud-sound-popover" title="Quick Sound Mixer">
+                Audio ▾
               </button>
-              <button id="btn-bloom-all" type="button" class="btn-ghost-action font-mono">
-                Bloom All
+              <button id="btn-mute-chamber" type="button" class="btn-ghost-action hud-icon-btn font-mono" aria-pressed="false" title="Toggle Mute (M)">
+                Sound: On
               </button>
-              <button id="btn-resonate-all" type="button" class="btn-ghost-action font-mono">
-                Resonate
+              <button id="btn-pause-chamber" type="button" class="btn-ghost-action hud-icon-btn font-mono" title="Pause Conservatory (P)">
+                Pause
               </button>
-              <button id="btn-mute-chamber" type="button" class="btn-ghost-action font-mono" aria-pressed="false">
-                Sound: On (M)
+              <button id="btn-controls-chamber" type="button" class="btn-ghost-action hud-icon-btn font-mono" title="Controls Guide (H)">
+                ?
               </button>
-              <button id="btn-controls-chamber" type="button" class="btn-ghost-action font-mono">
-                Controls (H)
+              <button id="btn-chamber-levels" type="button" class="btn-ghost-action hud-icon-btn font-mono" title="Select Conservatory Wing">
+                Wings
               </button>
-              <button id="btn-chamber-levels" type="button" class="btn-ghost-action font-mono">
-                Switch Wing
+              <button id="btn-back-menu" type="button" class="btn-gold-action hud-icon-btn font-mono">
+                Menu
               </button>
-              <button id="btn-pause-chamber" type="button" class="btn-ghost-action font-mono">
-                Pause (P)
-              </button>
-              <button id="btn-back-menu" type="button" class="btn-gold-action font-mono">
-                Main Menu
-              </button>
+            </div>
+
+            <!-- Quick In-Chamber Audio Settings Popover -->
+            <div id="hud-sound-popover" class="glass-panel hud-sound-popover" hidden role="region" aria-label="Quick Sound Settings">
+              <div class="hud-sound-popover__head font-mono">
+                <span>Conservatory Audio</span>
+                <button id="btn-open-full-settings" type="button" class="hud-link-btn font-mono">Full Settings…</button>
+              </div>
+              <label class="hud-slider-row font-mono">
+                <span>Master</span>
+                <input id="hud-master-vol" type="range" min="0" max="100" value="80" class="gold-slider hud-gold-slider" aria-label="HUD Master Volume">
+                <span id="hud-val-master-vol" class="hud-slider-val">80%</span>
+              </label>
+              <label class="hud-slider-row font-mono">
+                <span>Chimes</span>
+                <input id="hud-music-vol" type="range" min="0" max="100" value="65" class="gold-slider hud-gold-slider" aria-label="HUD Music Volume">
+                <span id="hud-val-music-vol" class="hud-slider-val">65%</span>
+              </label>
+              <label class="hud-slider-row font-mono">
+                <span>Effects</span>
+                <input id="hud-sfx-vol" type="range" min="0" max="100" value="85" class="gold-slider hud-gold-slider" aria-label="HUD Effects Volume">
+                <span id="hud-val-sfx-vol" class="hud-slider-val">85%</span>
+              </label>
             </div>
           </header>
 
-          <div id="charge-resonance-bar" class="glass-panel charge-resonance-bar font-mono" aria-label="Charge Polarity and Resonance Status">
+          <div id="charge-resonance-bar" class="glass-panel charge-resonance-bar font-mono" aria-label="Chord Progress and Polarity Bar">
             <div id="charge-legend-group" class="charge-legend-group">
               <button type="button" class="charge-chip" data-charge="positive">
                 <span class="charge-chip__sym" style="color: #6ef2d6;">+</span>
@@ -223,8 +277,13 @@
 
             <div class="resonance-readout">
               <div id="chord-progression-strip" class="chord-progression-strip" aria-live="polite">
-                <span id="chord-step-label" class="chord-step-label">Chord 1/3 · Sunlit Dyad</span>
-                <div id="chord-notes-track" class="chord-notes-track"></div>
+                <div class="chord-progression-top">
+                  <span id="chord-step-label" class="chord-step-label">Chord 1/3 · Sunlit Dyad</span>
+                  <div id="chord-notes-track" class="chord-notes-track"></div>
+                </div>
+                <span class="hud-chord-track" aria-hidden="true">
+                  <span id="hud-chord-progress-fill" class="hud-chord-progress__fill"></span>
+                </span>
               </div>
               <span id="resonance-status-badge" class="resonance-badge">
                 Resonance: 1 / 3 Rails
@@ -232,15 +291,21 @@
               <span id="gate-status-badge" class="gate-badge" role="status" aria-live="polite">
                 Gate: Sealed (0/3)
               </span>
-              <span id="spore-status-badge" class="spore-badge" role="status" aria-live="polite">
-                Air: Clear
-              </span>
-              <span id="storm-timer-badge" class="storm-timer-badge" hidden role="status" aria-live="polite">
-                Storm: 1:45
-              </span>
               <span id="charge-warning-badge" class="warning-badge" role="status" aria-live="polite">
                 ✓ Polarities Clear
               </span>
+            </div>
+
+            <div class="hud-tools-inline">
+              <button id="btn-interaction-mode" type="button" class="btn-ghost-action hud-micro-btn font-mono">
+                Mode: Free Strike
+              </button>
+              <button id="btn-bloom-all" type="button" class="btn-ghost-action hud-micro-btn font-mono">
+                Bloom (B)
+              </button>
+              <button id="btn-resonate-all" type="button" class="btn-ghost-action hud-micro-btn font-mono">
+                Resonate (R)
+              </button>
             </div>
           </div>
 
@@ -278,6 +343,10 @@
               Sunlight and golden music pour through the unsealed archway as the conservatory awakens once more.
             </p>
             <div class="completion-stats-grid font-mono">
+              <div class="completion-stat">
+                <span class="completion-stat__label">Final Score</span>
+                <span id="stat-final-score" class="completion-stat__value">0</span>
+              </div>
               <div class="completion-stat">
                 <span class="completion-stat__label">Chords Mastered</span>
                 <span id="stat-chords-mastered" class="completion-stat__value">3 / 3</span>

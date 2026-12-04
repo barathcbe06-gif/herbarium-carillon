@@ -35,6 +35,7 @@ export class LevelDirector {
     gateManager,
     sporeManager = null,
     particleSystem = null,
+    scoreManager = null,
   }) {
     this.config = config;
     this.eventBus = eventBus;
@@ -44,6 +45,7 @@ export class LevelDirector {
     this.gateManager = gateManager;
     this.sporeManager = sporeManager;
     this.particleSystem = particleSystem;
+    this.scoreManager = scoreManager;
 
     this.activeWingId = config.LEVELS[0].id;
     this.phase = LEVEL_PHASES.IDLE;
@@ -53,6 +55,7 @@ export class LevelDirector {
     this.calmMotion = false;
 
     this.elapsedSec = 0;
+    this._clockTickLast = -1;
     this.pressureLimitSec = 0;
     this.pressureRemainingSec = 0;
     this._pressureTickLast = -1;
@@ -116,12 +119,15 @@ export class LevelDirector {
       this.sporeManager.setEnabled(!skipIntro ? false : !deferSpores);
     }
 
+    this.phase = skipIntro ? LEVEL_PHASES.PLAYING : LEVEL_PHASES.INTRO;
+    this._clockTickLast = -1;
     this._emitPressureUpdate(true);
+    this._emitClockUpdate(true);
 
     if (skipIntro) {
+      this.phase = LEVEL_PHASES.IDLE;
       this.dismissIntro();
     } else {
-      this.phase = LEVEL_PHASES.INTRO;
       this.eventBus.emit('level:intro', {
         wingId,
         eyebrow: campaign?.introEyebrow || `Conservatory ${levelMeta.roman} · ${levelMeta.subtitle}`,
@@ -150,6 +156,7 @@ export class LevelDirector {
       step: this.getCurrentStep(),
     });
     this._emitPressureUpdate(true);
+    this._emitClockUpdate(true);
     this._emitGuideUpdate();
   }
 
@@ -168,9 +175,13 @@ export class LevelDirector {
   stopLevel() {
     this.phase = LEVEL_PHASES.IDLE;
     this.celebrationProgress = 0;
+    this.elapsedSec = 0;
+    this._clockTickLast = -1;
     this.pressureLimitSec = 0;
     this.pressureRemainingSec = 0;
+    this.scoreManager?.setActive(false);
     this._emitPressureUpdate(true);
+    this._emitClockUpdate(true);
     if (this.sporeManager) {
       this.sporeManager.setEnabled(false);
     }
@@ -198,6 +209,7 @@ export class LevelDirector {
     if (this.phase === LEVEL_PHASES.PLAYING) {
       this.elapsedSec += stepDt;
       this.stats.elapsedSec = this.elapsedSec;
+      this.scoreManager?.update(stepDt);
 
       if (this.pressureLimitSec > 0 && this.gateManager?.state === 'locked') {
         this.pressureRemainingSec = Math.max(0, this.pressureRemainingSec - stepDt);
@@ -206,6 +218,7 @@ export class LevelDirector {
           this._triggerSporeOverrun();
         }
       }
+      this._emitClockUpdate(false);
     } else if (this.phase === LEVEL_PHASES.COMPLETING) {
       this._completionTimer += stepDt;
       this.celebrationProgress = clamp(this._completionTimer / this._completionDelaySec, 0, 1);
@@ -422,6 +435,7 @@ export class LevelDirector {
         'The amethyst storm overtook both musical networks before the Twin Gates synchronized.',
     });
     this._emitPressureUpdate(true);
+    this._emitClockUpdate(true);
     this._emitGuideUpdate();
   }
 
@@ -446,6 +460,33 @@ export class LevelDirector {
       remainingSec: rounded,
       limitSec: this.pressureLimitSec,
       formatted: this.formatElapsedTime(rounded),
+      urgency,
+    });
+  }
+
+  _emitClockUpdate(force = false) {
+    const elapsedRounded = Math.floor(this.elapsedSec);
+    const pressureActive = this.pressureLimitSec > 0 && this.phase !== LEVEL_PHASES.IDLE;
+    const remainingRounded = Math.ceil(this.pressureRemainingSec);
+    const key = pressureActive ? `cd:${remainingRounded}` : `el:${elapsedRounded}`;
+    if (!force && key === this._clockTickLast) return;
+    this._clockTickLast = key;
+
+    const urgency =
+      !pressureActive
+        ? 'steady'
+        : remainingRounded <= 15
+        ? 'critical'
+        : remainingRounded <= 30
+        ? 'warning'
+        : 'steady';
+
+    this.eventBus.emit('level:clock-update', {
+      wingId: this.activeWingId,
+      clockMode: pressureActive ? 'countdown' : 'elapsed',
+      displayTime: this.formatElapsedTime(pressureActive ? remainingRounded : elapsedRounded),
+      elapsedSec: elapsedRounded,
+      remainingSec: pressureActive ? remainingRounded : 0,
       urgency,
     });
   }
@@ -486,6 +527,7 @@ export class LevelDirector {
         'All harmonic chords and sanctuary seals stand resplendent in golden light.',
       stats: {
         ...this.stats,
+        pressureRemainingSec: Math.max(0, Math.round(this.pressureRemainingSec)),
         chordsText: `${this.stats.chordsCompleted} / ${this.stats.totalChords}`,
         railsText: `${this.stats.railsAligned} / ${this.stats.totalRails}`,
         timeText: this.formatElapsedTime(this.stats.elapsedSec),
