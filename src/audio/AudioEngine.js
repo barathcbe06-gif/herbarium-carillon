@@ -317,6 +317,68 @@ export class AudioEngine {
   }
 
   /**
+   * Play soft shimmering warning breeze when a spore cloud starts telegraphing.
+   */
+  playSporeWarning() {
+    this._recordCue('spore-warning', { frequencyHz: 311.13 });
+    if (!this.unlock() || this.settings.muted || this.settings.masterVolume <= 0) return;
+
+    this._triggerVoice({
+      frequency: 311.13,
+      wave: 'sine',
+      overtoneRatio: 1.5,
+      overtoneGain: 0.14,
+      attackSec: 0.08,
+      decaySec: 0.85,
+      gain: 0.08,
+      pan: 0,
+      bus: this.sfxGain,
+    });
+  }
+
+  /**
+   * Play dampened thud when striking a spore-clogged bloom.
+   * @param {Object} flower
+   */
+  playSporeMuffled(flower) {
+    const base = (flower?.species?.frequencyHz || 523.25) * 0.48;
+    this._recordCue('spore-muffled', { note: flower?.species?.note || '', frequencyHz: base });
+    if (!this.unlock() || this.settings.muted || this.settings.masterVolume <= 0) return;
+
+    this._triggerVoice({
+      frequency: base,
+      wave: 'triangle',
+      overtoneRatio: 1.414,
+      overtoneGain: 0.08,
+      attackSec: 0.015,
+      decaySec: 0.28,
+      gain: 0.1,
+      pan: clamp(((flower?.x ?? 640) - 640) / 520, -0.7, 0.7),
+      bus: this.sfxGain,
+    });
+  }
+
+  /**
+   * Play crisp jade chime when a flower purifies out of spore contamination.
+   */
+  playPurify() {
+    this._recordCue('spore-purified', { frequencyHz: 783.99 });
+    if (!this.unlock() || this.settings.muted || this.settings.masterVolume <= 0) return;
+
+    this._triggerVoice({
+      frequency: 783.99,
+      wave: 'sine',
+      overtoneRatio: 2.0,
+      overtoneGain: 0.22,
+      attackSec: 0.01,
+      decaySec: 0.72,
+      gain: 0.13,
+      pan: 0,
+      bus: this.sfxGain,
+    });
+  }
+
+  /**
    * Play triumphant deep sanctuary brass-harp swell when the Acoustic Gate unseals.
    * @param {string} [gateTitle='Sanctuary Gate']
    */

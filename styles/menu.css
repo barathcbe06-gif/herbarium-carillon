@@ -367,7 +367,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
-  width: min(1040px, 100%);
+  width: min(1140px, 100%);
   padding: 0.42rem 1rem;
   border-radius: var(--radius-pill);
   font-size: 0.72rem;
@@ -513,6 +513,33 @@
   background: linear-gradient(135deg, rgba(235, 208, 139, 0.24), rgba(92, 232, 181, 0.2));
   color: var(--color-gold-pale);
   box-shadow: 0 0 14px rgba(110, 242, 214, 0.28);
+}
+
+.spore-badge {
+  padding: 0.16rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(168, 139, 255, 0.28);
+  background: rgba(168, 139, 255, 0.08);
+  color: var(--color-text-secondary);
+  transition: border-color var(--duration-fast), background var(--duration-fast), color var(--duration-fast);
+}
+
+.spore-badge.is-telegraph {
+  border-color: rgba(255, 190, 92, 0.65);
+  background: rgba(255, 190, 92, 0.14);
+  color: #ffe2b0;
+}
+
+.spore-badge.is-active {
+  border-color: rgba(168, 139, 255, 0.65);
+  background: rgba(168, 139, 255, 0.18);
+  color: #dfd0ff;
+}
+
+.spore-badge.is-infected {
+  border-color: rgba(240, 127, 178, 0.78);
+  background: rgba(240, 127, 178, 0.22);
+  color: #ffcde5;
 }
 
 .chamber-header__info {

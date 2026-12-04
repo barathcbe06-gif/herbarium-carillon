@@ -68,6 +68,11 @@ export class FlowerRenderer {
       this._drawFeedbackRing(ctx, flower);
     }
 
+    // 3b. Spore contamination perimeter halo & meter (under charge indicator so symbols stay sharp)
+    if (flower.sporeLevel > 0.04) {
+      this._drawSporePerimeter(ctx, flower, elapsed);
+    }
+
     // 4. Orbital Charge Indicator Ring & Polarity Glyph
     this._drawChargeIndicator(ctx, flower, charge, elapsed);
 
@@ -374,6 +379,52 @@ export class FlowerRenderer {
     ctx.textBaseline = 'middle';
     ctx.fillText(charge.symbol, bx, by + 0.5);
 
+    ctx.restore();
+  }
+
+  _drawSporePerimeter(ctx, flower, elapsed) {
+    const level = flower.sporeLevel;
+    const ringR = flower.radius * 1.18;
+    const pulse = 0.5 + 0.5 * Math.sin(elapsed * 6 + flower.phaseOffset);
+    const rimColor = flower.isContaminated ? '#f07fb2' : '#b565ff';
+
+    ctx.save();
+    ctx.strokeStyle = rimColor;
+    ctx.globalAlpha = clamp(0.28 + level * 0.6, 0, 0.9);
+    ctx.lineWidth = flower.isContaminated ? 2.4 : 1.6;
+    ctx.setLineDash([5, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR, -elapsed * 0.7, -elapsed * 0.7 + Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Orbiting tiny spore motes around perimeter (never covering petals or charge symbol)
+    const count = flower.isContaminated ? 5 : 3;
+    ctx.fillStyle = '#e5b8ff';
+    for (let i = 0; i < count; i += 1) {
+      const a = (Math.PI * 2 * i) / count + elapsed * 1.4;
+      const r = ringR + 4 + pulse * 2;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 2.1 + level * 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Readable bottom progress arc indicating buildup or remaining cleanse bar
+    if (level >= 0.15) {
+      const span = Math.PI * 0.65;
+      const startA = Math.PI * 0.5 - span * 0.5;
+      ctx.strokeStyle = 'rgba(22, 10, 32, 0.7)';
+      ctx.lineWidth = 3.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR + 8, startA, startA + span);
+      ctx.stroke();
+
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, ringR + 8, startA, startA + span * clamp(level, 0, 1));
+      ctx.stroke();
+    }
     ctx.restore();
   }
 

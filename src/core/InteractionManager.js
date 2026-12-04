@@ -380,20 +380,33 @@ export class InteractionManager {
         this._spawnSpeciesBurst(target, 18);
         this._addTapRipple(target.x, target.y, target.species.palette.core, 64);
         const musicOutcome = this._recordStrikeMusic(target);
-        const floatText = musicOutcome?.chordResolved
+        const floatText = musicOutcome?.blockedBySpore
+          ? musicOutcome.purifiedOnStrike
+            ? '✦ Purified!'
+            : 'Damped by Spores'
+          : musicOutcome?.chordResolved
           ? `✦ ${musicOutcome.chordResolved.name}`
           : `Selected ${target.species.name} (${target.charge.symbol})`;
         this._addFloatingLabel(
           target.x,
           target.y - target.radius * 1.5,
           floatText,
-          this.config.INTERACTION.validColor
+          musicOutcome?.blockedBySpore && !musicOutcome.purifiedOnStrike
+            ? '#f07fb2'
+            : this.config.INTERACTION.validColor
         );
-        const msg = musicOutcome?.chordResolved
+        const msg = musicOutcome?.blockedBySpore
+          ? musicOutcome.message
+          : musicOutcome?.chordResolved
           ? `Chord Resonated: ${musicOutcome.chordResolved.name} (${musicOutcome.chordResolved.notes.join('–')})`
           : `Selected ${target.species.name} (${target.charge.symbol}) · Click a second flower to test rail polarity`;
         this.eventBus.emit('interaction:valid', { flower: target, message: msg });
-        return { action: 'pair-start', valid: true, flower: target, message: msg };
+        return {
+          action: musicOutcome?.blockedBySpore ? 'spore-damped' : 'pair-start',
+          valid: !musicOutcome?.blockedBySpore || Boolean(musicOutcome.purifiedOnStrike),
+          flower: target,
+          message: msg,
+        };
       }
 
       const compatible =
@@ -419,14 +432,29 @@ export class InteractionManager {
       this._addFloatingLabel(
         target.x,
         target.y - target.radius * 1.55,
-        musicOutcome?.chordResolved ? `✦ ${musicOutcome.chordResolved.name}` : 'Harmonic Pair ✓',
-        this.config.INTERACTION.validColor
+        musicOutcome?.blockedBySpore
+          ? musicOutcome.purifiedOnStrike
+            ? '✦ Purified!'
+            : 'Damped by Spores'
+          : musicOutcome?.chordResolved
+          ? `✦ ${musicOutcome.chordResolved.name}`
+          : 'Harmonic Pair ✓',
+        musicOutcome?.blockedBySpore && !musicOutcome.purifiedOnStrike
+          ? '#f07fb2'
+          : this.config.INTERACTION.validColor
       );
-      const msg = musicOutcome?.chordResolved
+      const msg = musicOutcome?.blockedBySpore
+        ? musicOutcome.message
+        : musicOutcome?.chordResolved
         ? `Chord Resonated: ${musicOutcome.chordResolved.name} · ${previous.species.name} + ${target.species.name}`
         : `Harmonic Pair ✓ · ${previous.species.name} (${previous.charge.symbol}) + ${target.species.name} (${target.charge.symbol})`;
       this.eventBus.emit('interaction:valid', { flower: target, previous, message: msg });
-      return { action: 'pair-valid', valid: true, flower: target, message: msg };
+      return {
+        action: musicOutcome?.blockedBySpore ? 'spore-damped' : 'pair-valid',
+        valid: !musicOutcome?.blockedBySpore || Boolean(musicOutcome.purifiedOnStrike),
+        flower: target,
+        message: msg,
+      };
     }
 
     // 3. Free Strike Mode (select + valid strike + species burst + Web Audio music)
@@ -439,18 +467,33 @@ export class InteractionManager {
     this._addFloatingLabel(
       target.x,
       target.y - target.radius * 1.55,
-      musicOutcome?.chordResolved
+      musicOutcome?.blockedBySpore
+        ? musicOutcome.purifiedOnStrike
+          ? '✦ Purified!'
+          : 'Damped by Spores'
+        : musicOutcome?.chordResolved
         ? `✦ ${musicOutcome.chordResolved.name}`
         : `${target.species.note} · ${target.species.name}`,
-      musicOutcome?.chordResolved ? this.config.PALETTE.gold.pale : target.species.palette.core
+      musicOutcome?.blockedBySpore && !musicOutcome.purifiedOnStrike
+        ? '#f07fb2'
+        : musicOutcome?.chordResolved
+        ? this.config.PALETTE.gold.pale
+        : target.species.palette.core
     );
 
-    const msg = musicOutcome?.chordResolved
+    const msg = musicOutcome?.blockedBySpore
+      ? musicOutcome.message
+      : musicOutcome?.chordResolved
       ? `✦ Harmonic Chord Resonated: ${musicOutcome.chordResolved.name} (${musicOutcome.chordResolved.notes.join('–')})`
       : `Struck ${target.species.name} (${target.species.note}) · ${target.charge.label} (${target.charge.symbol})`;
     this.eventBus.emit('interaction:strike', { flower: target, message: msg });
     this.eventBus.emit('interaction:valid', { flower: target, message: msg });
-    return { action: 'strike', valid: true, flower: target, message: msg };
+    return {
+      action: musicOutcome?.blockedBySpore ? 'spore-damped' : 'strike',
+      valid: !musicOutcome?.blockedBySpore || Boolean(musicOutcome.purifiedOnStrike),
+      flower: target,
+      message: msg,
+    };
   }
 
   /**

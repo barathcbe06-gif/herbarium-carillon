@@ -52,6 +52,7 @@ HERBARIUM CARILLON/
     │   ├── CollisionSystem.js  # Spatial rail barrier detection, repulsion & anti-exploit engine
     │   ├── HarmonicMusicManager.js # Chord detection, progressions & wave/ring triggers
     │   ├── AcousticGateManager.js  # Sanctuary acoustic gate validation & unlock choreography
+    │   ├── SporeStormManager.js    # Dynamic drifting spore clouds, timers & purification logic
     │   ├── InteractionManager.js  # Pointer/keyboard selection, drag, strikes & valid/invalid FX
     │   ├── InputManager.js     # Unified keyboard/mouse routing, debounce & repeat guard
     │   └── AssetManager.js     # Manifest loader for images, raw audio & procedural textures
@@ -64,6 +65,7 @@ HERBARIUM CARILLON/
     │   ├── AcousticGateRenderer.js # Arched sanctuary glass doors, rune seals & golden light rays
     │   ├── ChargeResonanceRenderer.js # Harmonic standing-wave bridges & conflict warning arcs
     │   ├── CollisionRenderer.js    # Rail repulsion barriers, shields & affected node highlights
+    │   ├── SporeStormRenderer.js   # Translucent background spore clouds & readable warning overlays
     │   ├── ResonanceVisualizerRenderer.js # Animated sound waves & golden resonance rings
     │   ├── FlowerRenderer.js       # Procedural renderer for 4 distinct botanical species
     │   ├── FlowerShowcaseLayer.js  # Chamber specimen showcase with interactive strike/bloom
@@ -130,5 +132,6 @@ Then open `http://localhost:8080` in a modern desktop or mobile browser.
 - [x] **Phase 11 – Intelligent Collision System:** Spatial point-to-rail Quadratic Bezier collision detection (`CollisionSystem`), magnetic barrier deflection keeping identically charged nodes off shared rails, affected-node hazard reticles & repulsion shields (`CollisionRenderer`), board invariant audit, and anti-exploit drag/keyboard concurrency locks.
 - [x] **Phase 12 – Harmonic Music & Resonance Visualizer:** Original Web Audio API crystalline bell & celesta synthesis (`AudioEngine`), wing chord progression matching (`HarmonicMusicManager`), animated frequency-modulated sound waves & golden resonance rings (`ResonanceVisualizerRenderer`), synchronized strike/chord particle bursts, chord progression HUD strip, and persisted volume + mute controls.
 - [x] **Phase 13 – Cinematic Acoustic Gates:** Ornate Art-Nouveau stained-glass sanctuary portals (`AcousticGateRenderer`), multi-seal chord progression validation (`AcousticGateManager`), counter-rotating brass locking mandalas, golden volumetric light shafts, shockwave rings, sunburst particle fountains, celebratory Web Audio brass-harp swells, and live Gate status HUD pill.
-- [ ] **Phase 14+:** Upcoming drifting spore hazards, scoring, timer, and end-game telemetry phases.
+- [x] **Phase 14 – Dynamic Spore Storm System:** Fair wing-balanced grace/telegraph timers (`SporeStormManager`), drifting amethyst spore clouds layered cleanly behind rails/flowers (`SporeStormRenderer`), floating spore motes (`ParticleSystem`), strike dampening & cooldown consequences, clean-air/strike/`Bloom All` purification counterplay, and live Spore HUD indicator.
+- [ ] **Phase 15+:** Upcoming scoring, timer, progression loop & end-game HUD phases.
 

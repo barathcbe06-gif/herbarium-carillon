@@ -57,6 +57,20 @@ const PRESET_DEFINITIONS = Object.freeze({
     alpha: 0.92,
     additive: true,
   },
+  spore: {
+    plane: 'front',
+    colors: ['amethyst', 'violet', 'rose'],
+    minSize: 4,
+    maxSize: 10.5,
+    minLife: 2.4,
+    maxLife: 4.8,
+    vxRange: [-18, 22],
+    vyRange: [-16, 12],
+    swayAmp: 14,
+    swayFreq: 1.45,
+    alpha: 0.62,
+    additive: true,
+  },
 });
 
 /**
@@ -331,6 +345,7 @@ export class ParticleSystem {
       rose: { core: '#ffeaf4', mid: lumina.rose, edge: 'rgba(240, 127, 178, 0)' },
       violet: { core: '#f3edff', mid: lumina.violet, edge: 'rgba(168, 139, 255, 0)' },
       crimson: { core: '#ffe5e8', mid: '#e86b7a', edge: 'rgba(232, 107, 122, 0)' },
+      amethyst: { core: '#f6e8ff', mid: '#b565ff', edge: 'rgba(181, 101, 255, 0)' },
       mist: { core: 'rgba(110, 242, 214, 0.45)', mid: 'rgba(63, 224, 156, 0.16)', edge: 'rgba(7, 29, 21, 0)' },
     };
 

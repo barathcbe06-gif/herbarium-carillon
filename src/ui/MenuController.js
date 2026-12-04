@@ -28,6 +28,7 @@ export class MenuController {
    * @param {import('../audio/AudioEngine.js').AudioEngine} [deps.audioEngine]
    * @param {import('../core/HarmonicMusicManager.js').HarmonicMusicManager} [deps.musicManager]
    * @param {import('../core/AcousticGateManager.js').AcousticGateManager} [deps.gateManager]
+   * @param {import('../core/SporeStormManager.js').SporeStormManager} [deps.sporeManager]
    */
   constructor({
     config,
@@ -51,6 +52,7 @@ export class MenuController {
     audioEngine = null,
     musicManager = null,
     gateManager = null,
+    sporeManager = null,
   }) {
     this.config = config;
     this.eventBus = eventBus;
@@ -73,6 +75,7 @@ export class MenuController {
     this.audioEngine = audioEngine;
     this.musicManager = musicManager;
     this.gateManager = gateManager;
+    this.sporeManager = sporeManager;
 
     this.currentView = 'menu'; // 'menu' | 'chamber'
     this.isPaused = false;
@@ -107,6 +110,7 @@ export class MenuController {
     this.chordStepLabel = document.querySelector('#chord-step-label');
     this.chordNotesTrack = document.querySelector('#chord-notes-track');
     this.gateStatusBadge = document.querySelector('#gate-status-badge');
+    this.sporeStatusBadge = document.querySelector('#spore-status-badge');
     this.chamberMuteBtn = document.querySelector('#btn-mute-chamber');
     this.levelCardsContainer = requireElement('#level-cards-container');
 
@@ -159,10 +163,23 @@ export class MenuController {
       }),
       this.eventBus.on('gate:opened', (snap) => {
         this._updateGateHUD(snap);
+        if (this.sporeManager) {
+          this.sporeManager.pacifyOnGateOpen();
+        }
         this._setSpecimenFeedback(
           `✦ ${snap.title} Unsealed! Golden Conservatory Resonance Awoken`,
           'valid'
         );
+      }),
+      this.eventBus.on('spore:update', (metrics) => this._updateSporeHUD(metrics)),
+      this.eventBus.on('spore:node-contaminated', ({ node }) => {
+        this._setSpecimenFeedback(
+          `☣ ${node.species.name} Spore-Clogged · Move to clean air or press B / strike twice`,
+          'invalid'
+        );
+      }),
+      this.eventBus.on('spore:node-purified', ({ node }) => {
+        this._setSpecimenFeedback(`✦ ${node.species.name} Purified & Singing Clearly!`, 'valid');
       }),
       this.eventBus.on('carillon:wing-loaded', ({ nodes }) => {
         if (this.interactionManager && this.currentView === 'chamber') {
@@ -341,18 +358,24 @@ export class MenuController {
         if (this.musicManager) {
           this.musicManager.loadWing(level.id);
         }
+        if (this.sporeManager) {
+          this.sporeManager.loadWing(level.id);
+          this.sporeManager.setEnabled(true);
+        }
         if (this.audioEngine) {
           this.audioEngine.unlock();
           this.audioEngine.setChamberAmbient(!this.settingsStore.get().muted);
         }
         if (this.canvasEngine && this.flowerShowcase) {
           this.canvasEngine.setLayerEnabled('menu-floral-sanctuary', false);
+          this.canvasEngine.setLayerEnabled('spore-contamination-clouds', true);
           this.canvasEngine.setLayerEnabled('living-musical-rail-network', true);
           this.canvasEngine.setLayerEnabled('acoustic-sanctuary-gate', true);
           this.canvasEngine.setLayerEnabled('charge-resonance-effects', true);
           this.canvasEngine.setLayerEnabled('harmonic-resonance-visualizer', true);
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', true);
           this.canvasEngine.setLayerEnabled('intelligent-collision-effects', true);
+          this.canvasEngine.setLayerEnabled('spore-warning-overlay', true);
           this.flowerShowcase.activateWithBloom();
           this.flowerShowcase.setCalmMotion(this.settingsStore.get().calmMotion);
           if (this.interactionManager) {
@@ -367,6 +390,9 @@ export class MenuController {
           }
           if (this.gateManager) {
             this._updateGateHUD(this.gateManager.getStatusSnapshot());
+          }
+          if (this.sporeManager) {
+            this._updateSporeHUD(this.sporeManager.metrics);
           }
         }
         this.eventBus.emit('chamber:enter', level);
@@ -397,17 +423,22 @@ export class MenuController {
         if (this.collisionSystem) {
           this.collisionSystem.reset();
         }
+        if (this.sporeManager) {
+          this.sporeManager.setEnabled(false);
+        }
         if (this.audioEngine) {
           this.audioEngine.setChamberAmbient(false);
         }
         if (this.canvasEngine && this.flowerShowcase) {
           this.flowerShowcase.deactivate();
+          this.canvasEngine.setLayerEnabled('spore-contamination-clouds', false);
           this.canvasEngine.setLayerEnabled('living-musical-rail-network', false);
           this.canvasEngine.setLayerEnabled('acoustic-sanctuary-gate', false);
           this.canvasEngine.setLayerEnabled('charge-resonance-effects', false);
           this.canvasEngine.setLayerEnabled('harmonic-resonance-visualizer', false);
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', false);
           this.canvasEngine.setLayerEnabled('intelligent-collision-effects', false);
+          this.canvasEngine.setLayerEnabled('spore-warning-overlay', false);
           this.canvasEngine.setLayerEnabled('menu-floral-sanctuary', true);
         }
         if (this.stageEl.style) {
@@ -814,7 +845,10 @@ export class MenuController {
   _triggerBloomAll() {
     if (!this.flowerShowcase) return;
     this.flowerShowcase.activateWithBloom();
-    this._setSpecimenFeedback('Blooming sequence triggered across all 4 botanical species', null);
+    if (this.sporeManager) {
+      this.sporeManager.disperseActiveClouds();
+    }
+    this._setSpecimenFeedback('Blooming purification breeze dispersed drifting spores', null);
   }
 
   _toggleResonanceAll() {
@@ -908,6 +942,9 @@ export class MenuController {
     }
     if (this.gateManager) {
       this.gateManager.calmMotion = Boolean(settings.calmMotion);
+    }
+    if (this.sporeManager) {
+      this.sporeManager.calmMotion = Boolean(settings.calmMotion);
     }
     document.documentElement.dataset.calmMotion = String(settings.calmMotion);
 
@@ -1048,6 +1085,23 @@ export class MenuController {
       this.gateStatusBadge.textContent = `✦ Unlocking ${snap.title}…`;
     } else {
       this.gateStatusBadge.textContent = `Gate: Sealed (${snap.unlockedSeals}/${snap.requiredSeals})`;
+    }
+  }
+
+  _updateSporeHUD(metrics) {
+    if (!this.sporeStatusBadge || !metrics) return;
+    this.sporeStatusBadge.classList.toggle('is-telegraph', metrics.status === 'telegraph');
+    this.sporeStatusBadge.classList.toggle('is-active', metrics.status === 'active');
+    this.sporeStatusBadge.classList.toggle('is-infected', metrics.status === 'infected');
+
+    if (metrics.status === 'infected') {
+      this.sporeStatusBadge.textContent = `☣ Contaminated: ${metrics.contaminatedNames.join(', ')}`;
+    } else if (metrics.status === 'active') {
+      this.sporeStatusBadge.textContent = `Spore Drift: Active (${metrics.cloudCount})`;
+    } else if (metrics.status === 'telegraph') {
+      this.sporeStatusBadge.textContent = '⚠ Spore Cloud Forming';
+    } else {
+      this.sporeStatusBadge.textContent = 'Air: Clear';
     }
   }
 

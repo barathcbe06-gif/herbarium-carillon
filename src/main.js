@@ -11,6 +11,7 @@ import { CollisionSystem } from './core/CollisionSystem.js';
 import { AudioEngine } from './audio/AudioEngine.js';
 import { HarmonicMusicManager } from './core/HarmonicMusicManager.js';
 import { AcousticGateManager } from './core/AcousticGateManager.js';
+import { SporeStormManager } from './core/SporeStormManager.js';
 import { CarillonNodeManager } from './core/CarillonNodeManager.js';
 import { InteractionManager } from './core/InteractionManager.js';
 import { InputManager } from './core/InputManager.js';
@@ -22,6 +23,7 @@ import { AcousticGateRenderer } from './render/AcousticGateRenderer.js';
 import { ChargeResonanceRenderer } from './render/ChargeResonanceRenderer.js';
 import { ResonanceVisualizerRenderer } from './render/ResonanceVisualizerRenderer.js';
 import { CollisionRenderer } from './render/CollisionRenderer.js';
+import { SporeStormRenderer } from './render/SporeStormRenderer.js';
 import { FlowerShowcaseLayer } from './render/FlowerShowcaseLayer.js';
 import { ParticleSystem } from './render/ParticleSystem.js';
 import { TransitionManager } from './render/TransitionManager.js';
@@ -29,7 +31,7 @@ import { MenuController } from './ui/MenuController.js';
 import { requireElement, setText } from './utils/dom.js';
 
 /**
- * Bootstrap Herbarium Carillon Phase 13: Cinematic Acoustic Gates.
+ * Bootstrap Herbarium Carillon Phase 14: Dynamic Spore Storm System.
  */
 async function bootstrap() {
   const stageElement = requireElement('#stage-root');
@@ -54,12 +56,6 @@ async function bootstrap() {
   const particleSystem = new ParticleSystem(GAME_CONFIG, performanceManager);
 
   const audioEngine = new AudioEngine({ config: GAME_CONFIG, eventBus });
-  const musicManager = new HarmonicMusicManager({
-    config: GAME_CONFIG,
-    eventBus,
-    audioEngine,
-    particleSystem,
-  });
   const railManager = new RailNetworkManager({ config: GAME_CONFIG, eventBus });
   const collisionSystem = new CollisionSystem({
     config: GAME_CONFIG,
@@ -87,6 +83,20 @@ async function bootstrap() {
     chargeSystem,
     collisionSystem,
   });
+  const sporeManager = new SporeStormManager({
+    config: GAME_CONFIG,
+    eventBus,
+    carillonManager,
+    particleSystem,
+    audioEngine,
+  });
+  const musicManager = new HarmonicMusicManager({
+    config: GAME_CONFIG,
+    eventBus,
+    audioEngine,
+    particleSystem,
+    sporeManager,
+  });
   const railRenderer = new RailNetworkRenderer({
     config: GAME_CONFIG,
     railManager,
@@ -109,6 +119,11 @@ async function bootstrap() {
     config: GAME_CONFIG,
     collisionSystem,
     railManager,
+  });
+  const sporeRenderer = new SporeStormRenderer({
+    config: GAME_CONFIG,
+    sporeManager,
+    carillonManager,
   });
   const flowerShowcase = new FlowerShowcaseLayer({
     config: GAME_CONFIG,
@@ -152,6 +167,7 @@ async function bootstrap() {
     audioEngine,
     musicManager,
     gateManager,
+    sporeManager,
   });
 
   eventBus.on('performance:metrics', (snap) => {
@@ -171,6 +187,9 @@ async function bootstrap() {
     canvasEngine.registerLayer(layer);
   }
   canvasEngine.registerLayer(menuArtwork.getLayer());
+  for (const layer of sporeRenderer.getLayers()) {
+    canvasEngine.registerLayer(layer);
+  }
   canvasEngine.registerLayer(railRenderer.getLayer());
   canvasEngine.registerLayer(gateRenderer.getLayer());
   canvasEngine.registerLayer(chargeRenderer.getLayer());
@@ -209,8 +228,10 @@ async function bootstrap() {
       audioEngine,
       musicManager,
       gateManager,
+      sporeManager,
       chargeRenderer,
       gateRenderer,
+      sporeRenderer,
       visualizerRenderer,
       collisionRenderer,
       railRenderer,

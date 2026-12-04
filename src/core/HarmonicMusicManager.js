@@ -12,12 +12,14 @@ export class HarmonicMusicManager {
    * @param {import('./EventBus.js').EventBus} deps.eventBus
    * @param {import('../audio/AudioEngine.js').AudioEngine} deps.audioEngine
    * @param {import('../render/ParticleSystem.js').ParticleSystem} deps.particleSystem
+   * @param {import('./SporeStormManager.js').SporeStormManager} [deps.sporeManager]
    */
-  constructor({ config, eventBus, audioEngine, particleSystem }) {
+  constructor({ config, eventBus, audioEngine, particleSystem, sporeManager = null }) {
     this.config = config;
     this.eventBus = eventBus;
     this.audioEngine = audioEngine;
     this.particleSystem = particleSystem;
+    this.sporeManager = sporeManager;
 
     this.activeWingId = config.LEVELS[0].id;
     this.steps = [];
@@ -96,7 +98,35 @@ export class HarmonicMusicManager {
    */
   recordStrike(flower) {
     if (!flower || !flower.species) {
-      return { note: '', stepMatched: false, chordResolved: null, suiteCompleted: this.suiteCompleted };
+      return { note: '', stepMatched: false, chordResolved: null, suiteCompleted: this.suiteCompleted, blockedBySpore: false };
+    }
+
+    if (flower.isContaminated) {
+      this.audioEngine.playSporeMuffled(flower);
+      const cleanseRes = this.sporeManager
+        ? this.sporeManager.cleanseNode(flower)
+        : { cleansed: flower.cleanseSpores(this.config.SPORES?.cleanseStrikeDelta ?? 0.34), recovered: !flower.isContaminated };
+
+      const msg = cleanseRes.recovered
+        ? `✦ ${flower.species.name} shaken free of Spores!`
+        : `⚠ ${flower.species.name} Spore-Clogged · Shake again, drag clear, or Bloom All (B)`;
+
+      this.eventBus.emit('music:strike-damped', {
+        flower,
+        sporeLevel: flower.sporeLevel,
+        recovered: cleanseRes.recovered,
+        message: msg,
+      });
+
+      return {
+        note: flower.species.note,
+        stepMatched: false,
+        chordResolved: null,
+        suiteCompleted: this.suiteCompleted,
+        blockedBySpore: true,
+        purifiedOnStrike: cleanseRes.recovered,
+        message: msg,
+      };
     }
 
     const note = flower.species.note;

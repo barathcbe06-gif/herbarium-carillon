@@ -91,6 +91,10 @@ export class FlowerNode {
     this.invalidFlashLevel = 0;
     this.shakeOffsetX = 0;
 
+    // Botanical Spore-Drift contamination channels
+    this.sporeLevel = 0;
+    this.isContaminated = false;
+
     // Breathing & orbital kinematics
     this.phaseOffset = Math.random() * Math.PI * 2;
     this.breathScale = 1;
@@ -247,7 +251,8 @@ export class FlowerNode {
     this.state = FLOWER_STATES.STRUCK;
     this.strikeIntensity = clamp(strength, 0.4, 1.4);
     this._strikeTimer = 0;
-    this.cooldownRemaining = this.config.INTERACTION?.strikeCooldownSec ?? 0.24;
+    const baseCd = this.config.INTERACTION?.strikeCooldownSec ?? 0.24;
+    this.cooldownRemaining = baseCd * (1 + this.sporeLevel * 0.85);
 
     // Immediate inward pluck followed by lively spring expansion
     this.recoilScale = 0.86;
@@ -272,6 +277,25 @@ export class FlowerNode {
     } else if (this.state === FLOWER_STATES.RESONATING) {
       this.state = FLOWER_STATES.IDLE;
     }
+  }
+
+  /**
+   * Remove spore contamination by a given amount and fire purification ripple.
+   * @param {number} amount
+   * @returns {boolean} True if flower crossed from contaminated back to clean
+   */
+  cleanseSpores(amount) {
+    const wasContaminated = this.isContaminated;
+    const prev = this.sporeLevel;
+    this.sporeLevel = clamp(this.sporeLevel - amount, 0, 1);
+    const recoverAt = this.config.SPORES?.recoveryThreshold ?? 0.48;
+    if (this.isContaminated && this.sporeLevel < recoverAt) {
+      this.isContaminated = false;
+    }
+    if (prev > 0.05 && amount >= 0.2) {
+      this.spawnReactionWave(this.radius * 0.55, this.radius * 2.25, 0.6, '#5ce8b5');
+    }
+    return wasContaminated && !this.isContaminated;
   }
 
   /**
@@ -431,7 +455,7 @@ export class FlowerNode {
     }
 
     // 6. Center glow intensity envelope
-    const baseGlow = this.state === FLOWER_STATES.BUD ? 0.35 : 0.78 + breathWave * 0.1;
+    const baseGlow = (this.state === FLOWER_STATES.BUD ? 0.35 : 0.78 + breathWave * 0.1) * (1 - this.sporeLevel * 0.35);
     this.glowIntensity = clamp(
       baseGlow +
         this.hoverLevel * 0.2 +
