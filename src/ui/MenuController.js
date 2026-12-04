@@ -21,6 +21,8 @@ export class MenuController {
    * @param {import('../core/CanvasEngine.js').CanvasEngine} [deps.canvasEngine]
    * @param {import('../core/InteractionManager.js').InteractionManager} [deps.interactionManager]
    * @param {import('../core/InputManager.js').InputManager} [deps.inputManager]
+   * @param {import('../core/CarillonNodeManager.js').CarillonNodeManager} [deps.carillonManager]
+   * @param {import('../core/RailNetworkManager.js').RailNetworkManager} [deps.railManager]
    */
   constructor({
     config,
@@ -37,6 +39,8 @@ export class MenuController {
     canvasEngine = null,
     interactionManager = null,
     inputManager = null,
+    carillonManager = null,
+    railManager = null,
   }) {
     this.config = config;
     this.eventBus = eventBus;
@@ -52,6 +56,8 @@ export class MenuController {
     this.canvasEngine = canvasEngine;
     this.interactionManager = interactionManager;
     this.inputManager = inputManager;
+    this.carillonManager = carillonManager;
+    this.railManager = railManager;
 
     this.currentView = 'menu'; // 'menu' | 'chamber'
     this.isPaused = false;
@@ -249,10 +255,15 @@ export class MenuController {
       onMidpoint: () => {
         this._switchScreen('chamber');
         this.menuArtwork.setFocalPoint(0.5, 0.48);
+        if (this.carillonManager) {
+          this.carillonManager.loadWing(level.id);
+        }
         if (this.canvasEngine && this.flowerShowcase) {
           this.canvasEngine.setLayerEnabled('menu-floral-sanctuary', false);
+          this.canvasEngine.setLayerEnabled('living-musical-rail-network', true);
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', true);
           this.flowerShowcase.activateWithBloom();
+          this.flowerShowcase.setCalmMotion(this.settingsStore.get().calmMotion);
           if (this.interactionManager) {
             this.interactionManager.setTargets(this.flowerShowcase.flowers);
             this.interactionManager.setEnabled(true);
@@ -282,6 +293,7 @@ export class MenuController {
         }
         if (this.canvasEngine && this.flowerShowcase) {
           this.flowerShowcase.deactivate();
+          this.canvasEngine.setLayerEnabled('living-musical-rail-network', false);
           this.canvasEngine.setLayerEnabled('flower-specimen-showcase', false);
           this.canvasEngine.setLayerEnabled('menu-floral-sanctuary', true);
         }
@@ -756,6 +768,9 @@ export class MenuController {
     }
     if (this.flowerShowcase) {
       this.flowerShowcase.setCalmMotion(settings.calmMotion);
+    }
+    if (this.railManager) {
+      this.railManager.calmMotion = settings.calmMotion;
     }
   }
 

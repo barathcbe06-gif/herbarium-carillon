@@ -3,7 +3,7 @@ import { clamp } from '../utils/math.js';
 
 /**
  * Manages movable musical Carillon flower nodes, conservatory anchor sockets,
- * position validation, smooth moves & swaps, and candidate socket previews.
+ * position & rail-polarity validation, smooth moves & swaps, and candidate previews.
  */
 export class CarillonNodeManager {
   /**
@@ -11,26 +11,35 @@ export class CarillonNodeManager {
    * @param {import('../config/gameConfig.js').GAME_CONFIG} deps.config
    * @param {import('./EventBus.js').EventBus} deps.eventBus
    * @param {import('../render/ParticleSystem.js').ParticleSystem} deps.particleSystem
+   * @param {import('./RailNetworkManager.js').RailNetworkManager} [deps.railManager]
    */
-  constructor({ config, eventBus, particleSystem }) {
+  constructor({ config, eventBus, particleSystem, railManager = null }) {
     this.config = config;
     this.eventBus = eventBus;
     this.particleSystem = particleSystem;
+    this.railManager = railManager;
 
+    this.activeWingId = config.LEVELS[0].id;
     this.slots = [];
     /** @type {Array<FlowerNode>} */
     this.nodes = [];
     this.hoveredSlot = null;
     this.previewStatus = null; // { slot, valid }
 
-    this._initConstellation();
+    this.loadWing(this.activeWingId);
   }
 
   /**
-   * Build anchor sockets and initial Carillon nodes from config.CARILLON.slots.
+   * Build anchor sockets and Carillon nodes for a specific conservatory wing.
+   * @param {string} wingId
    */
-  _initConstellation() {
-    this.slots = this.config.CARILLON.slots.map((slotCfg) => ({
+  loadWing(wingId) {
+    this.activeWingId = wingId;
+    const wings = this.config.CARILLON?.wings || {};
+    const wingCfg = wings[wingId];
+    const slotConfigs = wingCfg?.slots || this.config.CARILLON.slots;
+
+    this.slots = slotConfigs.map((slotCfg) => ({
       ...slotCfg,
       occupantId: null,
       flashLevel: 0,
@@ -48,7 +57,7 @@ export class CarillonNodeManager {
         x: slot.x,
         y: slot.y,
         slotIndex: slot.index,
-        radius: 50,
+        radius: 48,
         charge: slot.initialCharge || undefined,
         initialState: FLOWER_STATES.BUD,
         config: this.config,
@@ -57,31 +66,21 @@ export class CarillonNodeManager {
       slot.occupantId = node.id;
       this.nodes.push(node);
     }
+
+    this.previewStatus = null;
+    this.hoveredSlot = null;
+
+    if (this.railManager) {
+      this.railManager.loadWing(wingId);
+      this.railManager.evaluateAllRails(this.slots, this.nodes);
+    }
   }
 
   /**
-   * Reset all nodes cleanly to their starting anchor sockets.
+   * Reset all nodes cleanly to the active wing's starting anchor sockets.
    */
   resetPlacements() {
-    for (const slot of this.slots) {
-      slot.occupantId = null;
-      slot.flashLevel = 0;
-    }
-
-    let nodeIdx = 0;
-    for (const slot of this.slots) {
-      if (!slot.initialSpecies) continue;
-      const node = this.nodes[nodeIdx];
-      if (node) {
-        slot.occupantId = node.id;
-        node.moveTo(slot.x, slot.y, slot.index);
-        node.x = slot.x;
-        node.y = slot.y;
-        node.isMoving = false;
-      }
-      nodeIdx += 1;
-    }
-    this.previewStatus = null;
+    this.loadWing(this.activeWingId);
   }
 
   /**
@@ -131,7 +130,8 @@ export class CarillonNodeManager {
   }
 
   /**
-   * Validate placing/dropping a FlowerNode at logical coordinates (lx, ly).
+   * Validate placing/dropping a FlowerNode at logical coordinates (lx, ly),
+   * verifying bounds, anchor proximity, seal state, and split-lane charge polarity.
    * @param {FlowerNode} node
    * @param {number} lx
    * @param {number} ly
@@ -184,30 +184,57 @@ export class CarillonNodeManager {
       };
     }
 
+    const originSlot = this.slots.find((s) => s.index === node.slotIndex) || null;
     const occupant = this.getNodeInSlot(targetSlot);
-    if (occupant && occupant !== node) {
+    const swapNode = occupant && occupant !== node ? occupant : null;
+
+    // Validate split-lane rail charge alignment before allowing snap or swap
+    if (this.railManager) {
+      const railCheck = this.railManager.validateMoveAlignment(
+        node,
+        targetSlot,
+        originSlot,
+        swapNode,
+        this.slots,
+        this.nodes
+      );
+      if (!railCheck.valid) {
+        return {
+          valid: false,
+          action: 'reject',
+          reason: railCheck.reason,
+          targetSlot,
+          swapNode,
+          message: railCheck.message,
+        };
+      }
+    }
+
+    if (swapNode) {
       return {
         valid: true,
         action: 'swap',
         reason: 'valid-swap',
         targetSlot,
-        swapNode: occupant,
-        message: `Swapped ${node.species.name} ↔ ${occupant.species.name}`,
+        swapNode,
+        message: `Swapped ${node.species.name} ↔ ${swapNode.species.name}`,
       };
     }
 
+    const rail = this.railManager?.getRailById(targetSlot.railId);
+    const railSuffix = rail ? ` (${rail.name})` : '';
     return {
       valid: true,
       action: 'move',
       reason: 'valid-empty',
       targetSlot,
       swapNode: null,
-      message: `Moved ${node.species.name} → ${targetSlot.label}`,
+      message: `Snapped ${node.species.name} → ${targetSlot.label}${railSuffix}`,
     };
   }
 
   /**
-   * Update live socket preview while dragging or hovering with a selected node.
+   * Update live socket & rail preview while dragging or hovering with a selected node.
    * @param {FlowerNode | null} activeNode
    * @param {number} lx
    * @param {number} ly
@@ -218,20 +245,27 @@ export class CarillonNodeManager {
 
     if (!activeNode || !nearest) {
       this.previewStatus = null;
+      if (this.railManager) this.railManager.clearPreview();
       return null;
     }
 
-    const valid = !nearest.sealed;
-    this.previewStatus = { slot: nearest, valid };
+    const check = this.validatePlacement(activeNode, nearest.x, nearest.y);
+    this.previewStatus = { slot: nearest, valid: check.valid };
+    if (this.railManager) {
+      this.railManager.setPreview(nearest.railId || null, check.valid);
+    }
     return this.previewStatus;
   }
 
   /**
-   * Clear any active drag/hover socket preview.
+   * Clear any active drag/hover socket and rail preview.
    */
   clearPreview() {
     this.hoveredSlot = null;
     this.previewStatus = null;
+    if (this.railManager) {
+      this.railManager.clearPreview();
+    }
   }
 
   /**
@@ -309,7 +343,7 @@ export class CarillonNodeManager {
   }
 
   /**
-   * Commit slot occupancy swap/move and fire celebratory botanical reactions.
+   * Commit slot occupancy swap/move, refresh rail alignment, and fire particles.
    */
   _commitSlotMove(node, targetSlot, swapNode) {
     const originSlot = this.slots.find((s) => s.index === node.slotIndex);
@@ -334,5 +368,9 @@ export class CarillonNodeManager {
     this.particleSystem.burst(targetSlot.x, targetSlot.y, 18, 'spark', {
       colors: [node.species.glowKey, 'gold'],
     });
+
+    if (this.railManager) {
+      this.railManager.evaluateAllRails(this.slots, this.nodes);
+    }
   }
 }

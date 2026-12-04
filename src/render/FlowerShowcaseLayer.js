@@ -119,8 +119,6 @@ export class FlowerShowcaseLayer {
    */
   render(elapsed, engine) {
     engine.withLogicalSpace((ctx) => {
-      this._drawConstellationConduits(ctx);
-
       for (const slot of this.carillonManager.slots) {
         this._drawAnchorSocket(ctx, slot, elapsed);
       }
@@ -136,44 +134,6 @@ export class FlowerShowcaseLayer {
       );
       this.renderer.renderCollection(ctx, ordered, elapsed);
     });
-  }
-
-  /**
-   * Draw graceful botanical brass & vine arcs connecting the constellation sockets.
-   */
-  _drawConstellationConduits(ctx) {
-    const unlocked = this.carillonManager.slots.filter((s) => !s.sealed);
-    if (unlocked.length < 2) return;
-
-    ctx.save();
-    ctx.strokeStyle = 'rgba(201, 164, 92, 0.22)';
-    ctx.lineWidth = 2;
-
-    ctx.beginPath();
-    ctx.moveTo(unlocked[0].x, unlocked[0].y);
-    for (let i = 1; i < unlocked.length; i += 1) {
-      const prev = unlocked[i - 1];
-      const cur = unlocked[i];
-      const midX = (prev.x + cur.x) * 0.5;
-      const midY = (prev.y + cur.y) * 0.5 + 18;
-      ctx.quadraticCurveTo(midX, midY, cur.x, cur.y);
-    }
-    ctx.stroke();
-
-    // Subtle vine arch connecting canopy mounts to the sealed crown apex
-    const sealed = this.carillonManager.slots.find((s) => s.sealed);
-    if (sealed && unlocked.length >= 5) {
-      ctx.strokeStyle = 'rgba(168, 139, 255, 0.16)';
-      ctx.setLineDash([5, 7]);
-      ctx.beginPath();
-      ctx.moveTo(unlocked[1].x, unlocked[1].y);
-      ctx.quadraticCurveTo(510, 240, sealed.x, sealed.y);
-      ctx.moveTo(unlocked[4].x, unlocked[4].y);
-      ctx.quadraticCurveTo(770, 240, sealed.x, sealed.y);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    ctx.restore();
   }
 
   /**

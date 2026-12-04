@@ -5,12 +5,14 @@ import { PerformanceManager } from './core/PerformanceManager.js';
 import { SettingsStore } from './core/SettingsStore.js';
 import { AssetManager } from './core/AssetManager.js';
 import { CanvasEngine } from './core/CanvasEngine.js';
+import { RailNetworkManager } from './core/RailNetworkManager.js';
 import { CarillonNodeManager } from './core/CarillonNodeManager.js';
 import { InteractionManager } from './core/InteractionManager.js';
 import { InputManager } from './core/InputManager.js';
 import { BackgroundRenderer } from './render/BackgroundRenderer.js';
 import { ConservatoryRenderer } from './render/ConservatoryRenderer.js';
 import { MenuArtworkRenderer } from './render/MenuArtworkRenderer.js';
+import { RailNetworkRenderer } from './render/RailNetworkRenderer.js';
 import { FlowerShowcaseLayer } from './render/FlowerShowcaseLayer.js';
 import { ParticleSystem } from './render/ParticleSystem.js';
 import { TransitionManager } from './render/TransitionManager.js';
@@ -18,7 +20,7 @@ import { MenuController } from './ui/MenuController.js';
 import { requireElement, setText } from './utils/dom.js';
 
 /**
- * Bootstrap Herbarium Carillon Phase 8: Magical Carillon Node System.
+ * Bootstrap Herbarium Carillon Phase 9: Living Musical Rail Network.
  */
 async function bootstrap() {
   const stageElement = requireElement('#stage-root');
@@ -41,10 +43,18 @@ async function bootstrap() {
   const conservatoryRenderer = new ConservatoryRenderer(GAME_CONFIG, assetManager, performanceManager);
   const menuArtwork = new MenuArtworkRenderer(GAME_CONFIG, performanceManager);
   const particleSystem = new ParticleSystem(GAME_CONFIG, performanceManager);
+
+  const railManager = new RailNetworkManager({ config: GAME_CONFIG, eventBus });
   const carillonManager = new CarillonNodeManager({
     config: GAME_CONFIG,
     eventBus,
     particleSystem,
+    railManager,
+  });
+  const railRenderer = new RailNetworkRenderer({
+    config: GAME_CONFIG,
+    railManager,
+    carillonManager,
   });
   const flowerShowcase = new FlowerShowcaseLayer({
     config: GAME_CONFIG,
@@ -80,6 +90,8 @@ async function bootstrap() {
     canvasEngine,
     interactionManager,
     inputManager,
+    carillonManager,
+    railManager,
   });
 
   eventBus.on('performance:metrics', (snap) => {
@@ -99,6 +111,7 @@ async function bootstrap() {
     canvasEngine.registerLayer(layer);
   }
   canvasEngine.registerLayer(menuArtwork.getLayer());
+  canvasEngine.registerLayer(railRenderer.getLayer());
   canvasEngine.registerLayer(flowerShowcase.getLayer());
   for (const layer of particleSystem.getLayers()) {
     canvasEngine.registerLayer(layer);
@@ -126,6 +139,8 @@ async function bootstrap() {
       backgroundRenderer,
       conservatoryRenderer,
       menuArtwork,
+      railManager,
+      railRenderer,
       carillonManager,
       flowerShowcase,
       interactionManager,
