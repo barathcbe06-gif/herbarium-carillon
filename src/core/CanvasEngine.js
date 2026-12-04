@@ -1,6 +1,7 @@
 /**
  * HTML5 Canvas 2D engine managing high-DPI sizing, logical coordinate transforms,
- * requestAnimationFrame timing, visibility pausing, and ordered render layers.
+ * requestAnimationFrame timing, visibility pausing, performance management,
+ * and depth-ordered render layers.
  */
 export class CanvasEngine {
   /**
@@ -8,8 +9,9 @@ export class CanvasEngine {
    * @param {import('./ViewportManager.js').ViewportManager} viewportManager
    * @param {import('../config/gameConfig.js').GAME_CONFIG} config
    * @param {import('./EventBus.js').EventBus} eventBus
+   * @param {import('./PerformanceManager.js').PerformanceManager} [performanceManager]
    */
-  constructor(canvas, viewportManager, config, eventBus) {
+  constructor(canvas, viewportManager, config, eventBus, performanceManager = null) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: false });
     if (!this.ctx) {
@@ -19,8 +21,9 @@ export class CanvasEngine {
     this.viewportManager = viewportManager;
     this.config = config;
     this.eventBus = eventBus;
+    this.performanceManager = performanceManager;
 
-    /** @type {Array<{ id: string, order: number, update?: Function, render?: Function }>} */
+    /** @type {Array<{ id: string, order: number, enabled: boolean, opacity: number, update?: Function, render?: Function }>} */
     this.layers = [];
     this.running = false;
     this.paused = false;
@@ -31,20 +34,22 @@ export class CanvasEngine {
     this._onTick = this._tick.bind(this);
     this._onViewportResize = this._syncCanvasSize.bind(this);
     this._onVisibilityChange = this._handleVisibilityChange.bind(this);
+    this._onTierChange = this._handleTierChange.bind(this);
   }
 
   /**
-   * Bind viewport resize and tab visibility listeners.
+   * Bind viewport resize, performance tier, and tab visibility listeners.
    */
   init() {
     this._syncCanvasSize(this.viewportManager.metrics);
     this._unsubscribeResize = this.eventBus.on('viewport:resize', this._onViewportResize);
+    this._unsubscribeTier = this.eventBus.on('performance:tier-change', this._onTierChange);
     document.addEventListener('visibilitychange', this._onVisibilityChange);
   }
 
   /**
    * Register an update/render layer sorted ascending by order.
-   * @param {{ id: string, order?: number, update?: Function, render?: Function }} layer
+   * @param {{ id: string, order?: number, enabled?: boolean, opacity?: number, update?: Function, render?: Function }} layer
    * @returns {() => void} Unregister callback
    */
   registerLayer(layer) {
@@ -52,9 +57,26 @@ export class CanvasEngine {
       throw new Error('CanvasEngine layer must specify a unique id.');
     }
     this.unregisterLayer(layer.id);
-    this.layers.push({ order: 0, ...layer });
+    this.layers.push({
+      order: 0,
+      enabled: true,
+      opacity: 1,
+      ...layer,
+    });
     this.layers.sort((a, b) => a.order - b.order);
     return () => this.unregisterLayer(layer.id);
+  }
+
+  /**
+   * Toggle whether a layer updates and renders without removing it.
+   * @param {string} id
+   * @param {boolean} enabled
+   */
+  setLayerEnabled(id, enabled) {
+    const target = this.layers.find((layer) => layer.id === id);
+    if (target) {
+      target.enabled = Boolean(enabled);
+    }
   }
 
   /**
@@ -126,6 +148,19 @@ export class CanvasEngine {
   }
 
   /**
+   * Execute a drawing callback directly in DPR-scaled CSS screen coordinates.
+   * @param {(ctx: CanvasRenderingContext2D, metrics: Object) => void} drawFn
+   */
+  withScreenSpace(drawFn) {
+    const metrics = this.viewportManager.metrics;
+    const { ctx } = this;
+    ctx.save();
+    ctx.setTransform(metrics.dpr, 0, 0, metrics.dpr, 0, 0);
+    drawFn(ctx, metrics);
+    ctx.restore();
+  }
+
+  /**
    * Resize backing store to match DPR while keeping CSS layout size exact.
    * @param {Object} metrics
    */
@@ -136,6 +171,16 @@ export class CanvasEngine {
     ) {
       this.canvas.width = metrics.pixelWidth;
       this.canvas.height = metrics.pixelHeight;
+    }
+  }
+
+  /**
+   * Apply DPR cap adjustments emitted by PerformanceManager.
+   * @param {{ settings: { maxDpr: number } }} payload
+   */
+  _handleTierChange({ settings }) {
+    if (settings && typeof settings.maxDpr === 'number') {
+      this.viewportManager.setMaxDpr(settings.maxDpr);
     }
   }
 
@@ -163,9 +208,12 @@ export class CanvasEngine {
     const dt = this.paused ? 0 : Math.min(rawDelta, this.config.LOOP.maxDeltaSec);
 
     if (!this.paused) {
+      if (this.performanceManager && rawDelta > 0) {
+        this.performanceManager.recordFrame(rawDelta);
+      }
       this.elapsed += dt;
       for (const layer of this.layers) {
-        if (typeof layer.update === 'function') {
+        if (layer.enabled && typeof layer.update === 'function') {
           layer.update(dt, this.elapsed);
         }
       }
@@ -176,7 +224,7 @@ export class CanvasEngine {
   }
 
   /**
-   * Clear canvas in DPR pixel space and render registered layers in order.
+   * Clear canvas in DPR pixel space and render enabled layers in order.
    */
   _renderFrame() {
     const metrics = this.viewportManager.metrics;
@@ -187,9 +235,15 @@ export class CanvasEngine {
     ctx.fillRect(0, 0, metrics.cssWidth, metrics.cssHeight);
 
     for (const layer of this.layers) {
-      if (typeof layer.render === 'function') {
-        layer.render(ctx, metrics, this.elapsed, this);
+      if (!layer.enabled || layer.opacity <= 0 || typeof layer.render !== 'function') {
+        continue;
       }
+      ctx.save();
+      if (layer.opacity < 1) {
+        ctx.globalAlpha = layer.opacity;
+      }
+      layer.render(ctx, metrics, this.elapsed, this);
+      ctx.restore();
     }
   }
 
@@ -202,7 +256,10 @@ export class CanvasEngine {
       this._unsubscribeResize();
       this._unsubscribeResize = null;
     }
+    if (this._unsubscribeTier) {
+      this._unsubscribeTier();
+      this._unsubscribeTier = null;
+    }
     document.removeEventListener('visibilitychange', this._onVisibilityChange);
   }
 }
-

@@ -13,6 +13,7 @@ export class ViewportManager {
     this.stageElement = stageElement;
     this.config = config;
     this.eventBus = eventBus;
+    this._maxDprOverride = config.VIEWPORT.maxDpr;
 
     this.metrics = {
       cssWidth: config.VIEWPORT.logicalWidth,
@@ -49,6 +50,17 @@ export class ViewportManager {
   }
 
   /**
+   * Dynamically adjust the maximum DPR cap (used by PerformanceManager quality tiers).
+   * @param {number} maxDpr
+   */
+  setMaxDpr(maxDpr) {
+    const clamped = clamp(maxDpr, 1, this.config.VIEWPORT.maxDpr);
+    if (clamped === this._maxDprOverride) return;
+    this._maxDprOverride = clamped;
+    this.measure();
+  }
+
+  /**
    * Recalculate viewport dimensions, DPR backing resolution, and logical playfield fit.
    * @returns {typeof this.metrics}
    */
@@ -61,13 +73,12 @@ export class ViewportManager {
       logicalHeight,
       minWidth,
       minHeight,
-      maxDpr,
       breakpoints,
     } = this.config.VIEWPORT;
 
     const cssWidth = Math.max(minWidth, Math.round(rect.width || window.innerWidth));
     const cssHeight = Math.max(minHeight, Math.round(rect.height || window.innerHeight));
-    const dpr = clamp(window.devicePixelRatio || 1, 1, maxDpr);
+    const dpr = clamp(window.devicePixelRatio || 1, 1, this._maxDprOverride);
 
     const scale = Math.min(cssWidth / logicalWidth, cssHeight / logicalHeight);
     const offsetX = (cssWidth - logicalWidth * scale) * 0.5;
@@ -120,6 +131,19 @@ export class ViewportManager {
   }
 
   /**
+   * Convert logical coordinates back to stage CSS coordinates.
+   * @param {number} logicalX
+   * @param {number} logicalY
+   * @returns {{ x: number, y: number }}
+   */
+  toScreen(logicalX, logicalY) {
+    return {
+      x: this.metrics.offsetX + logicalX * this.metrics.scale,
+      y: this.metrics.offsetY + logicalY * this.metrics.scale,
+    };
+  }
+
+  /**
    * Clean up resize observers and event listeners.
    */
   destroy() {
@@ -132,4 +156,3 @@ export class ViewportManager {
     window.removeEventListener('orientationchange', this._onResize);
   }
 }
-

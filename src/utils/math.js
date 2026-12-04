@@ -1,5 +1,5 @@
 /**
- * Mathematical and immutability utilities shared across engine modules.
+ * Mathematical, easing, and immutability utilities shared across engine modules.
  */
 
 /**
@@ -38,6 +38,36 @@ export function smoothstep(edge0, edge1, x) {
 }
 
 /**
+ * Cubic ease-in-out curve for smooth screen transitions.
+ * @param {number} t Progress in [0, 1]
+ * @returns {number}
+ */
+export function easeInOutCubic(t) {
+  const x = clamp(t, 0, 1);
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+}
+
+/**
+ * Quartic ease-out curve for organic botanical settling.
+ * @param {number} t Progress in [0, 1]
+ * @returns {number}
+ */
+export function easeOutQuart(t) {
+  const x = clamp(t, 0, 1);
+  return 1 - Math.pow(1 - x, 4);
+}
+
+/**
+ * Generate a pseudo-random floating point number in [min, max).
+ * @param {number} min
+ * @param {number} max
+ * @returns {number}
+ */
+export function randomRange(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+/**
  * Recursively freeze an object graph to enforce immutable configuration.
  * @template T
  * @param {T} target
@@ -54,4 +84,3 @@ export function deepFreeze(target) {
   }
   return target;
 }
-
