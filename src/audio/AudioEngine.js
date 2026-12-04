@@ -558,8 +558,9 @@ export class AudioEngine {
     const end = start + attackSec + decaySec;
 
     const env = ctx.createGain();
+    const peakGain = Math.max(0.0005, gain);
     env.gain.setValueAtTime(0.0001, start);
-    env.gain.linearRampToValueAtTime(gain, start + attackSec);
+    env.gain.linearRampToValueAtTime(peakGain, start + attackSec);
     env.gain.exponentialRampToValueAtTime(0.0001, end);
 
     const osc1 = ctx.createOscillator();
@@ -570,7 +571,7 @@ export class AudioEngine {
     osc2.type = 'sine';
     osc2.frequency.setValueAtTime(frequency * overtoneRatio, start);
     const overEnv = ctx.createGain();
-    overEnv.gain.setValueAtTime(overtoneGain, start);
+    overEnv.gain.setValueAtTime(Math.max(0.0005, overtoneGain), start);
     overEnv.gain.exponentialRampToValueAtTime(0.0001, start + decaySec * 0.6);
 
     osc1.connect(env);
@@ -578,8 +579,9 @@ export class AudioEngine {
     overEnv.connect(env);
 
     let outputNode = env;
+    let panner = null;
     if (typeof ctx.createStereoPanner === 'function') {
-      const panner = ctx.createStereoPanner();
+      panner = ctx.createStereoPanner();
       panner.pan.setValueAtTime(clamp(pan, -1, 1), start);
       env.connect(panner);
       outputNode = panner;
@@ -589,6 +591,18 @@ export class AudioEngine {
     if (this.reverbSend) {
       outputNode.connect(this.reverbSend);
     }
+
+    osc1.onended = () => {
+      try {
+        osc1.disconnect();
+        osc2.disconnect();
+        overEnv.disconnect();
+        env.disconnect();
+        if (panner) panner.disconnect();
+      } catch {
+        // Ignore already disconnected audio graph nodes
+      }
+    };
 
     osc1.start(start);
     osc2.start(start);

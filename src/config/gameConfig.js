@@ -11,8 +11,8 @@ export const GAME_CONFIG = deepFreeze({
     title: 'HERBARIUM CARILLON',
     subtitle: 'The Symphony of Forgotten Blooms',
     genre: 'Action-Puzzle',
-    version: '0.19.0',
-    phase: 19,
+    version: '1.0.0',
+    phase: 20,
   },
 
   VIEWPORT: {
@@ -751,7 +751,7 @@ export const GAME_CONFIG = deepFreeze({
   },
 
   DEBUG: {
-    exposeAppGlobal: true,
+    exposeAppGlobal: false,
     logLifecycle: false,
   },
 });

@@ -35,7 +35,7 @@ import { MenuController } from './ui/MenuController.js';
 import { requireElement, setText } from './utils/dom.js';
 
 /**
- * Bootstrap Herbarium Carillon Phase 15: Level 1 - The Forgotten Greenhouse.
+ * Bootstrap HERBARIUM CARILLON v1.0.0 – Final College Showcase Release.
  */
 async function bootstrap() {
   const stageElement = requireElement('#stage-root');
@@ -242,45 +242,6 @@ async function bootstrap() {
 
   // Gentle opening iris reveal into the luxury conservatory menu
   transitionManager.revealIn({ style: 'iris-bloom', duration: 0.75 });
-
-  if (GAME_CONFIG.DEBUG.exposeAppGlobal) {
-    window.HERBARIUM_CARILLON = {
-      config: GAME_CONFIG,
-      eventBus,
-      viewportManager,
-      performanceManager,
-      settingsStore,
-      assetManager,
-      canvasEngine,
-      backgroundRenderer,
-      conservatoryRenderer,
-      menuArtwork,
-      railManager,
-      chargeSystem,
-      collisionSystem,
-      audioEngine,
-      musicManager,
-      gateManager,
-      sporeManager,
-      scoreManager,
-      gameStateManager,
-      levelDirector,
-      chargeRenderer,
-      gateRenderer,
-      sporeRenderer,
-      tutorialRenderer,
-      visualizerRenderer,
-      collisionRenderer,
-      railRenderer,
-      carillonManager,
-      flowerShowcase,
-      interactionManager,
-      inputManager,
-      particleSystem,
-      transitionManager,
-      menuController,
-    };
-  }
 }
 
 bootstrap().catch((error) => {
