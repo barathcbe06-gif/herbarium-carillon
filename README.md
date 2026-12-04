@@ -32,21 +32,26 @@ HERBARIUM CARILLON/
 │   ├── tokens.css              # Design tokens (palette, typography, spacing, z-index, motion)
 │   ├── reset.css               # Accessible reset & reduced-motion rules
 │   ├── base.css                # Typography helpers & conservatory glass UI primitives
-│   └── layout.css              # Responsive full-bleed stage & safe-area layout
+│   ├── layout.css              # Responsive full-bleed stage & screen view stack
+│   └── menu.css                # Luxury main menu, chamber preview & modal system
 └── src/
-    ├── main.js                 # Application bootstrap & Phase 2 cinematic stage wiring
+    ├── main.js                 # Application bootstrap & Phase 3 menu orchestration
     ├── config/
-    │   └── gameConfig.js       # Deep-frozen centralized game configuration
+    │   └── gameConfig.js       # Deep-frozen config, levels & settings defaults
     ├── core/
     │   ├── EventBus.js         # Decoupled publish/subscribe lifecycle bus
     │   ├── ViewportManager.js  # DPR-aware responsive sizing & 16:9 logical coordinates
     │   ├── PerformanceManager.js # Frame-time telemetry & adaptive quality tiers
+    │   ├── SettingsStore.js    # LocalStorage persisted audio & visual preferences
     │   ├── CanvasEngine.js     # HTML5 Canvas 2D loop, delta clamping & ordered layers
     │   └── AssetManager.js     # Manifest loader for images, raw audio & procedural textures
     ├── render/
     │   ├── BackgroundRenderer.js # Offscreen-cached botanical backdrop & volumetric rays
+    │   ├── MenuArtworkRenderer.js # Bioluminescent Carillon blossom & rotating brass rings
     │   ├── ParticleSystem.js   # Object-pooled sprite-cached pollen, mist & spark engine
     │   └── TransitionManager.js # Cinematic screen transitions (iris, curtain, gold veil)
+    ├── ui/
+    │   └── MenuController.js   # Main menu navigation, level selection, guide & settings UI
     └── utils/
         ├── math.js             # Deterministic math, easing helpers & deepFreeze
         └── dom.js              # Safe DOM lookup & text helpers
@@ -94,5 +99,6 @@ Then open `http://localhost:8080` in a modern desktop or mobile browser.
 
 - [x] **Phase 01 – Premium Project Foundation:** Folder architecture, modular ES engine core, responsive HiDPI Canvas foundation, CSS design system, centralized config, asset pipeline, and README foundation.
 - [x] **Phase 02 – Cinematic Canvas Engine:** Delta-timed `requestAnimationFrame` loop, adaptive performance manager, offscreen-cached botanical background & volumetric rays, object-pooled particle engine, and cinematic screen transition architecture.
-- [ ] **Phase 03+:** Upcoming visual, audio, UI, and gameplay phases.
+- [x] **Phase 03 – Luxury Animated Main Menu:** Glowing animated Carillon blossom Canvas centerpiece, emerald & antique-gold editorial title composition, functional Play/Chamber transition, How to Play field guide, Conservatory Level Selection, and persisted Settings calibration.
+- [ ] **Phase 04+:** Upcoming loading, audio, HUD, and gameplay phases.
 

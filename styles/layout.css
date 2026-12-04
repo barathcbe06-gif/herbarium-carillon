@@ -30,177 +30,41 @@
   position: absolute;
   inset: 0;
   z-index: var(--z-overlay);
-  display: grid;
-  place-items: center;
   padding:
-    max(var(--space-4), env(safe-area-inset-top))
-    max(var(--space-4), env(safe-area-inset-right))
-    max(var(--space-4), env(safe-area-inset-bottom))
-    max(var(--space-4), env(safe-area-inset-left));
+    max(var(--space-6), env(safe-area-inset-top))
+    max(var(--space-8), env(safe-area-inset-right))
+    max(var(--space-6), env(safe-area-inset-bottom))
+    max(var(--space-8), env(safe-area-inset-left));
   pointer-events: none;
 }
 
-/* Phase 1 Foundation Crest Card — showcases design tokens & live stage telemetry */
-.foundation-plaque {
-  width: min(560px, 100%);
-  padding: var(--space-8) var(--space-8) var(--space-6);
-  text-align: center;
-  pointer-events: auto;
-  animation: plaque-emerge var(--duration-slow) var(--ease-botanical) both;
-}
-
-.foundation-plaque__seal {
-  width: 72px;
-  height: 72px;
-  margin: 0 auto var(--space-4);
-  filter: drop-shadow(0 0 16px rgba(110, 242, 214, 0.25));
-}
-
-.foundation-plaque__code {
-  display: inline-block;
-  margin-bottom: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  border: 1px solid rgba(201, 164, 92, 0.35);
-  background: rgba(201, 164, 92, 0.08);
-  color: var(--color-gold-bright);
-  font-size: var(--text-xs);
-  letter-spacing: var(--tracking-widest);
-  text-transform: uppercase;
-}
-
-.foundation-plaque__title {
-  font-size: var(--text-2xl);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  margin-bottom: var(--space-2);
-}
-
-.foundation-plaque__subtitle {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: var(--text-lg);
-  color: var(--color-text-secondary);
-  margin-bottom: var(--space-5);
-}
-
-.foundation-plaque__glyph {
-  font-size: 0.75rem;
-  color: var(--color-gold-bright);
-  letter-spacing: 0.2em;
-}
-
-.foundation-plaque__status {
-  margin-top: var(--space-5);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-pill);
-  border: 1px solid rgba(110, 242, 214, 0.28);
-  background: rgba(110, 242, 214, 0.07);
-  color: var(--color-lumina-cyan);
-  font-size: var(--text-xs);
-  letter-spacing: 0.04em;
-}
-
-.foundation-plaque__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--color-lumina-jade);
-  box-shadow: 0 0 10px var(--color-lumina-cyan);
-  animation: pulse-lumina 2.4s var(--ease-gentle) infinite;
-}
-
-.foundation-plaque__meta {
-  margin-top: var(--space-4);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2) var(--space-4);
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
-}
-
-.foundation-plaque__actions {
-  margin-top: var(--space-5);
-  display: flex;
-  justify-content: center;
-}
-
-.botanical-pill-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0.62rem 1.35rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid rgba(235, 208, 139, 0.45);
-  background: linear-gradient(
-    135deg,
-    rgba(201, 164, 92, 0.16) 0%,
-    rgba(19, 66, 50, 0.55) 100%
-  );
-  color: var(--color-gold-pale);
-  font-size: var(--text-xs);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(247, 233, 198, 0.18);
+.screen-view {
+  position: absolute;
+  inset: 0;
+  padding: inherit;
   transition:
-    transform var(--duration-fast) var(--ease-chime),
-    border-color var(--duration-base) var(--ease-botanical),
-    box-shadow var(--duration-base) var(--ease-botanical),
-    background var(--duration-base) var(--ease-botanical);
+    opacity var(--duration-base) var(--ease-botanical),
+    transform var(--duration-base) var(--ease-botanical),
+    visibility var(--duration-base);
 }
 
-.botanical-pill-btn:hover {
-  transform: translateY(-2px);
-  border-color: var(--color-gold-bright);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 18px rgba(235, 208, 139, 0.25);
-  background: linear-gradient(
-    135deg,
-    rgba(235, 208, 139, 0.25) 0%,
-    rgba(19, 66, 50, 0.72) 100%
-  );
+.screen-view[hidden] {
+  display: none;
 }
 
-.botanical-pill-btn:active {
-  transform: translateY(0) scale(0.98);
+.screen-view.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(8px);
 }
 
-@keyframes plaque-emerge {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes pulse-lumina {
-  0%,
-  100% {
-    opacity: 0.65;
-    transform: scale(0.92);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.15);
+@media (max-width: 720px) {
+  .ui-layer {
+    padding:
+      max(var(--space-4), env(safe-area-inset-top))
+      max(var(--space-4), env(safe-area-inset-right))
+      max(var(--space-4), env(safe-area-inset-bottom))
+      max(var(--space-4), env(safe-area-inset-left));
   }
 }
-
-@media (max-width: 540px) {
-  .foundation-plaque {
-    padding: var(--space-6) var(--space-5);
-  }
-
-  .foundation-plaque__seal {
-    width: 58px;
-    height: 58px;
-  }
-}
-

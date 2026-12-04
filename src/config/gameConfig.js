@@ -11,8 +11,8 @@ export const GAME_CONFIG = deepFreeze({
     title: 'HERBARIUM CARILLON',
     subtitle: 'The Symphony of Forgotten Blooms',
     genre: 'Action-Puzzle',
-    version: '0.2.0',
-    phase: 2,
+    version: '0.3.0',
+    phase: 3,
   },
 
   VIEWPORT: {
@@ -127,6 +127,43 @@ export const GAME_CONFIG = deepFreeze({
     sfxVolume: 0.85,
     referenceA4Hz: 440,
   },
+
+  STORAGE_KEYS: {
+    settings: 'herbarium_carillon_settings_v1',
+  },
+
+  SETTINGS_DEFAULTS: {
+    masterVolume: 80,
+    musicVolume: 65,
+    sfxVolume: 85,
+    qualityTier: 'high',
+    calmMotion: false,
+  },
+
+  LEVELS: [
+    {
+      id: 'wing-1',
+      roman: 'I',
+      title: 'The Emerald Atrium',
+      subtitle: 'Moonlit Glass Sanctuary',
+      difficulty: 'Prelude',
+      chords: '3 Harmonic Triads',
+      accent: 'cyan',
+      description:
+        'Awaken forgotten bioluminescent lotus nodes beneath the cathedral skylight. Balance rail polarities to unseal the first acoustic gate.',
+    },
+    {
+      id: 'wing-2',
+      roman: 'II',
+      title: 'The Sunken Bell-Dome',
+      subtitle: 'Spore-Drift Conservatory',
+      difficulty: 'Nocturne',
+      chords: '4 Resonance Gates',
+      accent: 'amber',
+      description:
+        'Navigate drifting amethyst spore currents across twin brass carillon rails while weaving complex botanical chords under pressure.',
+    },
+  ],
 
   ASSETS: {
     manifest: [
