@@ -114,10 +114,57 @@ export class TutorialOverlayRenderer {
   _drawVictoryAurora(ctx, elapsed) {
     const progress = clamp(this.levelDirector.celebrationProgress, 0, 1);
     const eased = easeOutQuart(progress);
+    const portals = this.gateManager.portals;
+    const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.4);
+
+    if (portals && portals.length >= 2) {
+      const upper = portals[0];
+      const lower = portals[1];
+      const sweepRadius = 220 + eased * 780;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Upper golden Sanctuary beacon + Lower violet-amber beacon intersecting at twin sanctuary zenith
+      for (const [idx, portal] of portals.entries()) {
+        const g = ctx.createRadialGradient(
+          portal.x,
+          portal.y,
+          16,
+          portal.x - 180,
+          portal.y,
+          sweepRadius
+        );
+        if (idx === 0) {
+          g.addColorStop(0, `rgba(255, 224, 152, ${0.24 * eased})`);
+          g.addColorStop(0.45, `rgba(255, 190, 92, ${0.14 * eased + pulse * 0.04})`);
+          g.addColorStop(1, 'rgba(255, 190, 92, 0)');
+        } else {
+          g.addColorStop(0, `rgba(232, 206, 255, ${0.24 * eased})`);
+          g.addColorStop(0.45, `rgba(168, 139, 255, ${0.14 * eased + pulse * 0.04})`);
+          g.addColorStop(1, 'rgba(168, 139, 255, 0)');
+        }
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 1280, 720);
+      }
+
+      // Synchronized twilight-gold harmonic convergence ribbon across both lanes
+      ctx.strokeStyle = `rgba(255, 232, 178, ${0.22 * eased + pulse * 0.1})`;
+      ctx.lineWidth = 3 + pulse * 2;
+      ctx.beginPath();
+      ctx.moveTo(435, 355);
+      ctx.quadraticCurveTo(840, 250, upper.x, upper.y);
+      ctx.moveTo(435, 355);
+      ctx.quadraticCurveTo(840, 455, lower.x, lower.y);
+      ctx.stroke();
+
+      ctx.restore();
+      return;
+    }
+
     const gate = this.gateManager.gate;
     if (!gate) return;
 
-    const pulse = 0.5 + 0.5 * Math.sin(elapsed * 2.4);
     const sweepRadius = 260 + eased * 820;
 
     ctx.save();

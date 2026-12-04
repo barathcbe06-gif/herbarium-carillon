@@ -280,6 +280,16 @@ export class FlowerNode {
   }
 
   /**
+   * Set normalized spore contamination level and update contaminated status flag.
+   * @param {number} level
+   */
+  setContamination(level) {
+    this.sporeLevel = clamp(level, 0, 1);
+    const threshold = this.config.SPORES?.contaminationThreshold ?? 0.65;
+    this.isContaminated = this.sporeLevel >= threshold;
+  }
+
+  /**
    * Remove spore contamination by a given amount and fire purification ripple.
    * @param {number} amount
    * @returns {boolean} True if flower crossed from contaminated back to clean

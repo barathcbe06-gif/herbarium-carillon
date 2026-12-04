@@ -165,7 +165,7 @@
         <aside class="menu-footer-telemetry font-mono" aria-label="Engine Status">
           <span id="telemetry-engine">60 FPS · High</span>
           <span>·</span>
-          <span>v0.15.0</span>
+          <span>v0.16.0</span>
         </aside>
       </section>
 
@@ -235,6 +235,9 @@
               <span id="spore-status-badge" class="spore-badge" role="status" aria-live="polite">
                 Air: Clear
               </span>
+              <span id="storm-timer-badge" class="storm-timer-badge" hidden role="status" aria-live="polite">
+                Storm: 1:45
+              </span>
               <span id="charge-warning-badge" class="warning-badge" role="status" aria-live="polite">
                 ✓ Polarities Clear
               </span>
@@ -290,13 +293,32 @@
             </div>
             <div class="level-complete-actions">
               <button id="btn-next-wing" type="button" class="btn-gold-action font-mono">
-                Enter Wing II · Sunken Bell-Dome →
+                Enter Wing II · Resonance Sanctuary →
               </button>
               <button id="btn-stay-freeplay" type="button" class="btn-ghost-action font-mono">
                 Stay &amp; Harmonize Free
               </button>
               <button id="btn-replay-level" type="button" class="btn-ghost-action font-mono">
                 Replay Chapter
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Spore Storm Overrun Retry Overlay (Wing II Tight Timing Consequence) -->
+        <section id="level-overrun-overlay" class="level-overrun-overlay" hidden aria-label="Spore Storm Overrun" aria-hidden="true">
+          <div class="glass-panel level-overrun-card">
+            <span class="modal-header__eyebrow font-mono">✧ Sanctuary Spore Surge</span>
+            <h2 id="overrun-title" class="level-complete-card__title text-gold-gradient">Sanctuary Overrun by Spores</h2>
+            <p id="overrun-subtitle" class="level-complete-card__body">
+              The amethyst tempest overtook both musical circuits before the Twin Gates synchronized.
+            </p>
+            <div class="level-complete-actions">
+              <button id="btn-retry-overrun" type="button" class="btn-gold-action font-mono">
+                Purify &amp; Retry Sanctuary
+              </button>
+              <button id="btn-menu-overrun" type="button" class="btn-ghost-action font-mono">
+                Return to Wings
               </button>
             </div>
           </div>
@@ -341,68 +363,10 @@
               Return to Main Menu
             </button>
           </div>
-
-          <div id="tutorial-guide-bar" class="glass-panel tutorial-guide-bar font-mono" hidden aria-live="polite">
-            <span id="tutorial-step-badge" class="tutorial-step-badge">Guide 1/5</span>
-            <span id="tutorial-step-text" class="tutorial-step-text">Click Lumina Lotus (1) to awaken its voice.</span>
-            <button id="btn-toggle-guide" type="button" class="tutorial-hide-btn font-mono" title="Hide Tutorial Hints">
-              Hide Guide
-            </button>
-          </div>
         </div>
-
-        <!-- Level Story Introduction Overlay -->
-        <section id="level-intro-overlay" class="story-intro-overlay" hidden aria-label="Chapter Introduction" aria-hidden="true">
-          <div class="glass-panel story-intro-card">
-            <span id="intro-eyebrow" class="modal-header__eyebrow font-mono">Chapter I · Awakening Story</span>
-            <h2 id="intro-title" class="story-intro-card__title text-gold-gradient">The Forgotten Greenhouse</h2>
-            <p id="intro-story" class="story-intro-card__body">
-              You enter an abandoned botanical conservatory where forgotten flowers still remember ancient melodies.
-            </p>
-            <div class="story-intro-card__actions">
-              <button id="btn-start-chapter" type="button" class="btn-gold-action font-mono">
-                Awaken Conservatory
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <!-- Level Completion Celebration Overlay -->
-        <section id="level-complete-overlay" class="level-complete-overlay" hidden aria-label="Level Complete" aria-hidden="true">
-          <div class="glass-panel level-complete-card">
-            <span class="modal-header__eyebrow font-mono">✦ Sanctuary Restored</span>
-            <h2 id="complete-title" class="level-complete-card__title text-gold-gradient">The Forgotten Greenhouse Restored</h2>
-            <p id="complete-subtitle" class="level-complete-card__body">
-              Sunlight and golden music pour through the unsealed archway as the conservatory awakens once more.
-            </p>
-            <div class="completion-stats-grid font-mono">
-              <div class="completion-stat">
-                <span class="completion-stat__label">Chords Mastered</span>
-                <span id="stat-chords-mastered" class="completion-stat__value">3 / 3</span>
-              </div>
-              <div class="completion-stat">
-                <span class="completion-stat__label">Rails Aligned</span>
-                <span id="stat-rails-aligned" class="completion-stat__value">2 / 3</span>
-              </div>
-              <div class="completion-stat">
-                <span class="completion-stat__label">Sanctuary Time</span>
-                <span id="stat-clear-time" class="completion-stat__value">0:42</span>
-              </div>
-            </div>
-            <div class="level-complete-actions">
-              <button id="btn-next-wing" type="button" class="btn-gold-action font-mono">
-                Enter Wing II · Sunken Bell-Dome →
-              </button>
-              <button id="btn-stay-freeplay" type="button" class="btn-ghost-action font-mono">
-                Stay &amp; Harmonize Free
-              </button>
-              <button id="btn-replay-level" type="button" class="btn-ghost-action font-mono">
-                Replay Chapter
-              </button>
-            </div>
-          </div>
-        </section>
       </section>
+
+      <!-- End of Conservatory Stage Wrapper -->
     </div>
 
     <!-- Modal: How to Play -->
@@ -587,67 +551,7 @@
               aria-label="Toggle Calm Aura Mode"
             ></button>
           </div>
-
-          <div id="tutorial-guide-bar" class="glass-panel tutorial-guide-bar font-mono" hidden aria-live="polite">
-            <span id="tutorial-step-badge" class="tutorial-step-badge">Guide 1/5</span>
-            <span id="tutorial-step-text" class="tutorial-step-text">Click Lumina Lotus (1) to awaken its voice.</span>
-            <button id="btn-toggle-guide" type="button" class="tutorial-hide-btn font-mono" title="Hide Tutorial Hints">
-              Hide Guide
-            </button>
-          </div>
         </div>
-
-        <!-- Level Story Introduction Overlay -->
-        <section id="level-intro-overlay" class="story-intro-overlay" hidden aria-label="Chapter Introduction" aria-hidden="true">
-          <div class="glass-panel story-intro-card">
-            <span id="intro-eyebrow" class="modal-header__eyebrow font-mono">Chapter I · Awakening Story</span>
-            <h2 id="intro-title" class="story-intro-card__title text-gold-gradient">The Forgotten Greenhouse</h2>
-            <p id="intro-story" class="story-intro-card__body">
-              You enter an abandoned botanical conservatory where forgotten flowers still remember ancient melodies.
-            </p>
-            <div class="story-intro-card__actions">
-              <button id="btn-start-chapter" type="button" class="btn-gold-action font-mono">
-                Awaken Conservatory
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <!-- Level Completion Celebration Overlay -->
-        <section id="level-complete-overlay" class="level-complete-overlay" hidden aria-label="Level Complete" aria-hidden="true">
-          <div class="glass-panel level-complete-card">
-            <span class="modal-header__eyebrow font-mono">✦ Sanctuary Restored</span>
-            <h2 id="complete-title" class="level-complete-card__title text-gold-gradient">The Forgotten Greenhouse Restored</h2>
-            <p id="complete-subtitle" class="level-complete-card__body">
-              Sunlight and golden music pour through the unsealed archway as the conservatory awakens once more.
-            </p>
-            <div class="completion-stats-grid font-mono">
-              <div class="completion-stat">
-                <span class="completion-stat__label">Chords Mastered</span>
-                <span id="stat-chords-mastered" class="completion-stat__value">3 / 3</span>
-              </div>
-              <div class="completion-stat">
-                <span class="completion-stat__label">Rails Aligned</span>
-                <span id="stat-rails-aligned" class="completion-stat__value">2 / 3</span>
-              </div>
-              <div class="completion-stat">
-                <span class="completion-stat__label">Sanctuary Time</span>
-                <span id="stat-clear-time" class="completion-stat__value">0:42</span>
-              </div>
-            </div>
-            <div class="level-complete-actions">
-              <button id="btn-next-wing" type="button" class="btn-gold-action font-mono">
-                Enter Wing II · Sunken Bell-Dome →
-              </button>
-              <button id="btn-stay-freeplay" type="button" class="btn-ghost-action font-mono">
-                Stay &amp; Harmonize Free
-              </button>
-              <button id="btn-replay-level" type="button" class="btn-ghost-action font-mono">
-                Replay Chapter
-              </button>
-            </div>
-          </div>
-        </section>
 
         <footer class="modal-footer">
           <div style="display: flex; align-items: center; gap: var(--space-3);">

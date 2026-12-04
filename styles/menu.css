@@ -1343,3 +1343,83 @@
   gap: var(--space-3);
 }
 
+/* --- Phase 16: Level 2 Resonance Sanctuary Pressure Timer, Twilight Theme & Overrun --- */
+.storm-timer-badge {
+  padding: 0.22rem 0.68rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(168, 139, 255, 0.44);
+  background: rgba(24, 15, 48, 0.82);
+  color: #dcd0ff;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  transition: border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.storm-timer-badge[hidden] {
+  display: none;
+}
+
+.storm-timer-badge.is-warning {
+  border-color: rgba(255, 190, 92, 0.75);
+  color: #ffe2a8;
+  box-shadow: 0 0 12px rgba(255, 190, 92, 0.26);
+}
+
+.storm-timer-badge.is-critical {
+  border-color: rgba(255, 118, 156, 0.88);
+  color: #ffd3df;
+  background: rgba(62, 12, 34, 0.86);
+  box-shadow: 0 0 16px rgba(255, 118, 156, 0.36);
+}
+
+.level-overrun-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-5);
+  background: radial-gradient(circle at center, rgba(46, 16, 62, 0.62), rgba(7, 4, 16, 0.9));
+  backdrop-filter: blur(7px);
+  pointer-events: auto;
+}
+
+.level-overrun-overlay[hidden] {
+  display: none;
+}
+
+.level-overrun-card {
+  width: min(540px, 100%);
+  padding: var(--space-6) var(--space-7);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  border-color: rgba(212, 122, 255, 0.48);
+  animation: menu-stagger-in 0.4s var(--ease-chime);
+}
+
+.story-intro-overlay.is-wing-2,
+.level-complete-overlay.is-wing-2 {
+  background: radial-gradient(circle at center, rgba(31, 18, 56, 0.62), rgba(7, 5, 18, 0.88));
+}
+
+.story-intro-overlay.is-wing-2 .story-intro-card,
+.level-complete-overlay.is-wing-2 .level-complete-card {
+  border-color: rgba(168, 139, 255, 0.48);
+  box-shadow: 0 24px 64px rgba(8, 5, 22, 0.72), 0 0 36px rgba(255, 190, 92, 0.14);
+}
+
+.tutorial-guide-bar.is-wing-2 {
+  border-color: rgba(168, 139, 255, 0.42);
+  background: rgba(18, 11, 38, 0.86);
+}
+
+.tutorial-guide-bar.is-wing-2 .tutorial-step-badge {
+  background: rgba(255, 190, 92, 0.18);
+  color: #ffdfa8;
+}
+

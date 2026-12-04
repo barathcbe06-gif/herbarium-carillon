@@ -79,7 +79,11 @@ export class ConservatoryRenderer {
    * @param {string} accentKey
    */
   setAccent(accentKey) {
-    this.accentKey = accentKey || 'cyan';
+    const next = accentKey === 'amber' ? 'amber' : 'cyan';
+    if (this.accentKey !== next) {
+      this.accentKey = next;
+      this._cachedDprKey = '';
+    }
   }
 
   /**
@@ -177,9 +181,16 @@ export class ConservatoryRenderer {
         const reflectionAlpha = this.config.CONSERVATORY.glassReflectionAlpha * (0.75 + breath * 0.25);
 
         const sheenGrad = ctx.createLinearGradient(x1 - 140, 0, x1 + 210, h * 0.75);
+        const isAmber = this.accentKey === 'amber';
         sheenGrad.addColorStop(0, 'rgba(247, 233, 198, 0)');
-        sheenGrad.addColorStop(0.45, `rgba(110, 242, 214, ${reflectionAlpha * 0.55})`);
-        sheenGrad.addColorStop(0.55, `rgba(247, 233, 198, ${reflectionAlpha})`);
+        sheenGrad.addColorStop(
+          0.45,
+          isAmber ? `rgba(168, 139, 255, ${reflectionAlpha * 0.62})` : `rgba(110, 242, 214, ${reflectionAlpha * 0.55})`
+        );
+        sheenGrad.addColorStop(
+          0.55,
+          isAmber ? `rgba(255, 206, 128, ${reflectionAlpha * 1.05})` : `rgba(247, 233, 198, ${reflectionAlpha})`
+        );
         sheenGrad.addColorStop(1, 'rgba(247, 233, 198, 0)');
 
         ctx.fillStyle = sheenGrad;
@@ -244,7 +255,7 @@ export class ConservatoryRenderer {
    * Ensure offscreen greenhouse and static flora buffers are baked for current DPR/tier.
    */
   _ensureBakedBuffers(metrics) {
-    const scaleKey = `${metrics.dpr.toFixed(2)}@${this.performanceManager.currentTierKey}`;
+    const scaleKey = `${metrics.dpr.toFixed(2)}@${this.performanceManager.currentTierKey}:${this.accentKey}`;
     if (this._greenhouseBuffer && this._floraStaticBuffer && this._cachedDprKey === scaleKey) {
       return;
     }
@@ -272,12 +283,19 @@ export class ConservatoryRenderer {
     ctx.setTransform(metrics.dpr, 0, 0, metrics.dpr, metrics.dpr * BLEED, metrics.dpr * BLEED);
 
     const { gold } = this.config.PALETTE;
+    const isAmber = this.accentKey === 'amber';
 
     // 1. Translucent tinted glass dome fill inside the conservatory silhouette
     const glassGrad = ctx.createLinearGradient(0, 20, 0, h * 0.85);
-    glassGrad.addColorStop(0, 'rgba(24, 86, 65, 0.22)');
-    glassGrad.addColorStop(0.5, 'rgba(13, 52, 38, 0.12)');
-    glassGrad.addColorStop(1, 'rgba(4, 18, 13, 0.28)');
+    if (isAmber) {
+      glassGrad.addColorStop(0, 'rgba(66, 38, 108, 0.28)');
+      glassGrad.addColorStop(0.5, 'rgba(26, 14, 52, 0.16)');
+      glassGrad.addColorStop(1, 'rgba(8, 5, 19, 0.34)');
+    } else {
+      glassGrad.addColorStop(0, 'rgba(24, 86, 65, 0.22)');
+      glassGrad.addColorStop(0.5, 'rgba(13, 52, 38, 0.12)');
+      glassGrad.addColorStop(1, 'rgba(4, 18, 13, 0.28)');
+    }
 
     ctx.fillStyle = glassGrad;
     ctx.beginPath();
@@ -353,10 +371,10 @@ export class ConservatoryRenderer {
       ctx.stroke();
     }
 
-    // Top central ornate brass conservatory rosette apex
+    // Top central ornate brass conservatory rosette apex + Wing II Sanctuary symmetry medallion
     ctx.save();
     ctx.translate(w * 0.5, 48);
-    ctx.strokeStyle = 'rgba(235, 208, 139, 0.28)';
+    ctx.strokeStyle = isAmber ? 'rgba(255, 190, 92, 0.34)' : 'rgba(235, 208, 139, 0.28)';
     ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(0, 0, 24, 0, Math.PI * 2);
@@ -368,18 +386,46 @@ export class ConservatoryRenderer {
       ctx.lineTo(Math.cos(a) * 22, Math.sin(a) * 22);
       ctx.stroke();
     }
-    ctx.fillStyle = gold.bright;
-    ctx.globalAlpha = 0.4;
+    ctx.fillStyle = isAmber ? '#a88bff' : gold.bright;
+    ctx.globalAlpha = 0.45;
     ctx.beginPath();
     ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
+    if (isAmber) {
+      // Wing II Resonance Sanctuary eastern twin tier mezzanines & center tuning filigree
+      ctx.save();
+      ctx.strokeStyle = 'rgba(168, 139, 255, 0.19)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath();
+      ctx.moveTo(w * 0.34, h * 0.49);
+      ctx.lineTo(w * 0.94, h * 0.49);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (const py of [248, 458]) {
+        ctx.strokeStyle = 'rgba(255, 190, 92, 0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(w * 0.925, py, 74, Math.PI * 0.65, Math.PI * 1.35);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // Lower conservatory stone & antique-brass terrace ledge
     const ledgeGrad = ctx.createLinearGradient(0, h - 78, 0, h + 20);
-    ledgeGrad.addColorStop(0, 'rgba(13, 46, 34, 0.42)');
-    ledgeGrad.addColorStop(0.5, 'rgba(6, 23, 17, 0.88)');
-    ledgeGrad.addColorStop(1, '#020b08');
+    if (isAmber) {
+      ledgeGrad.addColorStop(0, 'rgba(38, 22, 66, 0.48)');
+      ledgeGrad.addColorStop(0.5, 'rgba(14, 9, 28, 0.90)');
+      ledgeGrad.addColorStop(1, '#04020b');
+    } else {
+      ledgeGrad.addColorStop(0, 'rgba(13, 46, 34, 0.42)');
+      ledgeGrad.addColorStop(0.5, 'rgba(6, 23, 17, 0.88)');
+      ledgeGrad.addColorStop(1, '#020b08');
+    }
     ctx.fillStyle = ledgeGrad;
     ctx.fillRect(-BLEED, h - 74, w + BLEED * 2, 120);
 
@@ -409,17 +455,29 @@ export class ConservatoryRenderer {
     const ctx = this._floraStaticBuffer.getContext('2d');
     ctx.setTransform(metrics.dpr, 0, 0, metrics.dpr, metrics.dpr * BLEED, metrics.dpr * BLEED);
 
+    const isAmber = this.accentKey === 'amber';
     // Botanical fern clusters framing lower-left, lower-right, and upper-side alcoves
-    const fernClusters = [
-      { x: 42, y: h - 35, angle: -0.95, scale: 1.35, color: 'rgba(8, 36, 26, 0.92)' },
-      { x: 118, y: h - 24, angle: -0.52, scale: 1.15, color: 'rgba(13, 52, 38, 0.84)' },
-      { x: 195, y: h - 18, angle: -1.18, scale: 0.95, color: 'rgba(10, 42, 30, 0.88)' },
-      { x: w - 42, y: h - 35, angle: Math.PI + 0.95, scale: 1.35, color: 'rgba(8, 36, 26, 0.92)' },
-      { x: w - 118, y: h - 24, angle: Math.PI + 0.52, scale: 1.15, color: 'rgba(13, 52, 38, 0.84)' },
-      { x: w - 195, y: h - 18, angle: Math.PI + 1.18, scale: 0.95, color: 'rgba(10, 42, 30, 0.88)' },
-      { x: 25, y: 155, angle: 0.42, scale: 1.1, color: 'rgba(7, 30, 22, 0.8)' },
-      { x: w - 25, y: 155, angle: Math.PI - 0.42, scale: 1.1, color: 'rgba(7, 30, 22, 0.8)' },
-    ];
+    const fernClusters = isAmber
+      ? [
+          { x: 42, y: h - 35, angle: -0.95, scale: 1.35, color: 'rgba(24, 15, 46, 0.92)' },
+          { x: 118, y: h - 24, angle: -0.52, scale: 1.15, color: 'rgba(34, 21, 60, 0.84)' },
+          { x: 195, y: h - 18, angle: -1.18, scale: 0.95, color: 'rgba(28, 17, 52, 0.88)' },
+          { x: w - 42, y: h - 35, angle: Math.PI + 0.95, scale: 1.35, color: 'rgba(24, 15, 46, 0.92)' },
+          { x: w - 118, y: h - 24, angle: Math.PI + 0.52, scale: 1.15, color: 'rgba(34, 21, 60, 0.84)' },
+          { x: w - 195, y: h - 18, angle: Math.PI + 1.18, scale: 0.95, color: 'rgba(28, 17, 52, 0.88)' },
+          { x: 25, y: 155, angle: 0.42, scale: 1.1, color: 'rgba(18, 11, 36, 0.84)' },
+          { x: w - 25, y: 155, angle: Math.PI - 0.42, scale: 1.1, color: 'rgba(18, 11, 36, 0.84)' },
+        ]
+      : [
+          { x: 42, y: h - 35, angle: -0.95, scale: 1.35, color: 'rgba(8, 36, 26, 0.92)' },
+          { x: 118, y: h - 24, angle: -0.52, scale: 1.15, color: 'rgba(13, 52, 38, 0.84)' },
+          { x: 195, y: h - 18, angle: -1.18, scale: 0.95, color: 'rgba(10, 42, 30, 0.88)' },
+          { x: w - 42, y: h - 35, angle: Math.PI + 0.95, scale: 1.35, color: 'rgba(8, 36, 26, 0.92)' },
+          { x: w - 118, y: h - 24, angle: Math.PI + 0.52, scale: 1.15, color: 'rgba(13, 52, 38, 0.84)' },
+          { x: w - 195, y: h - 18, angle: Math.PI + 1.18, scale: 0.95, color: 'rgba(10, 42, 30, 0.88)' },
+          { x: 25, y: 155, angle: 0.42, scale: 1.1, color: 'rgba(7, 30, 22, 0.8)' },
+          { x: w - 25, y: 155, angle: Math.PI - 0.42, scale: 1.1, color: 'rgba(7, 30, 22, 0.8)' },
+        ];
 
     for (const f of fernClusters) {
       this._drawFernFrond(ctx, f.x, f.y, f.angle, f.scale, f.color);
@@ -439,9 +497,15 @@ export class ConservatoryRenderer {
       ctx.rotate(leaf.rot);
 
       const grad = ctx.createLinearGradient(0, 0, 0, -leaf.len);
-      grad.addColorStop(0, '#051a12');
-      grad.addColorStop(0.65, '#0f3c2c');
-      grad.addColorStop(1, '#1d6148');
+      if (isAmber) {
+        grad.addColorStop(0, '#0f0a21');
+        grad.addColorStop(0.65, '#251a48');
+        grad.addColorStop(1, '#412b68');
+      } else {
+        grad.addColorStop(0, '#051a12');
+        grad.addColorStop(0.65, '#0f3c2c');
+        grad.addColorStop(1, '#1d6148');
+      }
 
       ctx.fillStyle = grad;
       ctx.strokeStyle = 'rgba(201, 164, 92, 0.24)';
@@ -521,7 +585,7 @@ export class ConservatoryRenderer {
       const tipY = vine.y + vine.drop;
 
       ctx.save();
-      ctx.strokeStyle = 'rgba(29, 97, 72, 0.82)';
+      ctx.strokeStyle = isAmber ? 'rgba(88, 62, 132, 0.82)' : 'rgba(29, 97, 72, 0.82)';
       ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.moveTo(vine.x, vine.y);
@@ -534,7 +598,7 @@ export class ConservatoryRenderer {
         const lx = vine.x + tipSway * t * t;
         const ly = vine.y + vine.drop * t;
 
-        ctx.fillStyle = '#15503b';
+        ctx.fillStyle = isAmber ? '#2f2054' : '#15503b';
         ctx.beginPath();
         ctx.ellipse(lx + (i % 2 === 0 ? 8 : -8), ly - 4, 8, 3.6, i % 2 === 0 ? 0.5 : -0.5, 0, Math.PI * 2);
         ctx.fill();

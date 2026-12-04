@@ -47,6 +47,26 @@ export class AcousticGateRenderer {
     const litRatio = snap.requiredSeals > 0 ? snap.unlockedSeals / snap.requiredSeals : 0;
 
     engine.withLogicalSpace((ctx) => {
+      if (snap.mode === 'dual' && this.gateManager.portals?.length >= 2) {
+        const portals = this.gateManager.portals;
+        // 1. Dual conduits wiring Upper & Lower rails independently to Twin Portals + Symmetry Bridge
+        this._drawDualFeederAndBridge(ctx, portals, snap, litRatio, elapsed);
+
+        // 2. Render both Twin Sanctuary Portals symmetrically
+        for (const portal of portals) {
+          this._drawSanctuaryInterior(ctx, portal, openEase, unlockEase, elapsed);
+          this._drawGateLeaves(ctx, portal, openEase, unlockEase, snap.state, elapsed);
+          this._drawArchFrameAndSeals(ctx, portal, portal.seals, elapsed);
+        }
+
+        // 3. Expanding resonance shockwaves & twilight-gold flash across both portals
+        this._drawWavesAndFlash(ctx, portals);
+
+        // 4. Unified Twin Sanctuary plaque positioned safely above the bottom margin
+        this._drawStatusPlaque(ctx, { ...gate, y: 353, height: 342 }, snap);
+        return;
+      }
+
       // 1. Brass energy conduits connecting split rail ends into the Gate capitals
       this._drawFeederConduits(ctx, gate, litRatio, snap.state, elapsed);
 
@@ -60,11 +80,75 @@ export class AcousticGateRenderer {
       this._drawArchFrameAndSeals(ctx, gate, this.gateManager.seals, elapsed);
 
       // 5. Expanding resonance shockwaves & unlock golden flash
-      this._drawWavesAndFlash(ctx, gate);
+      this._drawWavesAndFlash(ctx, [gate]);
 
       // 6. Status plaque beneath the threshold
       this._drawStatusPlaque(ctx, gate, snap);
     });
+  }
+
+  _drawDualFeederAndBridge(ctx, portals, snap, litRatio, elapsed) {
+    const { gold } = this.config.PALETTE;
+    const sync = snap.sync || {};
+    const pulse = 0.5 + 0.5 * Math.sin(elapsed * 3.8);
+
+    ctx.save();
+    for (const portal of portals) {
+      const isUpper = portal.lane === 'upper-split';
+      const aligned = isUpper ? sync.upperAligned : sync.lowerAligned;
+      const sx = 1134;
+      const sy = isUpper ? 250 : 455;
+      const ex = portal.x - portal.width * 0.46;
+      const ey = portal.y;
+
+      ctx.strokeStyle =
+        snap.state === GATE_STATES.OPEN
+          ? gold.pale
+          : aligned
+          ? portal.accent
+          : 'rgba(201, 164, 92, 0.28)';
+      ctx.lineWidth = aligned || snap.state !== GATE_STATES.LOCKED ? 2.6 : 1.5;
+      ctx.globalAlpha = aligned ? 0.65 + pulse * 0.25 : 0.34;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo((sx + ex) * 0.5, sy, ex, ey);
+      ctx.stroke();
+    }
+
+    // Symmetrical vertical phase-bridge linking Upper Spire Gate & Lower Crypt Gate
+    const topGate = portals[0];
+    const botGate = portals[1];
+    const bx = topGate.x;
+    const by1 = topGate.y + topGate.height * 0.5 + 4;
+    const by2 = botGate.y - botGate.height * 0.5 - 4;
+    const synced = Boolean(sync.synchronized);
+
+    ctx.strokeStyle = synced ? gold.bright : 'rgba(168, 139, 255, 0.38)';
+    ctx.lineWidth = synced ? 2.2 : 1.3;
+    ctx.globalAlpha = synced ? 0.65 + pulse * 0.3 : 0.42;
+    if (!synced) ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(bx, by1);
+    ctx.lineTo(bx, by2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Center Synchronization Crystal Node between the Twin Sanctuary Portals
+    const midY = (by1 + by2) * 0.5;
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = synced ? gold.bright : '#170f2e';
+    ctx.strokeStyle = synced ? gold.pale : '#a88bff';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(bx, midY - 9);
+    ctx.lineTo(bx + 8, midY);
+    ctx.lineTo(bx, midY + 9);
+    ctx.lineTo(bx - 8, midY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    void litRatio;
   }
 
   _drawFeederConduits(ctx, gate, litRatio, state, elapsed) {
@@ -201,14 +285,17 @@ export class AcousticGateRenderer {
       ctx.strokeRect(leafLeft + 2, leafTop + 4, halfW - 4, height - 8);
 
       const innerEdgeX = side < 0 ? halfW : -halfW;
+      const curveSpanY = Math.min(68, height * 0.28);
+      const mandalaScale = Math.min(1, height / 230);
       ctx.beginPath();
-      ctx.moveTo(innerEdgeX, -68);
-      ctx.quadraticCurveTo(innerEdgeX - side * halfW * 0.72, 0, innerEdgeX, 68);
+      ctx.moveTo(innerEdgeX, -curveSpanY);
+      ctx.quadraticCurveTo(innerEdgeX - side * halfW * 0.72, 0, innerEdgeX, curveSpanY);
       ctx.stroke();
 
       // Half brass lock mandala on meeting edge
       ctx.save();
       ctx.translate(innerEdgeX, 0);
+      ctx.scale(mandalaScale, mandalaScale);
       ctx.rotate(tumbler * side);
       ctx.strokeStyle = state === GATE_STATES.LOCKED ? gold.antique : gold.pale;
       ctx.lineWidth = 1.8;
@@ -319,8 +406,9 @@ export class AcousticGateRenderer {
     ctx.restore();
   }
 
-  _drawWavesAndFlash(ctx, gate) {
+  _drawWavesAndFlash(ctx, targets) {
     const { gold } = this.config.PALETTE;
+    const portalList = Array.isArray(targets) ? targets : [targets];
 
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -338,15 +426,17 @@ export class AcousticGateRenderer {
 
     if (this.gateManager.goldenFlash > 0.02) {
       const f = clamp(this.gateManager.goldenFlash, 0, 1.4);
-      const rad = 75 + f * 65;
-      const g = ctx.createRadialGradient(gate.x, gate.y, 4, gate.x, gate.y, rad);
-      g.addColorStop(0, `rgba(255, 249, 234, ${clamp(f * 0.65, 0, 0.85)})`);
-      g.addColorStop(0.5, `rgba(235, 208, 139, ${clamp(f * 0.35, 0, 0.55)})`);
-      g.addColorStop(1, 'rgba(235, 208, 139, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(gate.x, gate.y, rad, 0, Math.PI * 2);
-      ctx.fill();
+      for (const gate of portalList) {
+        const rad = (gate.height < 200 ? 52 : 75) + f * 58;
+        const g = ctx.createRadialGradient(gate.x, gate.y, 4, gate.x, gate.y, rad);
+        g.addColorStop(0, `rgba(255, 249, 234, ${clamp(f * 0.65, 0, 0.85)})`);
+        g.addColorStop(0.5, `rgba(235, 208, 139, ${clamp(f * 0.35, 0, 0.55)})`);
+        g.addColorStop(1, 'rgba(235, 208, 139, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(gate.x, gate.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     ctx.restore();
@@ -359,18 +449,24 @@ export class AcousticGateRenderer {
     let label = `SEALED · ${snap.unlockedSeals}/${snap.requiredSeals}`;
     let color = gold.antique;
     if (snap.state === GATE_STATES.UNLOCKING) {
-      label = 'UNLOCKING…';
+      label = snap.mode === 'dual' ? 'SYNC UNLOCK…' : 'UNLOCKING…';
       color = gold.pale;
     } else if (snap.state === GATE_STATES.OPEN) {
-      label = '✦ OPEN';
+      label = snap.mode === 'dual' ? '✦ TWIN OPEN' : '✦ OPEN';
       color = lumina.cyan;
+    } else if (snap.sync?.syncRequired && !snap.sync?.synchronized) {
+      label = `SYNC ${snap.sync.upperCount}/2 · ${snap.sync.lowerCount}/2`;
+      color = '#c7b3ff';
+    } else if (snap.mode === 'dual') {
+      label = `SYNCED · ${snap.unlockedSeals}/${snap.requiredSeals}`;
+      color = '#ebd08b';
     }
 
     ctx.save();
-    ctx.fillStyle = 'rgba(5, 21, 15, 0.88)';
+    ctx.fillStyle = snap.mode === 'dual' ? 'rgba(18, 10, 38, 0.90)' : 'rgba(5, 21, 15, 0.88)';
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.2;
-    this._traceRoundedRect(ctx, gate.x - 48, py - 11, 96, 22, 11);
+    this._traceRoundedRect(ctx, gate.x - 54, py - 11, 108, 22, 11);
     ctx.fill();
     ctx.stroke();
 

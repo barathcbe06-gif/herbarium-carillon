@@ -114,12 +114,14 @@ export class MenuController {
     this.chordNotesTrack = document.querySelector('#chord-notes-track');
     this.gateStatusBadge = document.querySelector('#gate-status-badge');
     this.sporeStatusBadge = document.querySelector('#spore-status-badge');
+    this.stormTimerBadge = document.querySelector('#storm-timer-badge');
     this.chamberMuteBtn = document.querySelector('#btn-mute-chamber');
     this.tutorialGuideBar = document.querySelector('#tutorial-guide-bar');
     this.tutorialStepBadge = document.querySelector('#tutorial-step-badge');
     this.tutorialStepText = document.querySelector('#tutorial-step-text');
     this.introOverlay = document.querySelector('#level-intro-overlay');
     this.completeOverlay = document.querySelector('#level-complete-overlay');
+    this.overrunOverlay = document.querySelector('#level-overrun-overlay');
     this.levelCardsContainer = requireElement('#level-cards-container');
 
     this._renderLevelCards();
@@ -137,7 +139,12 @@ export class MenuController {
       this.eventBus.on('transition:complete', () => this._syncInputContext({ transitionActive: false })),
       this.eventBus.on('input:action', (evt) => this._flashInputFeedback(evt, false)),
       this.eventBus.on('input:blocked', (evt) => this._flashInputFeedback(evt, true)),
-      this.eventBus.on('resonance:update', (metrics) => this._updateResonanceHUD(metrics)),
+      this.eventBus.on('resonance:update', (metrics) => {
+        this._updateResonanceHUD(metrics);
+        if (this.gateManager) {
+          this._updateGateHUD(this.gateManager.getStatusSnapshot());
+        }
+      }),
       this.eventBus.on('charge:warning', (w) => this._updateWarningHUD(w)),
       this.eventBus.on('collision:detected', (evt) => this._handleCollisionDetected(evt)),
       this.eventBus.on('music:progression-update', (state) => {
@@ -148,7 +155,8 @@ export class MenuController {
       }),
       this.eventBus.on('music:chord-resolved', (chord) => {
         if (this.gateManager) {
-          this.gateManager.validateChord(chord);
+          const gateRes = this.gateManager.validateChord(chord);
+          if (gateRes?.reason === 'sync-required') return;
         }
         if (chord?.name && (!this.gateManager || this.gateManager.state === 'locked')) {
           this._setSpecimenFeedback(
@@ -158,6 +166,15 @@ export class MenuController {
         }
       }),
       this.eventBus.on('gate:reset', (snap) => this._updateGateHUD(snap)),
+      this.eventBus.on('gate:sync-required', (snap) => {
+        this._updateGateHUD(snap);
+        const u = snap.sync?.upperCount ?? 0;
+        const l = snap.sync?.lowerCount ?? 0;
+        this._setSpecimenFeedback(
+          `⚠ Twin Sanctuary Out of Phase: synchronize Upper (${u}/2) & Lower (${l}/2) rails first!`,
+          'invalid'
+        );
+      }),
       this.eventBus.on('gate:seal-lit', (snap) => {
         this._updateGateHUD(snap);
         this._setSpecimenFeedback(
@@ -199,6 +216,8 @@ export class MenuController {
       this.eventBus.on('level:mechanic-unlocked', (evt) => {
         if (evt?.message) this._setSpecimenFeedback(evt.message, null);
       }),
+      this.eventBus.on('level:pressure-update', (payload) => this._updateStormPressureHUD(payload)),
+      this.eventBus.on('level:overrun', (payload) => this._showOverrunOverlay(payload)),
       this.eventBus.on('level:completed', (payload) => this._showCompletionOverlay(payload)),
       this.eventBus.on('carillon:wing-loaded', ({ nodes }) => {
         if (this.interactionManager && this.currentView === 'chamber') {
@@ -613,9 +632,17 @@ export class MenuController {
       this.pauseWingLabel.textContent = `Conservatory ${level.roman} · Paused`;
     }
     this.menuArtwork.setAccent(level.accent);
+    if (this.backgroundRenderer) {
+      this.backgroundRenderer.setAccent(level.accent);
+    }
     if (this.conservatoryRenderer) {
       this.conservatoryRenderer.setAccent(level.accent);
     }
+
+    const isWing2 = level.id === 'wing-2';
+    this.introOverlay?.classList.toggle('is-wing-2', isWing2);
+    this.completeOverlay?.classList.toggle('is-wing-2', isWing2);
+    this.tutorialGuideBar?.classList.toggle('is-wing-2', isWing2);
 
     const cards = this.levelCardsContainer.querySelectorAll('.level-card');
     for (const card of cards) {
@@ -676,6 +703,11 @@ export class MenuController {
     bindOptionalClick('#btn-next-wing', () => this._advanceToNextWing());
     bindOptionalClick('#btn-stay-freeplay', () => this._stayInFreeplay());
     bindOptionalClick('#btn-replay-level', () => this._replayActiveLevel());
+    bindOptionalClick('#btn-retry-overrun', () => this._replayActiveLevel());
+    bindOptionalClick('#btn-menu-overrun', () => {
+      this._hideLevelOverlays();
+      this.returnToMainMenu();
+    });
   }
 
   /**
@@ -1121,12 +1153,48 @@ export class MenuController {
     this.gateStatusBadge.classList.toggle('is-open', snap.state === 'open');
 
     if (snap.state === 'open') {
-      this.gateStatusBadge.textContent = `✦ ${snap.title} Open`;
+      this.gateStatusBadge.textContent =
+        snap.mode === 'dual' ? '✦ Twin Sanctuary Open' : `✦ ${snap.title} Open`;
     } else if (snap.state === 'unlocking') {
       this.gateStatusBadge.textContent = `✦ Unlocking ${snap.title}…`;
+    } else if (snap.sync?.syncRequired && !snap.sync?.synchronized) {
+      this.gateStatusBadge.textContent = `Sync Rails: U ${snap.sync.upperCount}/2 · L ${snap.sync.lowerCount}/2`;
+    } else if (snap.mode === 'dual') {
+      this.gateStatusBadge.textContent = `Twin Gates: ${snap.unlockedSeals}/${snap.requiredSeals} Synced`;
     } else {
       this.gateStatusBadge.textContent = `Gate: Sealed (${snap.unlockedSeals}/${snap.requiredSeals})`;
     }
+  }
+
+  _updateStormPressureHUD(payload) {
+    if (!this.stormTimerBadge || !payload) return;
+    if (!payload.active) {
+      this.stormTimerBadge.hidden = true;
+      this.stormTimerBadge.classList.remove('is-warning', 'is-critical');
+      return;
+    }
+    this.stormTimerBadge.hidden = false;
+    this.stormTimerBadge.textContent = `Storm: ${payload.formatted}`;
+    this.stormTimerBadge.classList.toggle('is-warning', payload.urgency === 'warning');
+    this.stormTimerBadge.classList.toggle('is-critical', payload.urgency === 'critical');
+  }
+
+  _showOverrunOverlay(payload) {
+    if (!this.overrunOverlay || !payload) return;
+    const title = document.querySelector('#overrun-title');
+    const subtitle = document.querySelector('#overrun-subtitle');
+    if (title) title.textContent = payload.title;
+    if (subtitle) subtitle.textContent = payload.subtitle;
+
+    if (this.tutorialGuideBar) {
+      this.tutorialGuideBar.hidden = true;
+    }
+    this.overrunOverlay.hidden = false;
+    this.overrunOverlay.setAttribute('aria-hidden', 'false');
+    if (this.interactionManager) {
+      this.interactionManager.setEnabled(false);
+    }
+    this._setSpecimenFeedback('☣ Sanctuary overrun by spores · Click Purify & Retry Sanctuary!', 'invalid');
   }
 
   _updateSporeHUD(metrics) {
@@ -1229,6 +1297,10 @@ export class MenuController {
     if (this.completeOverlay) {
       this.completeOverlay.hidden = true;
       this.completeOverlay.setAttribute('aria-hidden', 'true');
+    }
+    if (this.overrunOverlay) {
+      this.overrunOverlay.hidden = true;
+      this.overrunOverlay.setAttribute('aria-hidden', 'true');
     }
     if (this.tutorialGuideBar) {
       this.tutorialGuideBar.hidden = true;

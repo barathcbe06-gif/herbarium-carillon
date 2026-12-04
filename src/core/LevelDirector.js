@@ -6,6 +6,7 @@ export const LEVEL_PHASES = Object.freeze({
   PLAYING: 'playing',
   COMPLETING: 'completing',
   COMPLETED: 'completed',
+  OVERRUN: 'overrun',
 });
 
 /**
@@ -52,6 +53,9 @@ export class LevelDirector {
     this.calmMotion = false;
 
     this.elapsedSec = 0;
+    this.pressureLimitSec = 0;
+    this.pressureRemainingSec = 0;
+    this._pressureTickLast = -1;
     this._completionTimer = 0;
     this._completionDelaySec = 1.15;
     this._victoryBurstAccum = 0;
@@ -86,7 +90,11 @@ export class LevelDirector {
     this.currentStepIndex = 0;
     this.guideVisible = this.steps.length > 0;
     this.elapsedSec = 0;
+    this.pressureLimitSec = campaign?.pressureLimitSec ?? 0;
+    this.pressureRemainingSec = this.pressureLimitSec;
+    this._pressureTickLast = -1;
     this._completionTimer = 0;
+    this._completionDelaySec = wingId === 'wing-2' ? 1.35 : 1.15;
     this._victoryBurstAccum = 0;
     this.celebrationProgress = 0;
 
@@ -102,11 +110,13 @@ export class LevelDirector {
       elapsedSec: 0,
     };
 
-    // Hold Spore Storm during opening story/intro & early tutorial beats in Level 1
+    // Hold Spore Storm during opening story/intro & early tutorial beats in Level 1 ONLY
     if (this.sporeManager) {
-      const deferSpores = this.steps.length >= 4;
+      const deferSpores = wingId === 'wing-1' && this.steps.length >= 4;
       this.sporeManager.setEnabled(!skipIntro ? false : !deferSpores);
     }
+
+    this._emitPressureUpdate(true);
 
     if (skipIntro) {
       this.dismissIntro();
@@ -128,8 +138,10 @@ export class LevelDirector {
     if (this.phase === LEVEL_PHASES.PLAYING) return;
     this.phase = LEVEL_PHASES.PLAYING;
 
-    // In non-guided wings (e.g. Wing II), enable Spore Storm immediately on start
-    if (this.sporeManager && this.steps.length < 4) {
+    // Enable Spore Storm immediately on start in Wing II (or non-deferred chapters)
+    const deferSpores = this.activeWingId === 'wing-1' && this.steps.length >= 4;
+    if (this.sporeManager && !deferSpores) {
+      this.sporeManager.loadWing(this.activeWingId);
       this.sporeManager.setEnabled(true);
     }
 
@@ -137,6 +149,7 @@ export class LevelDirector {
       wingId: this.activeWingId,
       step: this.getCurrentStep(),
     });
+    this._emitPressureUpdate(true);
     this._emitGuideUpdate();
   }
 
@@ -155,6 +168,9 @@ export class LevelDirector {
   stopLevel() {
     this.phase = LEVEL_PHASES.IDLE;
     this.celebrationProgress = 0;
+    this.pressureLimitSec = 0;
+    this.pressureRemainingSec = 0;
+    this._emitPressureUpdate(true);
     if (this.sporeManager) {
       this.sporeManager.setEnabled(false);
     }
@@ -182,6 +198,14 @@ export class LevelDirector {
     if (this.phase === LEVEL_PHASES.PLAYING) {
       this.elapsedSec += stepDt;
       this.stats.elapsedSec = this.elapsedSec;
+
+      if (this.pressureLimitSec > 0 && this.gateManager?.state === 'locked') {
+        this.pressureRemainingSec = Math.max(0, this.pressureRemainingSec - stepDt);
+        this._emitPressureUpdate(false);
+        if (this.pressureRemainingSec <= 0) {
+          this._triggerSporeOverrun();
+        }
+      }
     } else if (this.phase === LEVEL_PHASES.COMPLETING) {
       this._completionTimer += stepDt;
       this.celebrationProgress = clamp(this._completionTimer / this._completionDelaySec, 0, 1);
@@ -189,13 +213,25 @@ export class LevelDirector {
       this._victoryBurstAccum += stepDt;
       if (this.particleSystem && this._victoryBurstAccum >= 0.22) {
         this._victoryBurstAccum = 0;
-        const gate = this.gateManager.gate;
-        if (gate) {
-          this.particleSystem.burst(gate.x - 24, gate.y, 10, 'pollen', {
-            colors: ['gold', 'cyan', 'jade'],
-            minSpeed: 35,
-            maxSpeed: 120,
-          });
+        const portals = this.gateManager?.portals;
+        if (portals && portals.length >= 2) {
+          for (const portal of portals) {
+            const palette = portal.lane === 'lower-split' ? ['gold', 'violet', 'amber'] : ['gold', 'amber', 'cyan'];
+            this.particleSystem.burst(portal.x - 18, portal.y, 8, 'pollen', {
+              colors: palette,
+              minSpeed: 38,
+              maxSpeed: 128,
+            });
+          }
+        } else {
+          const gate = this.gateManager.gate;
+          if (gate) {
+            this.particleSystem.burst(gate.x - 24, gate.y, 10, 'pollen', {
+              colors: ['gold', 'cyan', 'jade'],
+              minSpeed: 35,
+              maxSpeed: 120,
+            });
+          }
         }
       }
 
@@ -250,22 +286,14 @@ export class LevelDirector {
 
       this.eventBus.on('carillon:node-moved', () => {
         if (this.phase !== LEVEL_PHASES.PLAYING) return;
-        const step = this.getCurrentStep();
-        if (step?.id === 'align-carillon') {
-          const aligned = this.chargeSystem?.metrics?.alignedCount ?? 0;
-          if (aligned >= 2) {
-            this._advanceStep();
-          }
-        }
+        this._evaluateWingStepOnBoardChange();
       }),
 
       this.eventBus.on('resonance:update', (metrics) => {
         this.stats.railsAligned = Math.max(this.stats.railsAligned, metrics?.alignedCount ?? 0);
         this.stats.totalRails = metrics?.totalRails ?? this.stats.totalRails;
-        if (this.phase === LEVEL_PHASES.PLAYING && this.getCurrentStep()?.id === 'align-carillon') {
-          if ((metrics?.alignedCount ?? 0) >= 2) {
-            this._advanceStep();
-          }
+        if (this.phase === LEVEL_PHASES.PLAYING) {
+          this._evaluateWingStepOnBoardChange(metrics);
         }
       }),
 
@@ -276,6 +304,10 @@ export class LevelDirector {
         if (step?.id === 'first-chord' && snap.unlockedSeals >= 1) {
           this._advanceStep();
         } else if (step?.id === 'triad-and-spores' && snap.unlockedSeals >= 2) {
+          this._advanceStep();
+        } else if (step?.id === 'sanctuary-seal-1' && snap.unlockedSeals >= 2) {
+          this._advanceStep();
+        } else if (step?.id === 'sanctuary-seal-3' && snap.unlockedSeals >= 3) {
           this._advanceStep();
         }
       }),
@@ -300,12 +332,37 @@ export class LevelDirector {
     ];
   }
 
+  _evaluateWingStepOnBoardChange(metrics = null) {
+    const step = this.getCurrentStep();
+    if (!step) return;
+
+    const aligned = metrics?.alignedCount ?? this.chargeSystem?.metrics?.alignedCount ?? 0;
+    if (step.id === 'align-carillon' && aligned >= 2) {
+      this._advanceStep();
+      return;
+    }
+
+    if (step.id === 'sync-upper-network' || step.id === 'sync-lower-network') {
+      const sync = this.gateManager?.getNetworkSyncState?.();
+      if (!sync) return;
+      if (step.id === 'sync-upper-network' && (sync.upperAligned || sync.synchronized)) {
+        this._advanceStep();
+        const nextAfter = this.getCurrentStep();
+        if (nextAfter?.id === 'sync-lower-network' && sync.synchronized) {
+          this._advanceStep();
+        }
+      } else if (step.id === 'sync-lower-network' && sync.synchronized) {
+        this._advanceStep();
+      }
+    }
+  }
+
   _advanceStep() {
     if (this.currentStepIndex < this.steps.length) {
       this.currentStepIndex += 1;
     }
 
-    // Gradual mechanic reveal: wake dynamic Spore Drift when entering Triad stage (Beat 4)
+    // Gradual mechanic reveal: wake dynamic Spore Drift when entering Triad stage (Beat 4) in Wing I
     const next = this.getCurrentStep();
     if (next?.id === 'triad-and-spores' && this.sporeManager && !this.sporeManager.enabled) {
       this.sporeManager.loadWing(this.activeWingId);
@@ -321,7 +378,76 @@ export class LevelDirector {
       this.currentStepIndex += 1;
     }
 
+    // Skip sync steps if both networks are already synchronized
+    const afterNext = this.getCurrentStep();
+    if (afterNext?.id === 'sync-upper-network' || afterNext?.id === 'sync-lower-network') {
+      const sync = this.gateManager?.getNetworkSyncState?.();
+      if (sync?.synchronized) {
+        while (
+          this.currentStepIndex < this.steps.length &&
+          (this.steps[this.currentStepIndex].id === 'sync-upper-network' ||
+            this.steps[this.currentStepIndex].id === 'sync-lower-network')
+        ) {
+          this.currentStepIndex += 1;
+        }
+      }
+    }
+
     this._emitGuideUpdate();
+  }
+
+  _triggerSporeOverrun() {
+    if (this.phase === LEVEL_PHASES.OVERRUN) return;
+    this.phase = LEVEL_PHASES.OVERRUN;
+
+    if (this.sporeManager) {
+      this.sporeManager.setEnabled(false);
+    }
+
+    for (const node of this.carillonManager.nodes) {
+      node.setContamination(1);
+      this.particleSystem?.burst(node.x, node.y, 12, 'spore', {
+        colors: ['violet', 'amber'],
+        minSpeed: 28,
+        maxSpeed: 96,
+      });
+    }
+
+    const campaign = this.config.LEVEL_CAMPAIGN?.[this.activeWingId] || null;
+    this.eventBus.emit('level:overrun', {
+      wingId: this.activeWingId,
+      title: campaign?.overrunTitle || 'Sanctuary Overrun by Spores',
+      subtitle:
+        campaign?.overrunSubtitle ||
+        'The amethyst storm overtook both musical networks before the Twin Gates synchronized.',
+    });
+    this._emitPressureUpdate(true);
+    this._emitGuideUpdate();
+  }
+
+  _emitPressureUpdate(force = false) {
+    const active = this.pressureLimitSec > 0 && this.phase !== LEVEL_PHASES.IDLE;
+    const rounded = Math.ceil(this.pressureRemainingSec);
+    if (!force && rounded === this._pressureTickLast) return;
+    this._pressureTickLast = rounded;
+
+    const urgency =
+      !active
+        ? 'none'
+        : rounded <= 15
+        ? 'critical'
+        : rounded <= 30
+        ? 'warning'
+        : 'steady';
+
+    this.eventBus.emit('level:pressure-update', {
+      wingId: this.activeWingId,
+      active,
+      remainingSec: rounded,
+      limitSec: this.pressureLimitSec,
+      formatted: this.formatElapsedTime(rounded),
+      urgency,
+    });
   }
 
   _beginCompletionSequence() {
