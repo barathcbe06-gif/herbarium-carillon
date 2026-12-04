@@ -260,6 +260,72 @@ export class InteractionManager {
   }
 
   /**
+   * Select and interact with a specific flower slot index (0-based).
+   * @param {number} slotIndex
+   * @returns {Object}
+   */
+  selectSlot(slotIndex) {
+    if (!this.enabled || slotIndex < 0 || slotIndex >= this.targets.length) {
+      return { action: 'invalid-slot', valid: false, flower: null, message: 'No bloom in slot' };
+    }
+    return this.interactWithFlower(this.targets[slotIndex]);
+  }
+
+  /**
+   * Cycle selection smoothly across active flowers by +1 or -1.
+   * @param {number} dir
+   * @returns {Object}
+   */
+  cycleSelection(dir) {
+    if (!this.enabled || this.targets.length === 0) {
+      return { action: 'ignored', valid: false, flower: null, message: '' };
+    }
+    const curIdx = this.selectedFlower ? this.targets.indexOf(this.selectedFlower) : -1;
+    const nextIdx =
+      curIdx === -1
+        ? dir > 0
+          ? 0
+          : this.targets.length - 1
+        : (curIdx + dir + this.targets.length) % this.targets.length;
+    const nextFlower = this.targets[nextIdx];
+    this.selectFlower(nextFlower);
+    this._addTapRipple(nextFlower.x, nextFlower.y, this.config.PALETTE.gold.bright, 48);
+    return {
+      action: 'select',
+      valid: true,
+      flower: nextFlower,
+      message: `Selected [${nextIdx + 1}] ${nextFlower.species.name} · Press Space or Enter to strike`,
+    };
+  }
+
+  /**
+   * Strike the currently selected flower, or guide the user if none is selected.
+   * @returns {Object}
+   */
+  strikeSelected() {
+    if (!this.enabled || this.targets.length === 0) {
+      return { action: 'ignored', valid: false, flower: null, message: '' };
+    }
+    if (!this.selectedFlower) {
+      const first = this.targets[0];
+      this._addTapRipple(first.x, first.y, this.config.PALETTE.gold.bright, 52);
+      this._addFloatingLabel(
+        first.x,
+        first.y - first.radius * 1.5,
+        'Select 1–4 or ←/→ first',
+        this.config.PALETTE.gold.bright
+      );
+      return {
+        action: 'no-selection',
+        valid: false,
+        flower: null,
+        message: 'Select a bloom first (Click, 1–4, or ←/→)',
+      };
+    }
+    return this.interactWithFlower(this.selectedFlower);
+  }
+
+  /**
    * Handle keyboard selection/strike shortcuts inside the interactive Chamber.
    * @param {string} key
    * @returns {{ handled: boolean, result?: Object }}
@@ -270,34 +336,17 @@ export class InteractionManager {
     if (/^[1-9]$/.test(key)) {
       const idx = Number(key) - 1;
       if (idx < this.targets.length) {
-        return { handled: true, result: this.interactWithFlower(this.targets[idx]) };
+        return { handled: true, result: this.selectSlot(idx) };
       }
     }
 
     if (key === 'ArrowRight' || key === 'ArrowLeft') {
-      const dir = key === 'ArrowRight' ? 1 : -1;
-      const curIdx = this.selectedFlower ? this.targets.indexOf(this.selectedFlower) : -1;
-      const nextIdx =
-        curIdx === -1
-          ? dir > 0
-            ? 0
-            : this.targets.length - 1
-          : (curIdx + dir + this.targets.length) % this.targets.length;
-      const nextFlower = this.targets[nextIdx];
-      this.selectFlower(nextFlower);
-      return {
-        handled: true,
-        result: {
-          action: 'select',
-          valid: true,
-          flower: nextFlower,
-          message: `Selected ${nextFlower.species.name} · Press Enter or Space to strike`,
-        },
-      };
+      return { handled: true, result: this.cycleSelection(key === 'ArrowRight' ? 1 : -1) };
     }
 
-    if ((key === 'Enter' || key === ' ') && this.selectedFlower) {
-      return { handled: true, result: this.interactWithFlower(this.selectedFlower) };
+    if (key === 'Enter' || key === ' ') {
+      const res = this.strikeSelected();
+      return { handled: res.action !== 'no-selection' || Boolean(this.selectedFlower), result: res };
     }
 
     if (key === 'Backspace' && this.selectedFlower) {

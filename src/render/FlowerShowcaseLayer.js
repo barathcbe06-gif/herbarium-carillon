@@ -127,18 +127,18 @@ export class FlowerShowcaseLayer {
    */
   render(elapsed, engine) {
     engine.withLogicalSpace((ctx) => {
-      for (const flower of this.flowers) {
-        this._drawSpecimenPedestal(ctx, flower);
-      }
+      this.flowers.forEach((flower, index) => {
+        this._drawSpecimenPedestal(ctx, flower, index + 1);
+      });
 
       this.renderer.renderCollection(ctx, this.flowers, elapsed);
     });
   }
 
   /**
-   * Draw an arched stem pedestal & gold plaque beneath a showcased flower.
+   * Draw an arched stem pedestal, keybind slot badge, & gold plaque beneath a showcased flower.
    */
-  _drawSpecimenPedestal(ctx, flower) {
+  _drawSpecimenPedestal(ctx, flower, slotNumber) {
     const { x, y, radius, species, charge } = flower;
     const baseY = y + radius * 1.48;
     const highlight = Math.max(flower.hoverLevel * 0.5, flower.selectionLevel);
@@ -165,7 +165,24 @@ export class FlowerShowcaseLayer {
     ctx.fill();
     ctx.stroke();
 
+    // Keyboard shortcut slot badge [1..4] on pedestal rim
+    const keyX = x;
+    const keyY = baseY + 30;
+    ctx.fillStyle = flower.selected ? 'rgba(235, 208, 139, 0.24)' : 'rgba(4, 17, 12, 0.86)';
+    ctx.strokeStyle = flower.selected ? '#f7e9c6' : 'rgba(201, 164, 92, 0.45)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(keyX, keyY, 10.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
     ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = flower.selected ? '#f7e9c6' : '#c9a45c';
+    ctx.font = '600 10.5px "JetBrains Mono", Consolas, monospace';
+    ctx.fillText(String(slotNumber), keyX, keyY + 0.5);
+
+    ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = flower.selected ? '#f7e9c6' : '#f4efe3';
     ctx.font = '600 14px "Cormorant Garamond", Georgia, serif';
     ctx.fillText(species.name, x, baseY + 56);

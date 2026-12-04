@@ -165,7 +165,7 @@
         <aside class="menu-footer-telemetry font-mono" aria-label="Engine Status">
           <span id="telemetry-engine">60 FPS · High</span>
           <span>·</span>
-          <span>v0.6.0</span>
+          <span>v0.7.0</span>
         </aside>
       </section>
 
@@ -186,8 +186,14 @@
             <button id="btn-resonate-all" type="button" class="btn-ghost-action font-mono">
               Resonate
             </button>
+            <button id="btn-controls-chamber" type="button" class="btn-ghost-action font-mono">
+              Controls (H)
+            </button>
             <button id="btn-chamber-levels" type="button" class="btn-ghost-action font-mono">
               Switch Wing
+            </button>
+            <button id="btn-pause-chamber" type="button" class="btn-ghost-action font-mono">
+              Pause (P)
             </button>
             <button id="btn-back-menu" type="button" class="btn-gold-action font-mono">
               Main Menu
@@ -196,13 +202,45 @@
         </header>
 
         <footer class="glass-panel chamber-footer">
-          <p id="chamber-wing-desc" class="chamber-footer__note">
-            Awaken forgotten bioluminescent lotus nodes beneath the cathedral skylight.
-          </p>
+          <div class="chamber-footer__top">
+            <p id="chamber-wing-desc" class="chamber-footer__note">
+              Awaken forgotten bioluminescent lotus nodes beneath the cathedral skylight.
+            </p>
+            <span id="input-feedback-pill" class="input-feedback-pill font-mono" aria-live="polite">
+              Input Ready
+            </span>
+          </div>
           <p id="chamber-specimen-status" class="chamber-footer__hint font-mono">
-            Click a flower to select &amp; strike · Keys 1–4 or Arrows + Enter · ESC for Menu
+            Click a flower or press 1–4 to strike · Arrows + Space · P to Pause
           </p>
+          <div id="chamber-control-legend" class="control-legend-strip font-mono" aria-label="Control Shortcuts"></div>
         </footer>
+      </section>
+
+      <!-- Conservatory Pause Sanctuary Overlay -->
+      <section id="pause-overlay" class="pause-overlay" hidden aria-label="Game Paused" aria-hidden="true">
+        <div class="glass-panel pause-card">
+          <span id="pause-wing-label" class="modal-header__eyebrow font-mono">Conservatory I · Paused</span>
+          <h2 class="pause-card__title text-gold-gradient">Sanctuary Paused</h2>
+          <p class="pause-card__subtitle">
+            All botanical resonance timers and animations are gently held.
+          </p>
+
+          <div class="pause-actions">
+            <button id="btn-resume-pause" type="button" class="btn-gold-action font-mono">
+              Resume (P)
+            </button>
+            <button id="btn-controls-pause" type="button" class="btn-ghost-action font-mono">
+              Controls &amp; Guide (H)
+            </button>
+            <button id="btn-settings-pause" type="button" class="btn-ghost-action font-mono">
+              Settings
+            </button>
+            <button id="btn-menu-pause" type="button" class="btn-ghost-action font-mono">
+              Return to Main Menu
+            </button>
+          </div>
+        </div>
       </section>
     </div>
 
@@ -260,8 +298,13 @@
           </article>
         </div>
 
+        <div class="guide-controls-section">
+          <h3 class="guide-controls-section__title font-mono">Keyboard &amp; Mouse Controls</h3>
+          <div id="guide-controls-grid" class="guide-controls-grid font-mono"></div>
+        </div>
+
         <p class="guide-tip-bar font-mono">
-          Controls: Click or tap flowers to chime · Chain accurate chords to multiply resonance score.
+          Controls stay identical across Conservatory I &amp; Conservatory II · Hold-repeat is safely blocked to prevent accidental strikes.
         </p>
 
         <footer class="modal-footer">

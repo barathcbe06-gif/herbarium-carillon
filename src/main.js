@@ -6,6 +6,7 @@ import { SettingsStore } from './core/SettingsStore.js';
 import { AssetManager } from './core/AssetManager.js';
 import { CanvasEngine } from './core/CanvasEngine.js';
 import { InteractionManager } from './core/InteractionManager.js';
+import { InputManager } from './core/InputManager.js';
 import { BackgroundRenderer } from './render/BackgroundRenderer.js';
 import { ConservatoryRenderer } from './render/ConservatoryRenderer.js';
 import { MenuArtworkRenderer } from './render/MenuArtworkRenderer.js';
@@ -16,7 +17,7 @@ import { MenuController } from './ui/MenuController.js';
 import { requireElement, setText } from './utils/dom.js';
 
 /**
- * Bootstrap Herbarium Carillon Phase 6: Premium Interaction System.
+ * Bootstrap Herbarium Carillon Phase 7: Advanced Input Control System.
  */
 async function bootstrap() {
   const stageElement = requireElement('#stage-root');
@@ -45,6 +46,12 @@ async function bootstrap() {
     eventBus,
     particleSystem,
   });
+  const inputManager = new InputManager({
+    config: GAME_CONFIG,
+    eventBus,
+    viewportManager,
+    stageElement,
+  });
   const transitionManager = new TransitionManager(GAME_CONFIG, eventBus);
 
   const menuController = new MenuController({
@@ -61,6 +68,7 @@ async function bootstrap() {
     flowerShowcase,
     canvasEngine,
     interactionManager,
+    inputManager,
   });
 
   eventBus.on('performance:metrics', (snap) => {
@@ -87,6 +95,7 @@ async function bootstrap() {
   canvasEngine.registerLayer(interactionManager.getLayer());
   canvasEngine.registerLayer(transitionManager.getLayer());
 
+  inputManager.init();
   menuController.init();
   particleSystem.seedAmbient();
   canvasEngine.start();
@@ -108,6 +117,7 @@ async function bootstrap() {
       menuArtwork,
       flowerShowcase,
       interactionManager,
+      inputManager,
       particleSystem,
       transitionManager,
       menuController,

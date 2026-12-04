@@ -45,6 +45,7 @@ HERBARIUM CARILLON/
     │   ├── SettingsStore.js    # LocalStorage persisted audio & visual preferences
     │   ├── CanvasEngine.js     # HTML5 Canvas 2D loop, delta clamping & ordered layers
     │   ├── InteractionManager.js # Pointer/keyboard selection, strikes & valid/invalid FX
+    │   ├── InputManager.js     # Unified keyboard/mouse routing, debounce & repeat guard
     │   └── AssetManager.js     # Manifest loader for images, raw audio & procedural textures
     ├── entities/
     │   └── FlowerNode.js       # Botanical carillon flower state & spring animation entity
@@ -109,5 +110,6 @@ Then open `http://localhost:8080` in a modern desktop or mobile browser.
 - [x] **Phase 04 – Magical Glass Conservatory:** Multi-layer offscreen-cached Victorian glasshouse architecture, 3-plane parallax scenery, swaying hanging vines, glowing bioluminescent flora clusters, animated glass dome reflections, and floating sunlit dust & pollen.
 - [x] **Phase 05 – Signature Flower Art & Animations:** Four visually distinct botanical carillon species (*Lumina Lotus*, *Amber Sunbell*, *Velvet Iris*, *Rosette Camellia*), glowing centers, charge polarity rings, and smooth `bud -> blooming -> idle -> struck -> resonating` state transitions.
 - [x] **Phase 06 – Premium Interaction System:** Pointer & keyboard flower selection, animated antique-gold selection rings, strike actions with species-tinted particle bursts, valid/invalid action feedback (jade halo vs crimson dissonance shake), tap ripples, and polarity pairing feedback.
-- [ ] **Phase 07+:** Upcoming audio, rail/chord mechanics, HUD, and gameplay phases.
+- [x] **Phase 07 – Advanced Input Controls:** Canonical `InputManager` for keyboard shortcuts (`1–4`, arrows/`A`/`D`, `Space`/`Enter`, `C`/`Tab`, `B`/`R`, `P`/`Esc`, `H`) and mouse controls, key-repeat blocking, per-action debounce, Sanctuary Pause overlay, `[1–4]` slot badges, live input feedback pill, and consistent control legend across both conservatory levels.
+- [ ] **Phase 08+:** Upcoming audio, rail/chord mechanics, HUD, and gameplay phases.
 

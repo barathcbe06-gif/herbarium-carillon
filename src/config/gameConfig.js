@@ -11,8 +11,8 @@ export const GAME_CONFIG = deepFreeze({
     title: 'HERBARIUM CARILLON',
     subtitle: 'The Symphony of Forgotten Blooms',
     genre: 'Action-Puzzle',
-    version: '0.6.0',
-    phase: 6,
+    version: '0.7.0',
+    phase: 7,
   },
 
   VIEWPORT: {
@@ -54,6 +54,39 @@ export const GAME_CONFIG = deepFreeze({
     floatingLabelDurationSec: 0.95,
     validColor: '#5ce8b5',
     invalidColor: '#e86b7a',
+  },
+
+  INPUT: {
+    ignoreKeyRepeat: true,
+    pointerDebounceMs: 80,
+    keyboardActionDebounceMs: 110,
+    pauseDebounceMs: 220,
+    bindings: {
+      slotCodes: [
+        ['Digit1', 'Numpad1'],
+        ['Digit2', 'Numpad2'],
+        ['Digit3', 'Numpad3'],
+        ['Digit4', 'Numpad4'],
+      ],
+      prevCodes: ['ArrowLeft', 'KeyA'],
+      nextCodes: ['ArrowRight', 'KeyD'],
+      strikeCodes: ['Space', 'Enter'],
+      clearCodes: ['Backspace'],
+      modeCodes: ['KeyC', 'Tab'],
+      bloomCodes: ['KeyB'],
+      resonateCodes: ['KeyR'],
+      pauseCodes: ['KeyP', 'Escape'],
+      controlsCodes: ['KeyH'],
+    },
+    legend: [
+      { keys: 'Click / 1–4', action: 'Select & Strike Flower' },
+      { keys: '← / → or A / D', action: 'Cycle Selection' },
+      { keys: 'Space / Enter', action: 'Strike Selected Flower' },
+      { keys: 'C / Tab', action: 'Switch Interaction Mode' },
+      { keys: 'B / R', action: 'Bloom All / Toggle Resonance' },
+      { keys: 'P / Esc', action: 'Pause / Resume Conservatory' },
+      { keys: 'H', action: 'Controls & Field Guide' },
+    ],
   },
 
   PARTICLES: {

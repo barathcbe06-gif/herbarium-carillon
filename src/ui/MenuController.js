@@ -1,8 +1,8 @@
 import { requireElement } from '../utils/dom.js';
 
 /**
- * Orchestrates the Luxury Main Menu, Chamber preview transition, Level Selection,
- * How-to-Play guide, and live Settings synchronization.
+ * Orchestrates the Luxury Main Menu, Conservatory Chamber preview, Pause overlay,
+ * Level Selection, Controls/Field Guide, Settings, and InputManager routing.
  */
 export class MenuController {
   /**
@@ -20,6 +20,7 @@ export class MenuController {
    * @param {import('../render/FlowerShowcaseLayer.js').FlowerShowcaseLayer} [deps.flowerShowcase]
    * @param {import('../core/CanvasEngine.js').CanvasEngine} [deps.canvasEngine]
    * @param {import('../core/InteractionManager.js').InteractionManager} [deps.interactionManager]
+   * @param {import('../core/InputManager.js').InputManager} [deps.inputManager]
    */
   constructor({
     config,
@@ -35,6 +36,7 @@ export class MenuController {
     flowerShowcase = null,
     canvasEngine = null,
     interactionManager = null,
+    inputManager = null,
   }) {
     this.config = config;
     this.eventBus = eventBus;
@@ -49,44 +51,55 @@ export class MenuController {
     this.flowerShowcase = flowerShowcase;
     this.canvasEngine = canvasEngine;
     this.interactionManager = interactionManager;
+    this.inputManager = inputManager;
 
     this.currentView = 'menu'; // 'menu' | 'chamber'
+    this.isPaused = false;
     this.activeModalId = null;
     this.selectedLevelId = config.LEVELS[0].id;
 
     this._lastFocusBeforeModal = null;
     this._savedTimer = null;
+    this._inputFlashTimer = null;
     this._cleanups = [];
   }
 
   /**
-   * Bind DOM controls, populate level cards, and apply saved settings.
+   * Bind DOM controls, populate level & control guides, and wire InputManager.
    */
   init() {
     this.stageEl = requireElement('#stage-root');
     this.menuScreen = requireElement('#main-menu-screen');
     this.chamberScreen = requireElement('#chamber-screen');
+    this.pauseOverlay = document.querySelector('#pause-overlay');
 
     this.activeWingLabel = requireElement('#active-wing-label');
     this.chamberEyebrow = requireElement('#chamber-wing-eyebrow');
     this.chamberTitle = requireElement('#chamber-wing-title');
     this.chamberDesc = requireElement('#chamber-wing-desc');
+    this.pauseWingLabel = document.querySelector('#pause-wing-label');
     this.specimenStatus = document.querySelector('#chamber-specimen-status');
+    this.inputFeedbackPill = document.querySelector('#input-feedback-pill');
     this.levelCardsContainer = requireElement('#level-cards-container');
 
     this._renderLevelCards();
+    this._renderControlLegend();
     this._syncLevelUI();
     this._bindButtons();
     this._bindModals();
     this._bindSettingsControls();
-    this._bindPointerInteractions();
+    this._bindInputSystem();
 
-    const unsubscribeSettings = this.eventBus.on('settings:change', (settings) => {
-      this._applySettings(settings);
-    });
-    this._cleanups.push(unsubscribeSettings);
+    this._cleanups.push(
+      this.eventBus.on('settings:change', (settings) => this._applySettings(settings)),
+      this.eventBus.on('transition:start', () => this._syncInputContext({ transitionActive: true })),
+      this.eventBus.on('transition:complete', () => this._syncInputContext({ transitionActive: false })),
+      this.eventBus.on('input:action', (evt) => this._flashInputFeedback(evt, false)),
+      this.eventBus.on('input:blocked', (evt) => this._flashInputFeedback(evt, true))
+    );
 
     this._applySettings(this.settingsStore.get());
+    this._syncInputContext();
   }
 
   /**
@@ -128,6 +141,7 @@ export class MenuController {
     this.activeModalId = modalId;
     target.classList.add('is-open');
     target.setAttribute('aria-hidden', 'false');
+    this._syncInputContext({ modalOpen: true });
 
     const closeBtn = target.querySelector('[data-close-modal]');
     if (closeBtn && typeof closeBtn.focus === 'function') {
@@ -148,6 +162,7 @@ export class MenuController {
       modal.setAttribute('aria-hidden', 'true');
     }
     this.activeModalId = null;
+    this._syncInputContext({ modalOpen: false });
 
     if (
       restoreFocus &&
@@ -160,12 +175,66 @@ export class MenuController {
   }
 
   /**
+   * Pause active Chamber simulation and display the frosted Pause Sanctuary overlay.
+   */
+  pauseConservatory() {
+    if (this.currentView !== 'chamber' || this.isPaused || this.transitionManager.isActive) return;
+    this.isPaused = true;
+    if (this.canvasEngine) {
+      this.canvasEngine.pause();
+    }
+    if (this.pauseOverlay) {
+      this.pauseOverlay.hidden = false;
+      this.pauseOverlay.setAttribute('aria-hidden', 'false');
+    }
+    if (this.stageEl.style) {
+      this.stageEl.style.cursor = '';
+    }
+    this._syncInputContext({ paused: true });
+    this._setSpecimenFeedback('Conservatory paused · Press P or Escape to resume', null);
+    this.eventBus.emit('chamber:pause', this.getSelectedLevel());
+  }
+
+  /**
+   * Resume active Chamber simulation cleanly from Pause overlay.
+   */
+  resumeConservatory() {
+    if (!this.isPaused) return;
+    this.isPaused = false;
+    if (this.pauseOverlay) {
+      this.pauseOverlay.hidden = true;
+      this.pauseOverlay.setAttribute('aria-hidden', 'true');
+    }
+    if (this.canvasEngine) {
+      this.canvasEngine.resume();
+    }
+    this._syncInputContext({ paused: false });
+    this._setSpecimenFeedback('Resumed Conservatory · Controls active', 'valid');
+    this.eventBus.emit('chamber:resume', this.getSelectedLevel());
+  }
+
+  /**
+   * Toggle Pause / Resume inside the Conservatory Chamber.
+   * @returns {boolean} Current paused state
+   */
+  togglePause() {
+    if (this.currentView !== 'chamber') return false;
+    if (this.isPaused) {
+      this.resumeConservatory();
+    } else {
+      this.pauseConservatory();
+    }
+    return this.isPaused;
+  }
+
+  /**
    * Smoothly transition from Main Menu (or Modal) into the selected Conservatory Chamber.
    * @returns {Promise<void>}
    */
   async enterConservatory() {
     if (this.transitionManager.isActive) return;
     this.closeModal(false);
+    if (this.isPaused) this.resumeConservatory();
 
     const level = this.getSelectedLevel();
     const { logicalWidth: w, logicalHeight: h } = this.config.VIEWPORT;
@@ -198,6 +267,7 @@ export class MenuController {
   async returnToMainMenu() {
     if (this.transitionManager.isActive || this.currentView === 'menu') return;
     this.closeModal(false);
+    if (this.isPaused) this.resumeConservatory();
 
     await this.transitionManager.play({
       style: 'emerald-curtain',
@@ -233,6 +303,8 @@ export class MenuController {
 
     this.chamberScreen.hidden = showMenu;
     this.chamberScreen.classList.toggle('is-hidden', showMenu);
+
+    this._syncInputContext({ screen: nextView, paused: false });
   }
 
   /**
@@ -295,7 +367,53 @@ export class MenuController {
   }
 
   /**
-   * Synchronize selected wing indicators across Menu chip, Level cards, and Chamber header.
+   * Populate both the Chamber footer control strip and Controls modal grid from config.
+   */
+  _renderControlLegend() {
+    const legend = this.config.INPUT?.legend || [];
+    const strip = document.querySelector('#chamber-control-legend');
+    const modalGrid = document.querySelector('#guide-controls-grid');
+
+    if (strip) {
+      strip.replaceChildren();
+      for (const item of legend) {
+        const span = document.createElement('span');
+        span.className = 'control-legend-item';
+
+        const keycap = document.createElement('kbd');
+        keycap.className = 'control-keycap';
+        keycap.textContent = item.keys;
+
+        const desc = document.createElement('span');
+        desc.textContent = item.action;
+
+        span.append(keycap, desc);
+        strip.appendChild(span);
+      }
+    }
+
+    if (modalGrid) {
+      modalGrid.replaceChildren();
+      for (const item of legend) {
+        const row = document.createElement('div');
+        row.className = 'guide-control-row';
+
+        const action = document.createElement('span');
+        action.className = 'guide-control-row__action';
+        action.textContent = item.action;
+
+        const keycap = document.createElement('kbd');
+        keycap.className = 'control-keycap';
+        keycap.textContent = item.keys;
+
+        row.append(action, keycap);
+        modalGrid.appendChild(row);
+      }
+    }
+  }
+
+  /**
+   * Synchronize selected wing indicators across Menu chip, Level cards, Chamber, and Pause.
    */
   _syncLevelUI() {
     const level = this.getSelectedLevel();
@@ -303,6 +421,9 @@ export class MenuController {
     this.chamberEyebrow.textContent = `Conservatory ${level.roman} · ${level.difficulty}`;
     this.chamberTitle.textContent = level.title;
     this.chamberDesc.textContent = level.description;
+    if (this.pauseWingLabel) {
+      this.pauseWingLabel.textContent = `Conservatory ${level.roman} · Paused`;
+    }
     this.menuArtwork.setAccent(level.accent);
     if (this.conservatoryRenderer) {
       this.conservatoryRenderer.setAccent(level.accent);
@@ -321,7 +442,7 @@ export class MenuController {
   }
 
   /**
-   * Wire primary Main Menu and Chamber button click & hover behaviors.
+   * Wire primary Main Menu, Chamber, and Pause UI buttons.
    */
   _bindButtons() {
     const playBtn = requireElement('#btn-play');
@@ -332,9 +453,6 @@ export class MenuController {
     const launchLevelBtn = requireElement('#btn-launch-selected-level');
     const chamberLevelsBtn = requireElement('#btn-chamber-levels');
     const backMenuBtn = requireElement('#btn-back-menu');
-    const bloomAllBtn = document.querySelector('#btn-bloom-all');
-    const resonateBtn = document.querySelector('#btn-resonate-all');
-    const modeBtn = document.querySelector('#btn-interaction-mode');
 
     this._on(playBtn, 'click', () => this.enterConservatory());
     this._on(playBtn, 'pointerenter', () => this.menuArtwork.triggerPulse(0.55));
@@ -346,45 +464,24 @@ export class MenuController {
     this._on(chamberLevelsBtn, 'click', () => this.openModal('modal-levels'));
     this._on(backMenuBtn, 'click', () => this.returnToMainMenu());
 
-    if (modeBtn && this.interactionManager) {
-      this._on(modeBtn, 'click', () => {
-        const nextMode = this.interactionManager.mode === 'free' ? 'polarity-pair' : 'free';
-        this.interactionManager.setMode(nextMode);
-        modeBtn.textContent = nextMode === 'free' ? 'Mode: Free Strike' : 'Mode: Polarity Pair';
-        this._setSpecimenFeedback(
-          nextMode === 'free'
-            ? 'Free Strike Mode · Click any flower to select & chime'
-            : 'Polarity Pair Mode · Pair opposing charges (+/−) or spot conflicts (+/+)',
-          null
-        );
-      });
-    }
+    const bindOptionalClick = (selector, handler) => {
+      const el = document.querySelector(selector);
+      if (el) this._on(el, 'click', handler);
+    };
 
-    if (bloomAllBtn) {
-      this._on(bloomAllBtn, 'click', () => {
-        if (!this.flowerShowcase) return;
-        this.flowerShowcase.activateWithBloom();
-        this._setSpecimenFeedback('Blooming sequence triggered across all 4 botanical species', null);
-      });
-    }
-
-    if (resonateBtn) {
-      this._on(resonateBtn, 'click', () => {
-        if (!this.flowerShowcase) return;
-        const active = this.flowerShowcase.toggleResonance();
-        resonateBtn.textContent = active ? 'Stop Resonance' : 'Resonate';
-        this._setSpecimenFeedback(
-          active
-            ? 'Harmonic resonance aura active across all 4 flowers'
-            : 'Flowers settled into gentle idle breathing',
-          null
-        );
-      });
-    }
+    bindOptionalClick('#btn-interaction-mode', () => this._toggleInteractionMode());
+    bindOptionalClick('#btn-bloom-all', () => this._triggerBloomAll());
+    bindOptionalClick('#btn-resonate-all', () => this._toggleResonanceAll());
+    bindOptionalClick('#btn-controls-chamber', () => this.openModal('modal-how-to-play'));
+    bindOptionalClick('#btn-pause-chamber', () => this.togglePause());
+    bindOptionalClick('#btn-resume-pause', () => this.resumeConservatory());
+    bindOptionalClick('#btn-controls-pause', () => this.openModal('modal-how-to-play'));
+    bindOptionalClick('#btn-settings-pause', () => this.openModal('modal-settings'));
+    bindOptionalClick('#btn-menu-pause', () => this.returnToMainMenu());
   }
 
   /**
-   * Bind modal dismiss triggers (close buttons, backdrop click, Escape shortcut).
+   * Bind modal dismiss triggers (close buttons & backdrop click).
    */
   _bindModals() {
     const modals = document.querySelectorAll('.modal-backdrop');
@@ -395,24 +492,90 @@ export class MenuController {
         }
       });
     }
+  }
 
-    this._on(document, 'keydown', (event) => {
-      if (event.key === 'Escape') {
+  /**
+   * Bind unified InputManager actions or fallback DOM handlers if InputManager is absent.
+   */
+  _bindInputSystem() {
+    if (!this.inputManager) {
+      this._on(document, 'keydown', (event) => {
+        if (event.key !== 'Escape') return;
         if (this.activeModalId) {
           this.closeModal();
         } else if (this.currentView === 'chamber') {
           this.returnToMainMenu();
         }
-        return;
-      }
+      });
+      return;
+    }
 
-      if (this.currentView === 'chamber' && !this.activeModalId && this.interactionManager) {
-        const keyOutcome = this.interactionManager.handleKeyDown(event.key);
-        if (keyOutcome.handled && keyOutcome.result) {
-          const { valid, message } = keyOutcome.result;
-          this._setSpecimenFeedback(message, valid ? 'valid' : 'invalid');
+    this.inputManager.onAction('close-modal', () => this.closeModal());
+    this.inputManager.onAction('open-controls', () => this.openModal('modal-how-to-play'));
+    this.inputManager.onAction('toggle-pause', () => this.togglePause());
+    this.inputManager.onAction('toggle-mode', () => this._toggleInteractionMode());
+    this.inputManager.onAction('bloom-all', () => this._triggerBloomAll());
+    this.inputManager.onAction('toggle-resonance', () => this._toggleResonanceAll());
+
+    this.inputManager.onAction('slot-select', ({ slotIndex }) => {
+      if (!this.interactionManager) return null;
+      const res = this.interactionManager.selectSlot(slotIndex);
+      this._applyInteractionOutcome(res);
+      return res;
+    });
+
+    this.inputManager.onAction('cycle-select', ({ dir }) => {
+      if (!this.interactionManager) return null;
+      const res = this.interactionManager.cycleSelection(dir);
+      this._applyInteractionOutcome(res);
+      return res;
+    });
+
+    this.inputManager.onAction('strike-selected', () => {
+      if (!this.interactionManager) return null;
+      const res = this.interactionManager.strikeSelected();
+      this._applyInteractionOutcome(res);
+      return res;
+    });
+
+    this.inputManager.onAction('clear-selection', () => {
+      if (!this.interactionManager) return null;
+      this.interactionManager.clearSelection();
+      this._setSpecimenFeedback('Selection cleared', null);
+      return { action: 'deselect', valid: true };
+    });
+
+    this.inputManager.onAction('pointer-move', ({ nx, ny, x, y, blocked }) => {
+      this.menuArtwork.setPointerParallax(nx, ny);
+      if (this.conservatoryRenderer) {
+        this.conservatoryRenderer.setPointerParallax(nx, ny);
+      }
+      if (this.currentView === 'chamber' && this.interactionManager && !blocked) {
+        const hovered = this.interactionManager.handlePointerMove(x, y);
+        if (this.stageEl.style) {
+          this.stageEl.style.cursor = hovered ? 'pointer' : '';
         }
       }
+    });
+
+    this.inputManager.onAction('pointer-leave', () => {
+      if (this.interactionManager) {
+        this.interactionManager.clearHover();
+      }
+      if (this.stageEl.style) {
+        this.stageEl.style.cursor = '';
+      }
+    });
+
+    this.inputManager.onAction('pointer-down', ({ x, y }) => {
+      if (this.currentView === 'chamber' && this.interactionManager) {
+        const outcome = this.interactionManager.handlePointerDown(x, y);
+        this._applyInteractionOutcome(outcome);
+        return outcome;
+      }
+      this.particleSystem.burst(x, y, 14, 'spark');
+      this.menuArtwork.triggerPulse(0.6);
+      return null;
     });
   }
 
@@ -461,43 +624,77 @@ export class MenuController {
     });
   }
 
-  /**
-   * Add gentle cursor parallax and conservatory backdrop pollen bursts.
-   */
-  _bindPointerInteractions() {
-    this._on(this.stageEl, 'pointermove', (event) => {
-      const rect = this.stageEl.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const nx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-      const ny = ((event.clientY - rect.top) / rect.height) * 2 - 1;
-      this.menuArtwork.setPointerParallax(nx, ny);
-      if (this.conservatoryRenderer) {
-        this.conservatoryRenderer.setPointerParallax(nx, ny);
-      }
-      if (this.currentView === 'chamber' && this.interactionManager && !this.activeModalId) {
-        const pt = this.viewportManager.toLogical(event.clientX, event.clientY);
-        const hovered = this.interactionManager.handlePointerMove(pt.x, pt.y);
-        if (this.stageEl.style) {
-          this.stageEl.style.cursor = hovered ? 'pointer' : '';
-        }
-      }
-    });
+  _toggleInteractionMode() {
+    if (!this.interactionManager) return;
+    const nextMode = this.interactionManager.mode === 'free' ? 'polarity-pair' : 'free';
+    this.interactionManager.setMode(nextMode);
+    const modeBtn = document.querySelector('#btn-interaction-mode');
+    if (modeBtn) {
+      modeBtn.textContent = nextMode === 'free' ? 'Mode: Free Strike' : 'Mode: Polarity Pair';
+    }
+    this._setSpecimenFeedback(
+      nextMode === 'free'
+        ? 'Free Strike Mode · Click or press 1–4 to strike'
+        : 'Polarity Pair Mode · Pair opposing charges (+/−) or spot conflicts (+/+)',
+      null
+    );
+  }
 
-    this._on(this.stageEl, 'pointerdown', (event) => {
-      if (this.activeModalId) return;
-      if (event.target.closest('button, input, .glass-panel, .menu-sanctuary')) return;
-      const pt = this.viewportManager.toLogical(event.clientX, event.clientY);
-      if (this.currentView === 'chamber' && this.interactionManager) {
-        const outcome = this.interactionManager.handlePointerDown(pt.x, pt.y);
-        if (outcome.message) {
-          const tone = outcome.action === 'background-tap' ? null : outcome.valid ? 'valid' : 'invalid';
-          this._setSpecimenFeedback(outcome.message, tone);
-        }
-        return;
-      }
-      this.particleSystem.burst(pt.x, pt.y, 14, 'spark');
-      this.menuArtwork.triggerPulse(0.6);
+  _triggerBloomAll() {
+    if (!this.flowerShowcase) return;
+    this.flowerShowcase.activateWithBloom();
+    this._setSpecimenFeedback('Blooming sequence triggered across all 4 botanical species', null);
+  }
+
+  _toggleResonanceAll() {
+    if (!this.flowerShowcase) return;
+    const active = this.flowerShowcase.toggleResonance();
+    const resonateBtn = document.querySelector('#btn-resonate-all');
+    if (resonateBtn) {
+      resonateBtn.textContent = active ? 'Stop Resonance' : 'Resonate';
+    }
+    this._setSpecimenFeedback(
+      active
+        ? 'Harmonic resonance aura active across all 4 flowers'
+        : 'Flowers settled into gentle idle breathing',
+      null
+    );
+  }
+
+  _applyInteractionOutcome(outcome) {
+    if (!outcome || !outcome.message) return;
+    const tone = outcome.action === 'background-tap' ? null : outcome.valid ? 'valid' : 'invalid';
+    this._setSpecimenFeedback(outcome.message, tone);
+  }
+
+  _syncInputContext(patch = {}) {
+    if (!this.inputManager) return;
+    this.inputManager.setContext({
+      screen: this.currentView,
+      paused: this.isPaused,
+      modalOpen: Boolean(this.activeModalId),
+      transitionActive: this.transitionManager.isActive,
+      ...patch,
     });
+  }
+
+  _flashInputFeedback(evt, blocked) {
+    if (!this.inputFeedbackPill || !evt) return;
+    if (blocked && evt.reason !== 'repeat-ignored' && evt.reason !== 'debounced') return;
+
+    const icon = evt.source === 'mouse' ? 'CLICK' : `KEY [${evt.keyLabel || '?'}]`;
+    this.inputFeedbackPill.textContent = blocked
+      ? `${icon} · Input Debounced`
+      : `${icon} · ${evt.action.replace('-', ' ')}`;
+
+    this.inputFeedbackPill.classList.toggle('is-blocked', Boolean(blocked));
+    this.inputFeedbackPill.classList.toggle('is-flash', !blocked);
+
+    if (this._inputFlashTimer) clearTimeout(this._inputFlashTimer);
+    this._inputFlashTimer = setTimeout(() => {
+      if (!this.inputFeedbackPill) return;
+      this.inputFeedbackPill.classList.remove('is-flash', 'is-blocked');
+    }, 550);
   }
 
   /**
@@ -576,10 +773,13 @@ export class MenuController {
       clearTimeout(this._savedTimer);
       this._savedTimer = null;
     }
+    if (this._inputFlashTimer) {
+      clearTimeout(this._inputFlashTimer);
+      this._inputFlashTimer = null;
+    }
     for (const cleanup of this._cleanups) {
       cleanup();
     }
     this._cleanups = [];
   }
 }
-
