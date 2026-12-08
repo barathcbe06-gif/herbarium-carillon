@@ -230,63 +230,60 @@
               <button id="btn-mute-chamber" type="button" class="btn-ghost-action hud-icon-btn font-mono" aria-pressed="false" title="Toggle Mute (M)">
                 Sound: On
               </button>
-              <button id="btn-hud-sound-settings" type="button" class="btn-ghost-action hud-icon-btn font-mono" aria-expanded="false" aria-controls="hud-sound-popover" title="Audio Mixer">
-                Audio ▾
-              </button>
               <button id="btn-focus-mode" type="button" class="btn-ghost-action hud-icon-btn font-mono" aria-pressed="false" title="Toggle Gameplay Focus Mode">
                 Focus
               </button>
-              <button id="btn-toggle-hud" type="button" class="btn-ghost-action hud-icon-btn hud-expand-btn font-mono" aria-expanded="false" aria-controls="hud-secondary-drawer" title="Expand or Collapse HUD Tools">
-                HUD ▾
+              <button id="btn-toggle-hud" type="button" class="btn-ghost-action hud-icon-btn hud-expand-btn font-mono" aria-expanded="false" aria-controls="hud-secondary-drawer" title="Expand or Collapse HUD Menu">
+                Menu ▾
               </button>
               <button id="btn-pause-chamber" type="button" class="btn-gold-action hud-icon-btn font-mono" title="Pause Conservatory (P)">
                 Pause
               </button>
             </div>
-
-            <!-- Quick In-Chamber Audio Settings Popover -->
-            <div id="hud-sound-popover" class="glass-panel hud-sound-popover" hidden role="region" aria-label="Quick Sound Settings">
-              <div class="hud-sound-popover__head font-mono">
-                <span>Conservatory Audio</span>
-                <button id="btn-open-full-settings" type="button" class="hud-link-btn font-mono">Full Settings…</button>
-              </div>
-              <div class="hud-toggle-row font-mono" role="group" aria-label="Music and Sound Effects Switches">
-                <button
-                  id="btn-hud-music-toggle"
-                  type="button"
-                  class="hud-audio-toggle is-active"
-                  aria-pressed="true"
-                  aria-label="Toggle Background Music"
-                >
-                  Music: ON
-                </button>
-                <button
-                  id="btn-hud-sfx-toggle"
-                  type="button"
-                  class="hud-audio-toggle is-active"
-                  aria-pressed="true"
-                  aria-label="Toggle Sound Effects"
-                >
-                  SFX: ON
-                </button>
-              </div>
-              <label class="hud-slider-row font-mono">
-                <span>Master</span>
-                <input id="hud-master-vol" type="range" min="0" max="100" value="80" class="gold-slider hud-gold-slider" aria-label="HUD Master Volume">
-                <span id="hud-val-master-vol" class="hud-slider-val">80%</span>
-              </label>
-              <label class="hud-slider-row font-mono">
-                <span>Chimes</span>
-                <input id="hud-music-vol" type="range" min="0" max="100" value="65" class="gold-slider hud-gold-slider" aria-label="HUD Music Volume">
-                <span id="hud-val-music-vol" class="hud-slider-val">65%</span>
-              </label>
-              <label class="hud-slider-row font-mono">
-                <span>Effects</span>
-                <input id="hud-sfx-vol" type="range" min="0" max="100" value="85" class="gold-slider hud-gold-slider" aria-label="HUD Effects Volume">
-                <span id="hud-val-sfx-vol" class="hud-slider-val">85%</span>
-              </label>
-            </div>
           </header>
+
+          <!-- Quick In-Chamber Audio Settings Popover -->
+          <div id="hud-sound-popover" class="glass-panel hud-sound-popover" hidden role="region" aria-label="Quick Sound Settings">
+            <div class="hud-sound-popover__head font-mono">
+              <span>Conservatory Audio</span>
+              <button id="btn-open-full-settings" type="button" class="hud-link-btn font-mono">Full Settings…</button>
+            </div>
+            <div class="hud-toggle-row font-mono" role="group" aria-label="Music and Sound Effects Switches">
+              <button
+                id="btn-hud-music-toggle"
+                type="button"
+                class="hud-audio-toggle is-active"
+                aria-pressed="true"
+                aria-label="Toggle Background Music"
+              >
+                Music: ON
+              </button>
+              <button
+                id="btn-hud-sfx-toggle"
+                type="button"
+                class="hud-audio-toggle is-active"
+                aria-pressed="true"
+                aria-label="Toggle Sound Effects"
+              >
+                SFX: ON
+              </button>
+            </div>
+            <label class="hud-slider-row font-mono">
+              <span>Master</span>
+              <input id="hud-master-vol" type="range" min="0" max="100" value="80" class="gold-slider hud-gold-slider" aria-label="HUD Master Volume">
+              <span id="hud-val-master-vol" class="hud-slider-val">80%</span>
+            </label>
+            <label class="hud-slider-row font-mono">
+              <span>Chimes</span>
+              <input id="hud-music-vol" type="range" min="0" max="100" value="65" class="gold-slider hud-gold-slider" aria-label="HUD Music Volume">
+              <span id="hud-val-music-vol" class="hud-slider-val">65%</span>
+            </label>
+            <label class="hud-slider-row font-mono">
+              <span>Effects</span>
+              <input id="hud-sfx-vol" type="range" min="0" max="100" value="85" class="gold-slider hud-gold-slider" aria-label="HUD Effects Volume">
+              <span id="hud-val-sfx-vol" class="hud-slider-val">85%</span>
+            </label>
+          </div>
 
           <!-- Collapsible Secondary HUD Drawer (Collapsed by default to keep the board open) -->
           <div id="hud-secondary-drawer" class="glass-panel hud-secondary-drawer font-mono" hidden aria-hidden="true" aria-label="Secondary Conservatory Controls and Telemetry">
@@ -364,8 +361,14 @@
                 </button>
               </div>
               <div class="hud-drawer-nav-group">
-                <button id="btn-controls-chamber" type="button" class="btn-ghost-action hud-micro-btn font-mono" title="Controls &amp; Full Tutorial (H)">
-                  Controls &amp; Guide
+                <button id="btn-hud-sound-settings" type="button" class="btn-ghost-action hud-micro-btn font-mono" aria-expanded="false" aria-controls="hud-sound-popover" title="Quick Audio Mixer">
+                  Audio Mixer
+                </button>
+                <button id="btn-chamber-settings" type="button" class="btn-ghost-action hud-micro-btn font-mono" title="Open Full Settings">
+                  Settings
+                </button>
+                <button id="btn-controls-chamber" type="button" class="btn-ghost-action hud-micro-btn font-mono" title="Controls &amp; Complete Guide (H)">
+                  Guide &amp; Controls
                 </button>
                 <button id="btn-chamber-levels" type="button" class="btn-ghost-action hud-micro-btn font-mono" title="Select Conservatory Wing">
                   Select Wing
@@ -381,15 +384,15 @@
           </div>
         </div>
 
-        <!-- Edge-Docked Compact Tutorial Hint Pill + Reopen Instructions Trigger -->
+        <!-- Edge-Docked Compact Tutorial Hint Pill + Reopen Guide Trigger -->
         <div class="chamber-bottom-edge">
           <button
             id="btn-show-instructions"
             type="button"
             class="glass-panel tutorial-reopen-btn font-mono"
-            title="Show Instructions and Guide"
+            title="Show Guide"
           >
-            Show Instructions
+            Show Guide
           </button>
 
           <div id="tutorial-guide-bar" class="glass-panel tutorial-guide-bar font-mono" hidden aria-live="polite">
@@ -399,8 +402,8 @@
               <button id="btn-guide-full" type="button" class="tutorial-hide-btn font-mono" title="Open Complete Field Guide">
                 Full Guide
               </button>
-              <button id="btn-toggle-guide" type="button" class="tutorial-hide-btn font-mono" title="Hide Tutorial Hints">
-                Hide Instructions
+              <button id="btn-toggle-guide" type="button" class="tutorial-hide-btn font-mono" title="Hide Tutorial Guide">
+                Hide Guide
               </button>
             </div>
           </div>

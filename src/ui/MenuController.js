@@ -871,6 +871,10 @@ export class MenuController {
     bindOptionalClick('#btn-show-instructions', () => this._openOrShowInstructions());
     bindOptionalClick('#btn-guide-full', () => this.openModal('modal-how-to-play'));
     bindOptionalClick('#btn-toggle-hud', () => this._setHudExpanded(!this.hudExpanded));
+    bindOptionalClick('#btn-chamber-settings', () => {
+      this._setHudExpanded(false);
+      this.openModal('modal-settings');
+    });
     bindOptionalClick('#btn-focus-mode', () => this._setFocusMode(!this.focusMode));
     bindOptionalClick('#btn-menu-fullscreen', () => this._toggleFullscreenLandscape());
     bindOptionalClick('#btn-chamber-fullscreen', () => this._toggleFullscreenLandscape());
@@ -905,6 +909,7 @@ export class MenuController {
         'btn-how-to-play',
         'btn-settings',
         'btn-chamber-levels',
+        'btn-chamber-settings',
         'btn-controls-chamber',
         'btn-pause-chamber',
         'btn-resume-pause',
@@ -949,6 +954,9 @@ export class MenuController {
 
   _setHudExpanded(expanded) {
     this.hudExpanded = Boolean(expanded);
+    if (this.hudExpanded) {
+      this._setSoundPopoverOpen(false);
+    }
     if (this.hudSecondaryDrawer) {
       this.hudSecondaryDrawer.hidden = !this.hudExpanded;
       this.hudSecondaryDrawer.setAttribute('aria-hidden', String(!this.hudExpanded));
@@ -957,7 +965,7 @@ export class MenuController {
     if (this.hudToggleBtn) {
       this.hudToggleBtn.setAttribute('aria-expanded', String(this.hudExpanded));
       this.hudToggleBtn.classList?.toggle?.('is-active', this.hudExpanded);
-      this.hudToggleBtn.textContent = this.hudExpanded ? 'HUD ▴' : 'HUD ▾';
+      this.hudToggleBtn.textContent = this.hudExpanded ? 'Menu ▴' : 'Menu ▾';
     }
   }
 
@@ -1754,9 +1762,13 @@ export class MenuController {
 
   _setSoundPopoverOpen(open) {
     if (!this.soundPopover) return;
-    this.soundPopover.hidden = !open;
+    const shouldOpen = Boolean(open);
+    if (shouldOpen && this.hudExpanded) {
+      this._setHudExpanded(false);
+    }
+    this.soundPopover.hidden = !shouldOpen;
     if (this.soundPopoverBtn) {
-      this.soundPopoverBtn.setAttribute('aria-expanded', String(Boolean(open)));
+      this.soundPopoverBtn.setAttribute('aria-expanded', String(shouldOpen));
     }
   }
 
