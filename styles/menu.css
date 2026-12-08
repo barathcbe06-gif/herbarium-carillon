@@ -2947,3 +2947,682 @@
     align-items: center;
   }
 }
+
+/* ==========================================================================
+   HERO-BOARD & MOBILE LANDSCAPE REDESIGN
+   Maximizes central board space (75-85%+), adds Collapsible Top HUD Drawer,
+   Focus Mode, Edge Tutorial Pill, Rotate Overlay & Clean Landscape Layouts.
+   ========================================================================== */
+
+/* Hide bulky legacy footer box visually while preserving all DOM IDs for scripts/tests */
+.chamber-footer {
+  display: none !important;
+}
+
+/* Compact chamber screen perimeter so botanical glasshouse stays the hero */
+.chamber-screen {
+  padding:
+    max(10px, env(safe-area-inset-top))
+    max(14px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  justify-content: space-between;
+}
+
+.chamber-top-stack {
+  position: relative;
+  z-index: 30;
+  width: min(1260px, 100%);
+  gap: 0.35rem;
+}
+
+.hud-primary-bar.chamber-header {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.36rem 0.78rem;
+  min-height: 46px;
+  border-radius: var(--radius-lg);
+}
+
+.hud-primary-bar .chamber-header__info {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.hud-primary-bar .chamber-header__wing {
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  margin-bottom: 0.05rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hud-primary-bar .chamber-header__title {
+  font-size: clamp(0.96rem, 1.25vw, 1.28rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud-essential-metrics {
+  display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.42rem;
+  width: auto !important;
+  order: 0 !important;
+  flex-shrink: 0;
+}
+
+.hud-essential-metrics .hud-metric-pill {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-pill);
+}
+
+.hud-essential-metrics .hud-metric-label {
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+}
+
+.hud-essential-metrics .hud-metric-value {
+  font-size: 0.86rem;
+}
+
+.chamber-header__actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.34rem;
+  flex-shrink: 0;
+}
+
+.hud-primary-bar .hud-icon-btn {
+  min-height: 34px;
+  padding: 0.28rem 0.62rem;
+  font-size: 0.66rem;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.hud-icon-btn.is-active,
+.btn-menu-sound.is-active {
+  border-color: rgba(110, 242, 214, 0.72);
+  background: rgba(16, 62, 46, 0.9);
+  color: var(--color-lumina-cyan);
+  box-shadow: 0 0 14px rgba(110, 242, 214, 0.2);
+}
+
+/* Floating Collapsible Secondary HUD Drawer (never pushes down puzzle board) */
+.hud-secondary-drawer {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 32;
+  padding: 0.65rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  border-color: rgba(235, 208, 139, 0.46);
+  background: linear-gradient(180deg, rgba(8, 32, 24, 0.94), rgba(4, 17, 12, 0.96));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.62), 0 0 24px rgba(201, 164, 92, 0.12);
+  max-height: min(68dvh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  animation: menu-stagger-in 200ms var(--ease-botanical);
+}
+
+.hud-secondary-drawer[hidden] {
+  display: none;
+}
+
+.hud-drawer-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.hud-secondary-drawer .charge-resonance-bar {
+  width: 100%;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(201, 164, 92, 0.22);
+  background: rgba(4, 17, 12, 0.52);
+}
+
+.hud-drawer-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(201, 164, 92, 0.18);
+}
+
+.hud-drawer-nav-group,
+.hud-secondary-drawer .hud-tools-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.36rem;
+}
+
+.hud-drawer-actions-row .hud-micro-btn {
+  min-height: 32px;
+  padding: 0.24rem 0.64rem;
+  font-size: 0.66rem;
+}
+
+/* Edge-Docked Compact Tutorial Bar + Reopen Instructions Trigger */
+.chamber-bottom-edge {
+  width: min(1260px, 100%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.5rem;
+  pointer-events: none;
+  z-index: 24;
+}
+
+.tutorial-reopen-btn {
+  padding: 0.32rem 0.85rem;
+  min-height: 32px;
+  border-radius: var(--radius-pill);
+  border-color: rgba(201, 164, 92, 0.42);
+  background: rgba(5, 22, 16, 0.82);
+  color: var(--color-gold-pale);
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  pointer-events: auto;
+  transition: transform var(--duration-fast) var(--ease-chime), border-color var(--duration-fast);
+}
+
+.tutorial-reopen-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-gold-bright);
+}
+
+.tutorial-reopen-btn[hidden] {
+  display: none;
+}
+
+.chamber-bottom-edge .tutorial-guide-bar {
+  width: fit-content;
+  max-width: min(680px, 100%);
+  padding: 0.32rem 0.72rem;
+  gap: 0.55rem;
+  border-radius: var(--radius-pill);
+}
+
+.tutorial-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  flex-shrink: 0;
+}
+
+/* Focus Mode: Hide non-essential HUD, keeping essential Pause & Sound cleanly accessible */
+.chamber-screen.is-focus-mode .chamber-top-stack {
+  display: flex;
+  align-items: flex-end;
+}
+
+.chamber-screen.is-focus-mode .hud-primary-bar.chamber-header {
+  width: auto;
+  background: rgba(5, 22, 16, 0.72);
+  border-color: rgba(201, 164, 92, 0.38);
+  padding: 0.24rem 0.48rem;
+  min-height: 40px;
+}
+
+.chamber-screen.is-focus-mode .chamber-header__info,
+.chamber-screen.is-focus-mode .hud-essential-metrics,
+.chamber-screen.is-focus-mode #btn-toggle-hud,
+.chamber-screen.is-focus-mode .chamber-bottom-edge {
+  display: none !important;
+}
+
+/* Rotate-to-Landscape Prompt Overlay (auto-displayed cleanly on narrow portrait mobile) */
+.rotate-device-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  place-items: center;
+  padding: var(--space-4);
+  background: radial-gradient(circle at 50% 42%, rgba(8, 34, 24, 0.9), rgba(3, 13, 9, 0.96));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  pointer-events: auto;
+}
+
+.rotate-device-overlay[hidden],
+.rotate-device-overlay.is-dismissed {
+  display: none !important;
+}
+
+.rotate-device-card {
+  width: min(360px, 100%);
+  padding: var(--space-5);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  border-color: rgba(235, 208, 139, 0.48);
+}
+
+.rotate-phone-emblem {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  animation: rotate-phone-nudge 2.4s var(--ease-botanical) infinite;
+}
+
+.rotate-device-card__title {
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 600;
+}
+
+.rotate-device-card__body {
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.rotate-device-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.rotate-device-actions button {
+  width: 100%;
+  min-height: 44px;
+}
+
+@keyframes rotate-phone-nudge {
+  0%, 15% { transform: rotate(0deg); }
+  45%, 65% { transform: rotate(-90deg); }
+  90%, 100% { transform: rotate(0deg); }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  .rotate-device-overlay:not(.is-dismissed):not([hidden]) {
+    display: grid;
+  }
+}
+
+/* --- Tablet / Compact Desktop (<= 1120px): keep compact primary bar single-row cleanly --- */
+@media (max-width: 1120px) {
+  .hud-primary-bar .chamber-header__wing {
+    display: none;
+  }
+
+  .hud-primary-bar .hud-telemetry-cluster {
+    order: 0;
+    width: auto;
+    flex-wrap: nowrap;
+  }
+}
+
+/* --- Mobile Portrait Fallback Rules (360x800, 390x844, 412x915) --- */
+@media (max-width: 720px) and (orientation: portrait) {
+  .hud-primary-bar.chamber-header {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0.38rem 0.55rem;
+  }
+
+  .hud-primary-bar .chamber-header__info {
+    flex: 1 1 auto;
+  }
+
+  .hud-primary-bar .hud-essential-metrics {
+    flex: 0 0 auto;
+    display: inline-flex !important;
+    grid-template-columns: none !important;
+    gap: 0.3rem;
+  }
+
+  .hud-primary-bar .chamber-header__actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.25rem;
+  }
+
+  .hud-primary-bar .hud-icon-btn {
+    flex: 1 1 auto;
+    min-height: 36px;
+    padding: 0.25rem 0.35rem;
+    font-size: 0.62rem;
+    text-align: center;
+  }
+
+  .chamber-bottom-edge .tutorial-guide-bar {
+    border-radius: var(--radius-md);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    padding: 0.42rem 0.65rem;
+  }
+
+  .tutorial-bar-actions {
+    justify-content: flex-end;
+  }
+
+  .menu-quick-controls {
+    top: max(10px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+    gap: 0.35rem;
+  }
+
+  .menu-quick-controls .btn-menu-sound {
+    min-height: 36px;
+    padding: 0.36rem 0.64rem;
+    font-size: 0.66rem;
+  }
+}
+
+/* --- Mobile Landscape Priority Experience (667x375, 844x390, 915x412 & compact heights) --- */
+@media (max-height: 520px) {
+  .chamber-screen {
+    padding:
+      max(6px, env(safe-area-inset-top))
+      max(10px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom))
+      max(10px, env(safe-area-inset-left));
+  }
+
+  .hud-primary-bar.chamber-header {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    padding: 0.24rem 0.55rem;
+    min-height: 40px;
+    gap: 0.45rem;
+  }
+
+  .hud-primary-bar .chamber-header__info {
+    max-width: clamp(92px, 21vw, 220px);
+  }
+
+  .hud-primary-bar .chamber-header__title {
+    font-size: 0.88rem;
+  }
+
+  .hud-primary-bar .hud-essential-metrics {
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    gap: 0.28rem;
+  }
+
+  .hud-essential-metrics .hud-metric-pill {
+    min-height: 28px;
+    padding: 0.14rem 0.46rem;
+    gap: 0.3rem;
+  }
+
+  .hud-essential-metrics .hud-metric-label {
+    font-size: 0.52rem;
+  }
+
+  .hud-essential-metrics .hud-metric-value {
+    font-size: 0.78rem;
+  }
+
+  .hud-primary-bar .chamber-header__actions {
+    width: auto !important;
+    gap: 0.26rem;
+  }
+
+  .hud-primary-bar .hud-icon-btn {
+    min-height: 34px;
+    padding: 0.22rem 0.48rem;
+    font-size: 0.62rem;
+  }
+
+  .hud-secondary-drawer {
+    padding: 0.48rem 0.65rem;
+    gap: 0.38rem;
+    max-height: calc(100dvh - 56px);
+  }
+
+  .hud-secondary-drawer .hud-micro-btn {
+    min-height: 34px;
+    padding: 0.22rem 0.52rem;
+  }
+
+  .chamber-bottom-edge .tutorial-guide-bar {
+    padding: 0.22rem 0.6rem;
+    font-size: 0.66rem;
+  }
+
+  .tutorial-reopen-btn {
+    min-height: 30px;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.62rem;
+  }
+
+  /* Main Menu Mobile Landscape Optimization (fits 667x375 cleanly with zero scroll/overlap!) */
+  .menu-screen {
+    grid-template-columns: minmax(270px, 430px) 1fr !important;
+    align-items: center !important;
+    justify-items: stretch !important;
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(14px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom))
+      max(14px, env(safe-area-inset-left)) !important;
+    overflow: hidden;
+  }
+
+  .menu-sanctuary {
+    align-items: flex-start !important;
+    text-align: left !important;
+    width: 100% !important;
+    max-width: 440px !important;
+    padding: 0.6rem 0.85rem !important;
+    gap: 0;
+  }
+
+  .menu-eyebrow,
+  .menu-ornament,
+  .menu-footer-telemetry {
+    display: none !important;
+  }
+
+  .menu-title {
+    font-size: clamp(1.55rem, 4.4vh + 0.55rem, 2.25rem) !important;
+    letter-spacing: 0.1em;
+  }
+
+  .menu-subtitle {
+    margin-top: 0.15rem !important;
+    margin-bottom: 0.35rem;
+    font-size: 0.88rem !important;
+  }
+
+  .active-wing-chip {
+    margin-bottom: 0.4rem !important;
+    padding: 0.2rem 0.62rem !important;
+    font-size: 0.64rem;
+  }
+
+  .menu-actions {
+    width: 100% !important;
+    gap: 0.38rem !important;
+  }
+
+  .btn-play-hero {
+    min-height: 44px !important;
+    padding: 0.55rem 0.9rem !important;
+  }
+
+  .btn-play-hero__text {
+    font-size: 1.05rem !important;
+  }
+
+  .menu-secondary-list {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.34rem !important;
+  }
+
+  .btn-menu-nav {
+    min-height: 38px !important;
+    padding: 0.42rem 0.5rem !important;
+    justify-content: center !important;
+    font-size: 0.66rem !important;
+    letter-spacing: 0.04em !important;
+  }
+
+  .btn-menu-nav__icon {
+    width: 14px !important;
+    height: 14px !important;
+    flex-shrink: 0;
+  }
+
+  .btn-menu-nav__left {
+    gap: 0.32rem !important;
+  }
+
+  .btn-menu-nav__trail {
+    display: none !important;
+  }
+
+  .menu-quick-controls {
+    top: max(8px, env(safe-area-inset-top)) !important;
+    right: max(12px, env(safe-area-inset-right)) !important;
+    gap: 0.32rem !important;
+  }
+
+  .menu-quick-controls .btn-menu-sound {
+    min-height: 36px !important;
+    padding: 0.3rem 0.62rem !important;
+    font-size: 0.64rem !important;
+  }
+
+  /* Landscape Mobile Modals & Game State Cards */
+  .conservatory-modal {
+    padding: 0.85rem 1rem !important;
+    max-height: calc(100dvh - 1rem) !important;
+  }
+
+  .modal-header {
+    margin-bottom: 0.65rem !important;
+    padding-bottom: 0.45rem !important;
+  }
+
+  .guide-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 0.45rem !important;
+  }
+
+  .levels-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.5rem !important;
+  }
+
+  .pause-card {
+    width: min(580px, 100%) !important;
+    max-height: calc(100dvh - 1rem) !important;
+    padding: 0.65rem 0.9rem !important;
+  }
+
+  .pause-card__title {
+    font-size: 1.45rem !important;
+  }
+
+  .pause-card__subtitle {
+    display: none !important;
+  }
+
+  .pause-audio-panel {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.38rem !important;
+    margin: 0.35rem 0 0.45rem !important;
+  }
+
+  .pause-audio-bar {
+    padding: 0.26rem 0.48rem !important;
+    gap: 0.32rem !important;
+  }
+
+  .pause-audio-btn {
+    min-width: 70px !important;
+    padding: 0.22rem 0.42rem !important;
+    font-size: 0.6rem !important;
+  }
+
+  .pause-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.34rem !important;
+  }
+
+  .pause-actions > button:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .pause-actions button {
+    min-height: 36px;
+    padding: 0.32rem 0.55rem;
+    font-size: 0.68rem;
+  }
+
+  .story-intro-card,
+  .level-complete-card,
+  .victory-card,
+  .level-overrun-card {
+    width: min(580px, 100%) !important;
+    max-height: calc(100dvh - 1rem) !important;
+    padding: 0.7rem 0.95rem !important;
+    gap: 0.4rem !important;
+  }
+
+  .completion-stats-grid,
+  .level-complete-actions,
+  .victory-actions-grid {
+    gap: 0.36rem !important;
+  }
+
+  .level-complete-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .level-complete-actions > button:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Extra-tight 667x375 small landscape width tweak for top bar actions */
+@media (max-width: 700px) and (orientation: landscape) {
+  .hud-primary-bar .chamber-header__info {
+    max-width: 108px;
+  }
+
+  .hud-primary-bar .hud-icon-btn {
+    padding: 0.2rem 0.4rem;
+    font-size: 0.58rem;
+  }
+}

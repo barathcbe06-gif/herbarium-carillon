@@ -360,8 +360,8 @@ export class FlowerNode {
    * @param {number} ly
    * @returns {boolean}
    */
-  containsPoint(lx, ly) {
-    const hitRadius = this.radius * 1.25;
+  containsPoint(lx, ly, extraRadius = 0) {
+    const hitRadius = this.radius * 1.25 + extraRadius;
     const dx = lx - this.x;
     const dy = ly - this.y;
     return dx * dx + dy * dy <= hitRadius * hitRadius;

@@ -29,7 +29,7 @@ export class FlowerRenderer {
    * Eliminates 30+ per-frame CanvasGradient allocations during 60fps steady-state rendering.
    */
   _getPetalGradient(ctx, speciesId, palette, startY, len, midStop) {
-    const qLen = Math.max(8, Math.round(len * 0.5) * 2);
+    const qLen = Math.max(8, Math.round(len * 0.25) * 4);
     const cacheKey = `${speciesId || 'custom'}:${palette.petalBase}:${startY}:${qLen}:${midStop}`;
 
     let ctxCache = this._petalGradCache.get(ctx);

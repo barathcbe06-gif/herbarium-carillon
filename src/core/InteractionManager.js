@@ -240,16 +240,18 @@ export class InteractionManager {
    * @param {number} ly
    * @returns {{ action: string, valid: boolean, flower: Object | null, message: string }}
    */
-  handlePointerDown(lx, ly) {
+  handlePointerDown(lx, ly, pointerType = 'mouse') {
     if (!this.enabled) {
       return { action: 'ignored', valid: false, flower: null, message: '' };
     }
 
-    const target = this.targets.find((f) => f.containsPoint(lx, ly)) || null;
+    const touchPad = pointerType === 'touch' ? 14 : 0;
+    const target = this.targets.find((f) => f.containsPoint(lx, ly, touchPad)) || null;
     if (!target) {
       // Click-to-move: if a flower is selected and player clicked an open or sealed mount socket
       if (this.selectedFlower && this.carillonManager) {
-        const slotHit = this.carillonManager.findNearestSlot(lx, ly);
+        const snapR = (this.config.CARILLON?.snapRadius ?? 82) + touchPad;
+        const slotHit = this.carillonManager.findNearestSlot(lx, ly, snapR);
         if (slotHit) {
           const moveOutcome = this.carillonManager.attemptMoveToPoint(
             this.selectedFlower,

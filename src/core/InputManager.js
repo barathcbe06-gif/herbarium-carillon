@@ -235,7 +235,8 @@ export class InputManager {
     }
 
     handler({
-      source: 'mouse',
+      source: event.pointerType === 'touch' ? 'touch' : 'mouse',
+      pointerType: event.pointerType || 'mouse',
       nx,
       ny,
       x,
@@ -257,17 +258,25 @@ export class InputManager {
       return { accepted: false, reason: 'ui-locked' };
     }
     if (event.target && typeof event.target.closest === 'function') {
-      if (event.target.closest('button, input, select, .glass-panel, .menu-sanctuary')) {
+      if (event.target.closest('button, input, select, .glass-panel, .menu-sanctuary, .rotate-device-overlay')) {
         return { accepted: false, reason: 'dom-ui-target' };
       }
+    }
+
+    const pointerType = event.pointerType || 'mouse';
+    if (pointerType === 'touch' && typeof event.pointerId === 'number') {
+      try {
+        this.stageElement.setPointerCapture?.(event.pointerId);
+      } catch {}
     }
 
     const logical = this.viewportManager.toLogical(event.clientX, event.clientY);
     return this._dispatch(
       'pointer-down',
       {
-        source: 'mouse',
-        keyLabel: 'CLICK',
+        source: pointerType === 'touch' ? 'touch' : 'mouse',
+        pointerType,
+        keyLabel: pointerType === 'touch' ? 'TAP' : 'CLICK',
         x: logical.x,
         y: logical.y,
       },
@@ -280,11 +289,20 @@ export class InputManager {
    * @param {PointerEvent} event
    */
   handlePointerUp(event) {
+    const pointerType = event.pointerType || 'mouse';
+    if (pointerType === 'touch' && typeof event.pointerId === 'number') {
+      try {
+        if (this.stageElement.hasPointerCapture?.(event.pointerId)) {
+          this.stageElement.releasePointerCapture?.(event.pointerId);
+        }
+      } catch {}
+    }
     const logical = this.viewportManager.toLogical(event.clientX ?? 0, event.clientY ?? 0);
     const handler = this._handlers.get('pointer-up');
     if (handler) {
       handler({
-        source: 'mouse',
+        source: pointerType === 'touch' ? 'touch' : 'mouse',
+        pointerType,
         x: logical.x,
         y: logical.y,
       });

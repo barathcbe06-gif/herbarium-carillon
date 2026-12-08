@@ -86,6 +86,8 @@ export class MenuController {
 
     this.currentView = 'menu'; // 'menu' | 'chamber'
     this.isPaused = false;
+    this.hudExpanded = false;
+    this.focusMode = false;
     this.activeModalId = null;
     this.selectedLevelId = config.LEVELS[0].id;
 
@@ -146,6 +148,13 @@ export class MenuController {
     this.tutorialGuideBar = document.querySelector('#tutorial-guide-bar');
     this.tutorialStepBadge = document.querySelector('#tutorial-step-badge');
     this.tutorialStepText = document.querySelector('#tutorial-step-text');
+    this.showInstructionsBtn = document.querySelector('#btn-show-instructions');
+    this.hudSecondaryDrawer = document.querySelector('#hud-secondary-drawer');
+    this.hudToggleBtn = document.querySelector('#btn-toggle-hud');
+    this.focusModeBtn = document.querySelector('#btn-focus-mode');
+    this.rotateOverlay = document.querySelector('#rotate-device-overlay');
+    this.menuFullscreenBtn = document.querySelector('#btn-menu-fullscreen');
+    this.chamberFullscreenBtn = document.querySelector('#btn-chamber-fullscreen');
     this.introOverlay = document.querySelector('#level-intro-overlay');
     this.completeOverlay = document.querySelector('#level-complete-overlay');
     this.victoryOverlay = document.querySelector('#victory-screen-overlay');
@@ -156,11 +165,14 @@ export class MenuController {
     this._refreshLevelCardsProgress?.();
     this._renderControlLegend();
     this._syncLevelUI();
+    this._setHudExpanded(false);
+    this._setFocusMode(false);
     this._bindButtons();
     this._bindModals();
     this._bindSettingsControls();
     this._bindInputSystem();
     this._bindChargeLegend();
+    this._syncFullscreenButtons();
 
     if (typeof this.audioEngine?.installAutoplayUnlocker === 'function') {
       const cleanupUnlocker = this.audioEngine.installAutoplayUnlocker(document, () => {
@@ -387,8 +399,10 @@ export class MenuController {
     if (this.currentView !== 'chamber' || this.isPaused || blocking) return;
     if (this.gameStateManager && !this.gameStateManager.isPlayable()) return;
     this._setSoundPopoverOpen(false);
+    this._setHudExpanded(false);
     this.isPaused = true;
     this.gameStateManager?.pause({ wingId: this.getSelectedLevel().id });
+    this._syncInstructionsButton();
     if (this.interactionManager) {
       this.interactionManager._cancelActiveDrag();
     }
@@ -426,6 +440,7 @@ export class MenuController {
       this.canvasEngine.resume();
     }
     this._syncInputContext({ paused: false });
+    this._syncInstructionsButton();
     if (this.audioEngine && this.currentView === 'chamber') {
       this.audioEngine.playButtonClick?.('resume');
       this.audioEngine.setChamberAmbient(true, this.getSelectedLevel().id);
@@ -564,6 +579,8 @@ export class MenuController {
       durationIn: 0.56,
       onMidpoint: () => {
         this._switchScreen('menu');
+        this._setHudExpanded(false);
+        this._setFocusMode(false);
         this.menuArtwork.setFocalPoint(0.69, 0.5);
         if (this.interactionManager) {
           this.interactionManager.clearEffects();
@@ -622,6 +639,7 @@ export class MenuController {
     this.chamberScreen.classList.toggle('is-hidden', showMenu);
 
     this._syncInputContext({ screen: nextView, paused: false });
+    this._syncInstructionsButton();
   }
 
   /**
@@ -846,8 +864,18 @@ export class MenuController {
     bindOptionalClick('#btn-toggle-guide', () => {
       if (this.levelDirector) {
         this.levelDirector.setGuideVisible(!this.levelDirector.guideVisible);
+      } else {
+        this._syncInstructionsButton();
       }
     });
+    bindOptionalClick('#btn-show-instructions', () => this._openOrShowInstructions());
+    bindOptionalClick('#btn-guide-full', () => this.openModal('modal-how-to-play'));
+    bindOptionalClick('#btn-toggle-hud', () => this._setHudExpanded(!this.hudExpanded));
+    bindOptionalClick('#btn-focus-mode', () => this._setFocusMode(!this.focusMode));
+    bindOptionalClick('#btn-menu-fullscreen', () => this._toggleFullscreenLandscape());
+    bindOptionalClick('#btn-chamber-fullscreen', () => this._toggleFullscreenLandscape());
+    bindOptionalClick('#btn-enter-landscape', () => this._enterLandscapeExperience());
+    bindOptionalClick('#btn-dismiss-rotate', () => this._dismissRotateOverlay());
     bindOptionalClick('#btn-next-wing', () => this._advanceToNextWing());
     bindOptionalClick('#btn-stay-freeplay', () => this._stayInFreeplay());
     bindOptionalClick('#btn-replay-level', () => this._replayActiveLevel());
@@ -912,6 +940,105 @@ export class MenuController {
       }
       this._setSoundPopoverOpen(false);
     });
+
+    if (typeof document.addEventListener === 'function') {
+      this._on(document, 'fullscreenchange', () => this._syncFullscreenButtons());
+      this._on(document, 'webkitfullscreenchange', () => this._syncFullscreenButtons());
+    }
+  }
+
+  _setHudExpanded(expanded) {
+    this.hudExpanded = Boolean(expanded);
+    if (this.hudSecondaryDrawer) {
+      this.hudSecondaryDrawer.hidden = !this.hudExpanded;
+      this.hudSecondaryDrawer.setAttribute('aria-hidden', String(!this.hudExpanded));
+      this.hudSecondaryDrawer.classList?.toggle?.('is-open', this.hudExpanded);
+    }
+    if (this.hudToggleBtn) {
+      this.hudToggleBtn.setAttribute('aria-expanded', String(this.hudExpanded));
+      this.hudToggleBtn.classList?.toggle?.('is-active', this.hudExpanded);
+      this.hudToggleBtn.textContent = this.hudExpanded ? 'HUD ▴' : 'HUD ▾';
+    }
+  }
+
+  _setFocusMode(active) {
+    this.focusMode = Boolean(active);
+    if (this.focusMode && this.hudExpanded) {
+      this._setHudExpanded(false);
+    }
+    this.chamberScreen?.classList?.toggle?.('is-focus-mode', this.focusMode);
+    if (this.focusModeBtn) {
+      this.focusModeBtn.setAttribute('aria-pressed', String(this.focusMode));
+      this.focusModeBtn.classList?.toggle?.('is-active', this.focusMode);
+      this.focusModeBtn.textContent = this.focusMode ? 'Exit Focus' : 'Focus';
+    }
+    this._syncInstructionsButton();
+  }
+
+  _openOrShowInstructions() {
+    if (this.levelDirector && Array.isArray(this.levelDirector.steps) && this.levelDirector.steps.length > 0) {
+      this.levelDirector.setGuideVisible(true);
+    } else {
+      this.openModal('modal-how-to-play');
+    }
+  }
+
+  _syncInstructionsButton() {
+    if (!this.showInstructionsBtn) return;
+    const guideShowing = Boolean(this.tutorialGuideBar && !this.tutorialGuideBar.hidden);
+    const inActivePlay =
+      this.currentView === 'chamber' &&
+      !this.focusMode &&
+      !this.isPaused &&
+      this.introOverlay?.hidden !== false &&
+      this.completeOverlay?.hidden !== false &&
+      this.victoryOverlay?.hidden !== false &&
+      this.overrunOverlay?.hidden !== false;
+    this.showInstructionsBtn.hidden = !inActivePlay || guideShowing;
+  }
+
+  _dismissRotateOverlay() {
+    if (!this.rotateOverlay) return;
+    this.rotateOverlay.classList?.add?.('is-dismissed');
+    this.rotateOverlay.hidden = true;
+    this.rotateOverlay.setAttribute('aria-hidden', 'true');
+  }
+
+  async _enterLandscapeExperience() {
+    this._dismissRotateOverlay();
+    await this._toggleFullscreenLandscape({ forceEnter: true });
+  }
+
+  async _toggleFullscreenLandscape({ forceEnter = false } = {}) {
+    if (typeof document === 'undefined') return false;
+    const fsActive = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    try {
+      if (fsActive && !forceEnter) {
+        if (typeof document.exitFullscreen === 'function') await document.exitFullscreen();
+        else if (typeof document.webkitExitFullscreen === 'function') document.webkitExitFullscreen();
+      } else {
+        const target = this.stageEl || document.documentElement;
+        if (typeof target?.requestFullscreen === 'function') await target.requestFullscreen();
+        else if (typeof target?.webkitRequestFullscreen === 'function') target.webkitRequestFullscreen();
+        if (typeof screen !== 'undefined' && typeof screen.orientation?.lock === 'function') {
+          await screen.orientation.lock('landscape').catch(() => {});
+        }
+      }
+    } catch {
+      // Orientation lock or fullscreen may be restricted by browser policy; fail cleanly.
+    }
+    this._syncFullscreenButtons();
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  _syncFullscreenButtons() {
+    const active = Boolean(typeof document !== 'undefined' && (document.fullscreenElement || document.webkitFullscreenElement));
+    for (const btn of [this.menuFullscreenBtn, this.chamberFullscreenBtn]) {
+      if (!btn) continue;
+      btn.setAttribute('aria-pressed', String(active));
+      btn.classList?.toggle?.('is-active', active);
+      btn.textContent = active ? 'Exit Full' : 'Fullscreen';
+    }
   }
 
   /**
@@ -1034,9 +1161,9 @@ export class MenuController {
       }
     });
 
-    this.inputManager.onAction('pointer-down', ({ x, y }) => {
+    this.inputManager.onAction('pointer-down', ({ x, y, pointerType }) => {
       if (this.currentView === 'chamber' && this.interactionManager) {
-        const outcome = this.interactionManager.handlePointerDown(x, y);
+        const outcome = this.interactionManager.handlePointerDown(x, y, pointerType);
         this._applyInteractionOutcome(outcome);
         return outcome;
       }
@@ -1533,6 +1660,7 @@ export class MenuController {
     if (this.tutorialGuideBar) {
       this.tutorialGuideBar.hidden = true;
     }
+    this._syncInstructionsButton();
     this.gameStateManager?.triggerGameOver({ wingId: payload.wingId });
     this.transitionManager?.setAccent?.('amber');
     this._cinematicPulse('starlight-veil', 'amber');
@@ -1712,7 +1840,9 @@ export class MenuController {
 
     this.gameStateManager?.beginLevelIntro({ wingId: info.wingId });
     this.transitionManager?.setAccent?.(this.getSelectedLevel()?.accent === 'amber' ? 'amber' : 'emerald');
+    this._setHudExpanded(false);
     this._setOverlayVisible(this.introOverlay, true);
+    this._syncInstructionsButton();
     if (this.interactionManager) {
       this.interactionManager.setEnabled(false);
     }
@@ -1733,6 +1863,7 @@ export class MenuController {
       this._cinematicPulse('gold-veil', accent);
       this._setOverlayVisible(this.introOverlay, false);
       this.levelDirector?.dismissIntro();
+      this._syncInstructionsButton();
     } finally {
       this._introStarting = false;
     }
@@ -1742,15 +1873,17 @@ export class MenuController {
     if (!this.tutorialGuideBar) return;
     if (!payload || !payload.visible || !payload.step) {
       this.tutorialGuideBar.hidden = true;
+      this._syncInstructionsButton();
       return;
     }
     this.tutorialGuideBar.hidden = false;
     if (this.tutorialStepBadge) {
-      this.tutorialStepBadge.textContent = `Step ${payload.step.stepNumber}/${payload.step.totalSteps}`;
+      this.tutorialStepBadge.textContent = `Guide ${payload.step.stepNumber}/${payload.step.totalSteps}`;
     }
     if (this.tutorialStepText) {
       this.tutorialStepText.textContent = payload.step.instruction;
     }
+    this._syncInstructionsButton();
   }
 
   _showCompletionOverlay(payload) {
@@ -1799,6 +1932,7 @@ export class MenuController {
     if (this.tutorialGuideBar) {
       this.tutorialGuideBar.hidden = true;
     }
+    this._syncInstructionsButton();
     if (!payload.isFinalVictory) {
       this.gameStateManager?.completeLevel({ wingId: payload.wingId });
       this.transitionManager?.setAccent?.(this.getSelectedLevel()?.accent === 'amber' ? 'amber' : 'emerald');
@@ -1873,6 +2007,7 @@ export class MenuController {
     if (this.tutorialGuideBar) {
       this.tutorialGuideBar.hidden = true;
     }
+    this._syncInstructionsButton();
   }
 
   _stayInFreeplay() {
