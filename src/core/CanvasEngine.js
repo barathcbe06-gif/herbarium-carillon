@@ -30,6 +30,10 @@ export class CanvasEngine {
     this.elapsed = 0;
     this._rafId = null;
     this._lastTimestamp = 0;
+    this._lastUpdateTimestamp = 0;
+    this.targetFps = config.LOOP?.targetFps || 60;
+    this._frameIntervalMs = 1000 / this.targetFps;
+    this._nextFrameTime = 0;
 
     this._onTick = this._tick.bind(this);
     this._onViewportResize = this._syncCanvasSize.bind(this);
@@ -88,21 +92,65 @@ export class CanvasEngine {
   }
 
   /**
-   * Start the requestAnimationFrame render loop.
+   * Set maximum rendering frame rate (e.g. 60 FPS standard or 30 FPS Low Power Mode).
+   * Movement remains strictly delta-time driven and independent of render cadence.
+   * @param {number} fps
+   */
+  setTargetFps(fps) {
+    const numeric = Number(fps);
+    const defaultFps = this.config.LOOP?.targetFps || 60;
+    const next = Number.isFinite(numeric)
+      ? Math.max(15, Math.min(144, Math.round(numeric)))
+      : defaultFps;
+    if (next === this.targetFps) return;
+    this.targetFps = next;
+    this._frameIntervalMs = 1000 / next;
+    this._nextFrameTime = performance.now();
+    this.performanceManager?.setTargetFps?.(next);
+  }
+
+  /**
+   * Request a single static redraw when paused and visible.
+   */
+  requestRender() {
+    if (!this.running) return;
+    if (typeof document !== 'undefined' && this.config.LOOP?.pauseOnHidden && document.hidden) {
+      return;
+    }
+    this._renderFrame();
+  }
+
+  /**
+   * Start the single phase-locked requestAnimationFrame render loop.
    */
   start() {
     if (this.running) return;
     this.running = true;
-    this._lastTimestamp = performance.now();
-    this._rafId = requestAnimationFrame(this._onTick);
+    const now = performance.now();
+    this._lastTimestamp = now;
+    this._lastUpdateTimestamp = now;
+    this._nextFrameTime = now;
+    this._cancelTick();
+    if (this.paused || (typeof document !== 'undefined' && this.config.LOOP?.pauseOnHidden && document.hidden)) {
+      if (typeof document === 'undefined' || !document.hidden) {
+        this._renderFrame();
+      }
+    } else {
+      this._scheduleTick();
+    }
     this.eventBus.emit('engine:start');
   }
 
   /**
-   * Pause animation delta progression.
+   * Pause animation delta progression and halt active RAF redraws to save GPU power.
    */
   pause() {
+    if (this.paused) return;
     this.paused = true;
+    this._cancelTick();
+    if (this.running && (typeof document === 'undefined' || !document.hidden)) {
+      this._renderFrame();
+    }
     this.eventBus.emit('engine:pause');
   }
 
@@ -111,7 +159,13 @@ export class CanvasEngine {
    */
   resume() {
     this.paused = false;
-    this._lastTimestamp = performance.now();
+    const now = performance.now();
+    this._lastTimestamp = now;
+    this._lastUpdateTimestamp = now;
+    this._nextFrameTime = now;
+    if (this.running) {
+      this._scheduleTick();
+    }
     this.eventBus.emit('engine:resume');
   }
 
@@ -120,10 +174,7 @@ export class CanvasEngine {
    */
   stop() {
     this.running = false;
-    if (this._rafId !== null) {
-      cancelAnimationFrame(this._rafId);
-      this._rafId = null;
-    }
+    this._cancelTick();
     this.eventBus.emit('engine:stop');
   }
 
@@ -165,12 +216,17 @@ export class CanvasEngine {
    * @param {Object} metrics
    */
   _syncCanvasSize(metrics) {
+    let resized = false;
     if (
       this.canvas.width !== metrics.pixelWidth ||
       this.canvas.height !== metrics.pixelHeight
     ) {
       this.canvas.width = metrics.pixelWidth;
       this.canvas.height = metrics.pixelHeight;
+      resized = true;
+    }
+    if (resized && this.running && this.paused) {
+      this.requestRender();
     }
   }
 
@@ -196,31 +252,64 @@ export class CanvasEngine {
     }
   }
 
+  _scheduleTick() {
+    if (!this.running || this.paused) return;
+    if (typeof document !== 'undefined' && this.config.LOOP?.pauseOnHidden && document.hidden) {
+      return;
+    }
+    if (this._rafId !== null) return;
+    this._rafId = requestAnimationFrame(this._onTick);
+  }
+
+  _cancelTick() {
+    if (this._rafId !== null) {
+      cancelAnimationFrame(this._rafId);
+      this._rafId = null;
+    }
+  }
+
   /**
-   * Main RAF frame step.
+   * Main phase-locked RAF frame step with delta-time independence.
    * @param {number} timestamp
    */
   _tick(timestamp) {
-    if (!this.running) return;
+    this._rafId = null;
+    if (!this.running || this.paused) return;
+    if (typeof document !== 'undefined' && this.config.LOOP?.pauseOnHidden && document.hidden) {
+      return;
+    }
 
-    const rawDelta = Math.max(0, (timestamp - this._lastTimestamp) * 0.001);
+    const interval = this._frameIntervalMs;
+    const jitterToleranceMs = Math.min(3.2, interval * 0.16);
+    if (this._nextFrameTime > 0 && timestamp + jitterToleranceMs < this._nextFrameTime) {
+      this._scheduleTick();
+      return;
+    }
+
+    if (this._nextFrameTime <= 0 || timestamp - this._nextFrameTime > interval * 2) {
+      this._nextFrameTime = timestamp + interval;
+    } else {
+      this._nextFrameTime += interval;
+    }
+
+    const lastUpdate = this._lastUpdateTimestamp || this._lastTimestamp || timestamp;
+    const rawDelta = Math.max(0, (timestamp - lastUpdate) * 0.001);
     this._lastTimestamp = timestamp;
-    const dt = this.paused ? 0 : Math.min(rawDelta, this.config.LOOP.maxDeltaSec);
+    this._lastUpdateTimestamp = timestamp;
+    const dt = Math.min(rawDelta, this.config.LOOP.maxDeltaSec);
 
-    if (!this.paused) {
-      if (this.performanceManager && rawDelta > 0) {
-        this.performanceManager.recordFrame(rawDelta);
-      }
-      this.elapsed += dt;
-      for (const layer of this.layers) {
-        if (layer.enabled && typeof layer.update === 'function') {
-          layer.update(dt, this.elapsed);
-        }
+    if (this.performanceManager && rawDelta > 0) {
+      this.performanceManager.recordFrame(rawDelta);
+    }
+    this.elapsed += dt;
+    for (const layer of this.layers) {
+      if (layer.enabled && typeof layer.update === 'function') {
+        layer.update(dt, this.elapsed);
       }
     }
 
     this._renderFrame();
-    this._rafId = requestAnimationFrame(this._onTick);
+    this._scheduleTick();
   }
 
   /**

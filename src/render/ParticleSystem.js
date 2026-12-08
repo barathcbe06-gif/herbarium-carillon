@@ -211,6 +211,8 @@ export class ParticleSystem {
     this._lastElapsed = 0;
 
     this.activeCount = 0;
+    this.calmMotion = false;
+    this.lowPowerMode = false;
     this._sprites = this._buildGlowSprites();
     this._petalSprites = this._buildPetalSprites();
     this._sparkleSprites = this._buildSparkleSprites();
@@ -232,6 +234,14 @@ export class ParticleSystem {
    */
   setCalmMotion(enabled) {
     this.calmMotion = Boolean(enabled);
+  }
+
+  /**
+   * Reduce particle spawn density cleanly in Low Power Mode to cut GPU fill overhead.
+   * @param {boolean} enabled
+   */
+  setLowPowerMode(enabled) {
+    this.lowPowerMode = Boolean(enabled);
   }
 
   /**
@@ -367,7 +377,8 @@ export class ParticleSystem {
    * @param {{ colors?: Array<string>, minSpeed?: number, maxSpeed?: number, sizeScale?: number }} [options]
    */
   burst(x, y, count = 16, presetKey = 'spark', options = {}) {
-    const scaledCount = Math.max(1, Math.round(count * this.performanceManager.tier.particleScale));
+    const powerScale = this.lowPowerMode ? 0.45 : 1;
+    const scaledCount = Math.max(1, Math.round(count * this.performanceManager.tier.particleScale * powerScale));
     const palette = Array.isArray(options.colors) && options.colors.length > 0 ? options.colors : null;
     const minSpeed = options.minSpeed ?? 45;
     const maxSpeed = options.maxSpeed ?? 135;
@@ -456,7 +467,8 @@ export class ParticleSystem {
     this._bucketsDirty = false;
 
     // Replenish ambient conservatory atmosphere smoothly according to quality tier
-    const tierScale = this.performanceManager.tier.particleScale;
+    const powerScale = this.lowPowerMode ? 0.45 : 1;
+    const tierScale = this.performanceManager.tier.particleScale * powerScale;
     const calmScale = this.calmMotion ? 0.65 : 1;
     const targetMist = Math.round(this.config.PARTICLES.ambientMistTarget * tierScale);
     const targetLight = Math.round((this.config.PARTICLES.ambientLightTarget ?? 14) * tierScale * calmScale);

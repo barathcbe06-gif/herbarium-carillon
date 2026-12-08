@@ -17,7 +17,16 @@ export class BackgroundRenderer {
     this._cachedKey = '';
     this._atmoSprites = {};
     this.calmMotion = false;
+    this.lowPowerMode = false;
     this.accentKey = 'emerald';
+  }
+
+  /**
+   * Toggle Low Power GPU relief (disables secondary screen-blended beam passes).
+   * @param {boolean} enabled
+   */
+  setLowPowerMode(enabled) {
+    this.lowPowerMode = Boolean(enabled);
   }
 
   /**
@@ -222,7 +231,7 @@ export class BackgroundRenderer {
     ctx.drawImage(sprites.aura, cx - radius, cy - radius, radius * 2, radius * 2);
     ctx.restore();
 
-    if (!this.performanceManager.tier.volumetricRays) return;
+    if (!this.performanceManager.tier.volumetricRays || this.lowPowerMode) return;
 
     engine.withLogicalSpace((lCtx, lMetrics) => {
       const { logicalWidth: w, logicalHeight: h } = lMetrics;

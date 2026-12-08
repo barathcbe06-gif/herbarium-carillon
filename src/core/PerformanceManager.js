@@ -20,6 +20,8 @@ export class PerformanceManager {
     this.frameTimeMs = 16.67;
     this.avgFrameTimeMs = 16.67;
     this.fps = perf.tiers ? config.LOOP.targetFps : 60;
+    this.targetFps = config.LOOP?.targetFps || 60;
+    this.lowPowerMode = false;
     this.droppedFrames = 0;
 
     this.tierOrder = ['eco', 'balanced', 'high'];
@@ -78,15 +80,19 @@ export class PerformanceManager {
         this._sampleSum = exact;
       }
 
+      const baseTarget = this.config.LOOP?.targetFps || 60;
+      const scale = Math.max(1, baseTarget / Math.max(15, this.targetFps));
+      const effectiveDowngradeMs = perf.downgradeFrameMs * scale;
+
       this.avgFrameTimeMs = this._sampleSum / this._sampleCount;
       this.fps = Math.round(Math.min(144, 1000 / Math.max(1, this.avgFrameTimeMs)));
 
-      if (ms > perf.downgradeFrameMs) {
+      if (ms > effectiveDowngradeMs) {
         this.droppedFrames += 1;
       }
 
       if (perf.adaptiveEnabled) {
-        this._evaluateTier(rawDeltaSec);
+        this._evaluateTier(rawDeltaSec, scale);
       }
     }
 
@@ -95,6 +101,32 @@ export class PerformanceManager {
       this._telemetryTimer = 0;
       this.eventBus.emit('performance:metrics', this.getSnapshot());
     }
+  }
+
+  /**
+   * Update active target frame rate (e.g. 60 FPS standard or 30 FPS Low Power Mode).
+   * Resets rolling samples cleanly so telemetry reflects the new cap immediately.
+   * @param {number} targetFps
+   */
+  setTargetFps(targetFps) {
+    const numeric = Number(targetFps);
+    const baseTarget = this.config.LOOP?.targetFps || 60;
+    const next = Number.isFinite(numeric)
+      ? Math.max(15, Math.min(144, Math.round(numeric)))
+      : baseTarget;
+    if (next === this.targetFps) return;
+    this.targetFps = next;
+    this.lowPowerMode = next <= (this.config.LOOP?.lowPowerFps || 30);
+    this._sampleRing.fill(0);
+    this._ringIndex = 0;
+    this._sampleCount = 0;
+    this._sampleSum = 0;
+    this.droppedFrames = 0;
+    this.frameTimeMs = 1000 / next;
+    this.avgFrameTimeMs = 1000 / next;
+    this.fps = next;
+    this._telemetryTimer = 0;
+    this.eventBus.emit('performance:metrics', this.getSnapshot());
   }
 
   /**
@@ -125,6 +157,8 @@ export class PerformanceManager {
       frameTimeMs: Number(this.frameTimeMs.toFixed(1)),
       avgFrameTimeMs: Number(this.avgFrameTimeMs.toFixed(1)),
       droppedFrames: this.droppedFrames,
+      targetFps: this.targetFps,
+      lowPowerMode: this.lowPowerMode,
       tierKey: this.currentTierKey,
       tier: this.tier,
     };
@@ -133,8 +167,9 @@ export class PerformanceManager {
   /**
    * Adjust quality tier smoothly when rolling average crosses budget thresholds.
    * @param {number} dt
+   * @param {number} [thresholdScale=1]
    */
-  _evaluateTier(dt) {
+  _evaluateTier(dt, thresholdScale = 1) {
     if (this._tierCooldown > 0) {
       this._tierCooldown = Math.max(0, this._tierCooldown - dt);
       return;
@@ -145,9 +180,9 @@ export class PerformanceManager {
     const perf = this.config.PERFORMANCE;
     const idx = this.tierOrder.indexOf(this.currentTierKey);
 
-    if (this.avgFrameTimeMs > perf.downgradeFrameMs && idx > 0) {
+    if (this.avgFrameTimeMs > perf.downgradeFrameMs * thresholdScale && idx > 0) {
       this.setTier(this.tierOrder[idx - 1]);
-    } else if (this.avgFrameTimeMs < perf.upgradeFrameMs && idx < this.tierOrder.length - 1) {
+    } else if (this.avgFrameTimeMs < perf.upgradeFrameMs * thresholdScale && idx < this.tierOrder.length - 1) {
       this.setTier(this.tierOrder[idx + 1]);
     }
   }

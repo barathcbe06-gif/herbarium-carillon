@@ -203,7 +203,8 @@ async function bootstrap() {
   });
 
   eventBus.on('performance:metrics', (snap) => {
-    setText('#telemetry-engine', `${snap.fps} FPS · ${snap.tier.label}`);
+    const powerLabel = snap.lowPowerMode ? 'Low Power' : snap.tier.label;
+    setText('#telemetry-engine', `${snap.fps} FPS · ${powerLabel}`);
   });
 
   viewportManager.init();

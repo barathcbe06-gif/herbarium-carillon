@@ -102,6 +102,9 @@ export class SettingsStore {
         ? raw.qualityTier
         : defaults.qualityTier,
       calmMotion: Boolean(raw.calmMotion),
+      lowPowerMode: raw.lowPowerMode !== undefined
+        ? Boolean(raw.lowPowerMode)
+        : Boolean(defaults.lowPowerMode),
     };
   }
 }

@@ -487,6 +487,19 @@ export class MenuController {
       this.audioEngine.setChamberAmbient(true, level.id);
     }
 
+    // Attempt mobile landscape orientation lock gracefully inside user click gesture
+    if (
+      typeof document !== 'undefined' &&
+      typeof screen !== 'undefined' &&
+      typeof screen.orientation?.lock === 'function' &&
+      (document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        window.matchMedia?.('(pointer: coarse)')?.matches ||
+        window.innerHeight > window.innerWidth)
+    ) {
+      screen.orientation.lock('landscape').catch(() => {});
+    }
+
     const { logicalWidth: w, logicalHeight: h } = this.config.VIEWPORT;
     this.particleSystem.burst(w * 0.68, h * 0.5, 24, 'spark');
     this.menuArtwork.triggerPulse(1);
@@ -1195,6 +1208,7 @@ export class MenuController {
     this.muteToggleBtn = document.querySelector('#setting-mute');
     this.musicToggleBtn = document.querySelector('#setting-music-enabled');
     this.sfxToggleBtn = document.querySelector('#setting-sfx-enabled');
+    this.lowPowerToggle = document.querySelector('#setting-low-power');
     this.calmToggle = requireElement('#setting-calm-motion');
     this.resetBtn = requireElement('#btn-reset-settings');
     this.savedNote = requireElement('#settings-saved-note');
@@ -1256,6 +1270,14 @@ export class MenuController {
     if (this.sfxToggleBtn) {
       this._on(this.sfxToggleBtn, 'click', () => {
         this._toggleSfxEnabled();
+        this._flashSavedNote();
+      });
+    }
+
+    if (this.lowPowerToggle) {
+      this._on(this.lowPowerToggle, 'click', () => {
+        const current = Boolean(this.settingsStore.get().lowPowerMode);
+        this.settingsStore.update({ lowPowerMode: !current });
         this._flashSavedNote();
       });
     }
@@ -1383,6 +1405,19 @@ export class MenuController {
     }
 
     this.calmToggle.setAttribute('aria-checked', String(settings.calmMotion));
+    const lowPower = Boolean(settings.lowPowerMode);
+    if (this.lowPowerToggle) {
+      this.lowPowerToggle.setAttribute('aria-checked', String(lowPower));
+    }
+    document.documentElement.dataset.lowPower = String(lowPower);
+    const targetFps = lowPower
+      ? (this.config.LOOP?.lowPowerFps || 30)
+      : (this.config.LOOP?.targetFps || 60);
+    this.canvasEngine?.setTargetFps?.(targetFps);
+    this.performanceManager?.setTargetFps?.(targetFps);
+    this.viewportManager?.setLowPowerMode?.(lowPower);
+    this.backgroundRenderer?.setLowPowerMode?.(lowPower);
+    this.particleSystem?.setLowPowerMode?.(lowPower);
     const musicEnabled = settings.musicEnabled !== false;
     const sfxEnabled = settings.sfxEnabled !== false;
 

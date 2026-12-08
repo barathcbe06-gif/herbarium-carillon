@@ -19,8 +19,9 @@ export const GAME_CONFIG = deepFreeze({
     logicalWidth: 1280,
     logicalHeight: 720,
     minWidth: 320,
-    minHeight: 420,
+    minHeight: 260,
     maxDpr: 2,
+    mobileMaxDpr: 1.5,
     safePadding: 36,
     breakpoints: {
       compactWidth: 640,
@@ -30,7 +31,8 @@ export const GAME_CONFIG = deepFreeze({
 
   LOOP: {
     targetFps: 60,
-    maxDeltaSec: 0.05,
+    lowPowerFps: 30,
+    maxDeltaSec: 0.1,
     pauseOnHidden: true,
   },
 
@@ -346,6 +348,7 @@ export const GAME_CONFIG = deepFreeze({
     sfxEnabled: true,
     qualityTier: 'high',
     calmMotion: false,
+    lowPowerMode: false,
   },
 
   LEVELS: [

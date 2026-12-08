@@ -2287,8 +2287,8 @@
 
 /* --- Sound popover / pause / overlays --- */
 .hud-sound-popover {
-  backdrop-filter: blur(18px) saturate(1.1);
-  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   background: linear-gradient(180deg, rgba(13, 42, 31, 0.94), rgba(5, 20, 15, 0.96));
 }
 .hud-slider-row span:first-child {
@@ -3223,8 +3223,8 @@
   place-items: center;
   padding: var(--space-4);
   background: radial-gradient(circle at 50% 42%, rgba(8, 34, 24, 0.9), rgba(3, 13, 9, 0.96));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   pointer-events: auto;
 }
 
@@ -3639,14 +3639,80 @@
   }
 }
 
-/* Extra-tight 667x375 small landscape width tweak for top bar actions */
-@media (max-width: 700px) and (orientation: landscape) {
+/* Extra-tight 640x360 / 667x375 / 740x360 small landscape layout tweaks */
+@media (max-width: 760px) and (max-height: 440px) {
+  .menu-screen {
+    grid-template-columns: minmax(240px, 340px) 1fr !important;
+  }
+
+  .menu-sanctuary {
+    max-width: 340px !important;
+    padding: 0.48rem 0.72rem !important;
+  }
+
+  .menu-title {
+    font-size: clamp(1.35rem, 4vh + 0.45rem, 1.85rem) !important;
+  }
+
+  .menu-subtitle {
+    font-size: 0.78rem !important;
+    margin-bottom: 0.28rem !important;
+  }
+
+  .menu-quick-controls {
+    max-width: calc(100vw - 364px);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.24rem !important;
+  }
+
+  .menu-quick-controls .btn-menu-sound {
+    min-height: 32px !important;
+    padding: 0.22rem 0.5rem !important;
+    font-size: 0.6rem !important;
+  }
+
   .hud-primary-bar .chamber-header__info {
-    max-width: 108px;
+    max-width: 98px;
+  }
+
+  .hud-essential-metrics .hud-metric-pill {
+    padding: 0.04rem 0.3rem;
   }
 
   .hud-primary-bar .hud-icon-btn {
-    padding: 0.2rem 0.4rem;
-    font-size: 0.58rem;
+    padding: 0.14rem 0.36rem;
+    font-size: 0.56rem;
   }
+
+  .conservatory-modal,
+  .pause-card,
+  .story-intro-card,
+  .level-complete-card,
+  .victory-card,
+  .level-overrun-card {
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+}
+
+/* Low Power Mode (30 FPS): strip expensive GPU backdrop-filter blurs & pulsing shadows */
+html[data-low-power="true"] .glass-panel,
+html[data-low-power="true"] .btn-menu-nav,
+html[data-low-power="true"] .btn-menu-sound,
+html[data-low-power="true"] .menu-footer-telemetry,
+html[data-low-power="true"] .hud-primary-bar,
+html[data-low-power="true"] .hud-secondary-drawer,
+html[data-low-power="true"] .hud-sound-popover,
+html[data-low-power="true"] .tutorial-guide-bar,
+html[data-low-power="true"] .tutorial-reopen-btn,
+html[data-low-power="true"] .rotate-device-overlay,
+html[data-low-power="true"] .modal-backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-color: rgba(6, 24, 18, 0.94);
+}
+
+html[data-low-power="true"] .hud-timer-pill.is-critical {
+  animation: none;
 }

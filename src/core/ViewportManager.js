@@ -14,6 +14,7 @@ export class ViewportManager {
     this.config = config;
     this.eventBus = eventBus;
     this._maxDprOverride = config.VIEWPORT.maxDpr;
+    this.lowPowerMode = false;
 
     this.metrics = {
       cssWidth: config.VIEWPORT.logicalWidth,
@@ -67,6 +68,17 @@ export class ViewportManager {
   }
 
   /**
+   * Toggle Low Power Mode DPR relief (reduces canvas fragment fill-rate cleanly).
+   * @param {boolean} enabled
+   */
+  setLowPowerMode(enabled) {
+    const next = Boolean(enabled);
+    if (next === this.lowPowerMode) return;
+    this.lowPowerMode = next;
+    this.measure();
+  }
+
+  /**
    * Recalculate viewport dimensions, DPR backing resolution, and logical playfield fit.
    * @returns {typeof this.metrics}
    */
@@ -91,7 +103,19 @@ export class ViewportManager {
 
     const cssWidth = Math.max(minWidth, Math.round(rect.width || window.innerWidth));
     const cssHeight = Math.max(minHeight, Math.round(rect.height || window.innerHeight));
-    const dpr = clamp(window.devicePixelRatio || 1, 1, this._maxDprOverride);
+    const isCoarseTouchOnly =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse) and (hover: none)').matches;
+    const isMobileSized = cssWidth <= 960 || cssHeight <= 540;
+    const mobileMaxDpr = this.config.VIEWPORT.mobileMaxDpr ?? 1.5;
+    let effectiveMaxDpr =
+      isCoarseTouchOnly || isMobileSized
+        ? Math.min(this._maxDprOverride, mobileMaxDpr)
+        : this._maxDprOverride;
+    if (this.lowPowerMode) {
+      effectiveMaxDpr = Math.min(effectiveMaxDpr, 1.25);
+    }
+    const dpr = clamp(window.devicePixelRatio || 1, 1, effectiveMaxDpr);
 
     const scale = Math.min(cssWidth / logicalWidth, cssHeight / logicalHeight);
     const offsetX = (cssWidth - logicalWidth * scale) * 0.5;

@@ -8,9 +8,10 @@
   height: 100vh;
   height: 100dvh;
   min-width: 320px;
-  min-height: 280px;
+  min-height: 260px;
   overflow: hidden;
   overscroll-behavior: none;
+  touch-action: none;
   background: radial-gradient(
     circle at 50% 42%,
     var(--color-bg-emerald-mid) 0%,
